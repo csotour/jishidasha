@@ -486,6 +486,9 @@ async def run_all():
               const html = document.documentElement.innerHTML;
               const noWatermarked = !html.includes('watermarked_');
               const noHangul = !/[\uac00-\ud7a3\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]/.test(html);
+              document.querySelector('[data-doc="g07"]').click();
+              const pager = document.getElementById('paneABody').textContent;
+              const chinesePager = pager.includes('520') && pager.includes('1314') && !pager.includes('486') && !pager.includes('1004');
               document.querySelector('[data-doc="js05"]').click();
               const t5 = document.getElementById('paneABody').textContent;
               document.querySelector('[data-doc="js_scene"]').click();
@@ -503,7 +506,7 @@ async def run_all():
               return t5.includes('48岁') && t5.includes('JS-0018') && !t5.includes('52岁') && !t5.includes('JS-0041')
                 && !tScene.includes('21:42:00') && !tScene.includes('22:02:18')
                 && !tNote.includes('21:43:12') && !tDos.includes('204248')
-                && !g05.includes('至此全部证据闭合') && noWatermarked && noHangul
+                && !g05.includes('至此全部证据闭合') && noWatermarked && noHangul && chinesePager
                 && !tAtt4.includes('分文不差') && !tAtt4.includes('L-01') && !tAtt2.includes('对应');
             })()""")
             check("25_park_id_age_consistent_and_spoiler_notes_removed", text_ok)
