@@ -4,9 +4,10 @@ Usage (from bundle root):
     python tools/build_bundle.py
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import base64
 import mimetypes
+import random
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,14 +60,62 @@ def draw_mixed(d, xy, text, font, fill, size=17):
             x += d.textlength(ch, font=font)
 
 
-def make_paper(w, h, rgb=(238, 231, 212)):
+def make_paper(w, h, rgb=(238, 231, 212), seed=1997, fold=True):
+    rng = random.Random(seed)
     im = Image.new("RGB", (w, h), rgb)
     px = im.load()
+    cx, cy = w * 0.5, h * 0.5
+    maxd = (cx * cx + cy * cy) ** 0.5
     for y in range(h):
+        dy = y - cy
+        row_shift = rng.randint(-2, 2) if (y % 3 == 0) else 0
         for x in range(w):
-            n = ((x * 17 + y * 31) % 7) - 3
-            px[x, y] = tuple(max(0, min(255, c + n)) for c in rgb)
+            dx = x - cx
+            dist = ((dx * dx + dy * dy) ** 0.5) / maxd
+            vig = int(-18 * (dist ** 2.1))
+            grain = rng.randint(-5, 5) + row_shift
+            # subtle warm edge aging
+            r = max(0, min(255, rgb[0] + grain + vig))
+            g = max(0, min(255, rgb[1] + grain + vig - int(3 * dist)))
+            b = max(0, min(255, rgb[2] + grain + vig - int(7 * dist)))
+            px[x, y] = (r, g, b)
+    d = ImageDraw.Draw(im)
+    # Subtle paper fiber flecks
+    for _ in range(int(w * h / 4200)):
+        fx, fy = rng.randint(4, w - 5), rng.randint(4, h - 5)
+        fl = rng.randint(2, 6)
+        c = tuple(max(0, c0 - rng.randint(14, 28)) for c0 in rgb)
+        d.line((fx, fy, fx + fl, fy + rng.randint(-1, 1)), fill=c, width=1)
+    if fold:
+        fy = int(h * 0.505)
+        for off, delta in ((-2, -6), (-1, -13), (0, -18), (1, 10), (2, 4)):
+            yy = fy + off
+            if 0 <= yy < h:
+                for x in range(w):
+                    r0, g0, b0 = px[x, yy]
+                    px[x, yy] = (max(0, min(255, r0 + delta)), max(0, min(255, g0 + delta)), max(0, min(255, b0 + delta)))
     return im
+
+
+def stamp_seal(doc, box, text, font, angle=-6, color=(168, 36, 30), seed=87):
+    """Draw a red rubber seal with realistic ink speckles and multiply blending."""
+    x0, y0, x1, y1 = box
+    sw, sh = x1 - x0 + 40, y1 - y0 + 40
+    layer = Image.new("RGB", (sw, sh), (255, 255, 255))
+    ld = ImageDraw.Draw(layer)
+    ld.ellipse((20, 20, sw - 20, sh - 20), outline=color, width=4)
+    ld.ellipse((26, 26, sw - 26, sh - 26), outline=color, width=1)
+    ld.multiline_text((sw // 2, sh // 2), text, font=font, fill=color, anchor="mm", align="center", spacing=4)
+    rng = random.Random(seed)
+    lpx = layer.load()
+    for _ in range(int(sw * sh * 0.06)):
+        sx, sy = rng.randint(0, sw - 1), rng.randint(0, sh - 1)
+        if lpx[sx, sy] != (255, 255, 255):
+            lpx[sx, sy] = (242, 232, 228)
+    layer = layer.rotate(angle, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+    patch = doc.crop((x0 - 20, y0 - 20, x1 + 20, y1 + 20))
+    blended = ImageChops.multiply(patch, layer)
+    doc.paste(blended, (x0 - 20, y0 - 20))
 
 
 def wrap(draw, text, font, width):
@@ -94,18 +143,31 @@ def draw_para(draw, x, y, text, font, width, fill=(28, 26, 22), lh=None):
     return y
 
 
-def mount_on_desk(doc, label):
+def mount_on_desk(doc, label, tilt=0.45):
     dw, dh = 800, int(800 * doc.height / doc.width)
     doc = doc.resize((dw, dh), Image.LANCZOS)
-    canvas = Image.new("RGB", (dw + 80, dh + 80), (38, 34, 29))
+    canvas = Image.new("RGB", (dw + 96, dh + 96), (34, 30, 26))
+    # Subtle wood desk grain
+    cpx = canvas.load()
+    for y in range(canvas.height):
+        g = ((y * 7) % 5) - 2
+        for x in range(canvas.width):
+            cpx[x, y] = (34 + g, 30 + g, 26 + g)
+    doc_rgba = doc.convert("RGBA")
+    rot_doc = doc_rgba.rotate(tilt, resample=Image.BICUBIC, expand=True, fillcolor=(0, 0, 0, 0))
+    ox = (canvas.width - rot_doc.width) // 2
+    oy = (canvas.height - rot_doc.height) // 2 + 12
     shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rectangle((46, 58, 40 + dw, 52 + dh), fill=(0, 0, 0, 150))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(8))
-    canvas = Image.alpha_composite(canvas.convert("RGBA"), shadow).convert("RGB")
-    canvas.paste(doc, (40, 52))
+    alpha = rot_doc.split()[3]
+    sh_solid = Image.new("RGBA", rot_doc.size, (0, 0, 0, 165))
+    shadow.paste(sh_solid, (ox + 6, oy + 7), alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(9))
+    canvas = Image.alpha_composite(canvas.convert("RGBA"), shadow)
+    canvas.paste(rot_doc, (ox, oy), rot_doc)
+    canvas = canvas.convert("RGB")
     d = ImageDraw.Draw(canvas)
-    d.rectangle((40, 8, 40 + 280, 36), fill=(228, 222, 204), outline=(90, 82, 66))
-    d.text((48, 12), label, font=fnt(14), fill=(45, 40, 32))
+    d.rectangle((42, 10, 42 + 290, 38), fill=(228, 222, 204), outline=(90, 82, 66))
+    d.text((50, 14), label, font=fnt(14), fill=(45, 40, 32))
     return canvas
 
 
@@ -138,10 +200,9 @@ def gen_registry():
     d.rectangle((50, y + 22, 670, y + 118), outline=(130, 40, 36), width=2)
     d.text((66, y + 34), "〔更名事由摘要〕", font=fnt(17, True), fill=(125, 32, 28))
     draw_para(d, 66, y + 64, "申请人因原生家庭变故，申请随生母郑氏改姓。经东海家庭法院 1990.04.10 庭审许可，准予更名并换发居民登记证。", fnt(16), 588, fill=(70, 34, 30), lh=25)
-    d.ellipse((520, 760, 650, 890), outline=(165, 38, 32), width=4)
-    d.multiline_text((585, 825), "东海市\n户籍科\n印", font=fnt(19, True), fill=(165, 38, 32), anchor="mm", align="center", spacing=4)
+    stamp_seal(doc, (520, 756, 650, 886), "东海市\n户籍科\n印", fnt(19, True), angle=-7, color=(165, 38, 32), seed=90)
     d.text((50, 916), "东海市户籍科  1990.04.12  核发（微缩胶片 ROLL 90-04 / FRAME 0112）", font=fnt(14), fill=(90, 82, 68))
-    return mount_on_desk(doc, "物证 G-05 · 1990 更名核准抄件")
+    return mount_on_desk(doc, "物证 G-05 · 1990 更名核准抄件", tilt=-0.5)
 
 
 def gen_equity():
@@ -180,10 +241,9 @@ def gen_equity():
     y += 18
     draw_para(d, 48, y, "备注 1：徐明泽所持 60% 对应 LIGHTHOUSE-HK 实际经营权与离岸质押担保连带责任；赵奉吉、具泰成二人仅按季收取分红，不签署经营文件。", fnt(16), 660, lh=27)
     draw_para(d, 48, y + 96, "备注 2：1994.06.20 另拨 0.48 亿“常年法律顾问续约费”（HK-9406），系 1994.06.16 中止侦查后的专项封口款，不计入 1985–1987 原始 4.50 亿本金。", fnt(16), 660, lh=27)
-    d.ellipse((530, 740, 680, 880), outline=(160, 36, 30), width=4)
-    d.multiline_text((605, 810), "LIGHTHOUSE\nHK 秘印", font=fnt(15, True), fill=(160, 36, 30), anchor="mm", align="center", spacing=6)
+    stamp_seal(doc, (530, 740, 680, 880), "LIGHTHOUSE\nHK 秘印", fnt(15, True), angle=6, color=(160, 36, 30), seed=18)
     d.text((48, 916), "济世实业 18F 理事室绝密备查档 ｜ 档案号 EQ-18F-01", font=fnt(15), fill=(85, 80, 72))
-    return mount_on_desk(doc, "物证 EQ-18F · 离岸暗股总表")
+    return mount_on_desk(doc, "物证 EQ-18F · 离岸暗股总表", tilt=0.45)
 
 
 def gen_carbon():
@@ -206,15 +266,17 @@ def gen_carbon():
     for hy in (150, 310, 470):
         d.ellipse((22, hy, 32, hy + 10), fill=(70, 90, 118))
         d.ellipse((828, hy, 838, hy + 10), fill=(70, 90, 118))
-    return mount_on_desk(doc, "物证 G-04 · 蓝色复写底联")
+    return mount_on_desk(doc, "物证 G-04 · 蓝色复写底联", tilt=-0.55)
 
 
 def gen_17f_note():
-    doc = make_paper(880, 620, (236, 239, 238))
+    doc = make_paper(880, 620, (232, 234, 230), seed=17, fold=False)
     d = ImageDraw.Draw(doc)
     ink = (24, 28, 30)
     d.text((40, 28), "17F 灯塔会议室 · 桌面打印遗书影印件（夜班排字房技师标注）", font=fnt(20, True), fill=ink)
-    d.rectangle((48, 76, 520, 540), fill=(248, 248, 244), outline=(120, 124, 122))
+    paper = make_paper(472, 464, (246, 244, 236), seed=171, fold=True)
+    doc.paste(paper, (48, 76))
+    d.rectangle((48, 76, 520, 540), outline=(110, 114, 110), width=1)
     d.text((76, 98), "致社长及内审部诸位同仁：", font=fnt(16, True), fill=ink)
     note_lines = [
         "    本人车成勋，任职济世实业内审主任九载，",

@@ -1396,6 +1396,18 @@
               "（你把这张卷边的热敏电传压在键盘边——三年前《灯塔之下》见报后你被发配到地下资料室，今晚如果错过了明早六点前的窗口，东海日报的印版机就会彻底关停。）"
           ]
       },
+      "js_memo": {
+          "path": "\\\\JISE-RAID1\\01_OFFICIAL\\BUILDING_MEMO_9711.doc",
+          "cls": "",
+          "metaL": "济世大厦东翼物业管理处 ｜ 例行通告 #97-11-W3",
+          "metaR": "1997-11-20 张贴于大堂",
+          "title": "1997 年 11 月下旬冬季供暖、食堂及设施维护简报",
+          "body": [
+              "一、冬季供暖与节能：自本周五（11 月 21 日）18:00 起，东翼锅炉房切入夜间保温模式；请各楼层下班前关闭会议室空调及电热壶电源。受近日外汇与油价波动影响，下月起各层走廊隔盏照明。",
+              "二、B1 员工食堂换季通知：周五午市供应热明太鱼醒酒汤与泡菜大酱锅（餐券 1,800 韩元），夜班加班餐盒请于 19:30 前向总务科登记。",
+              "三、强冷锋设施提示：接市气象台大风预警，东翼外墙擦窗作业已于今日 16:00 暂停，各层平推窗请务必扣紧插销。另据机电班报修：地下二层（B2）原旧冷库改建档案区之制冷压缩机温控阀近期偶发异常自启，且泄压阀老化，非持证维保人员请勿擅入或从外侧误锁厚钢门。"
+          ]
+      },
       "js05": {
           "path": "\\\\JISE-RAID1\\02_WITNESS\\PARK_SUNGIL.txt",
           "cls": "",
@@ -1737,12 +1749,15 @@
     ledgerTags: {},
     ledgerErr: "",
     ledgerAttempted: false,
+    ledgerFirstTry: false,
     b2Name: "",
     b2Door: "",
     b2Code: "",
     b2LockTime: "",
     b2LockBy: "",
     b2Err: "",
+    b2Attempts: 0,
+    hintsUsed: 0,
     dispatchScope: null,     // null | "seo_only" | "full"
     dispatchFire: false,
     dispatchWire: false,
@@ -1801,6 +1816,9 @@
     s.b2LockTime = str(p.b2LockTime, "", 16);
     s.b2LockBy = str(p.b2LockBy, "", 16);
     s.ledgerAttempted = !!p.ledgerAttempted || !!s.unlocked.act2Verified;
+    s.ledgerFirstTry = !!p.ledgerFirstTry;
+    s.b2Attempts = Number.isFinite(p.b2Attempts) ? Math.max(0, Math.min(99, Math.round(p.b2Attempts))) : 0;
+    s.hintsUsed = Number.isFinite(p.hintsUsed) ? Math.max(0, Math.min(99, Math.round(p.hintsUsed))) : 0;
     if (p.endingLines && typeof p.endingLines === "object") s.endingLines = { l1: !!p.endingLines.l1, l2: !!p.endingLines.l2 };
     s.dispatchScope = (p.dispatchScope === "seo_only" || p.dispatchScope === "full") ? p.dispatchScope : null;
     s.dispatchFire = !!p.dispatchFire;
@@ -2193,7 +2211,8 @@
           { id: "js_scene", name: "17F现场勘验详表", ext: ".doc" },
           { id: "js_press", name: "济世法务致署公函", ext: ".fax" },
           { id: "js02", name: "济世总务部说明", ext: ".doc" },
-          { id: "js03", name: "21日晚间电传", ext: ".fax" }
+          { id: "js03", name: "21日晚间电传", ext: ".fax" },
+          { id: "js_memo", name: "东翼冬季物业简报", ext: ".doc" }
         ]
       },
       {
@@ -2878,12 +2897,14 @@
     const vbtn = el.querySelector('[data-role="verify-ledger"]');
     if (vbtn && !verified) {
       vbtn.addEventListener("click", () => {
+        const wasFirst = !state.ledgerAttempted;
         state.ledgerAttempted = true;
         const exact = LEDGER_ROWS.every((r) => (state.ledgerTags[r.id] || "NONE") === r.truth);
         if (!exact) {
           saveState();
         }
         if (exact) {
+          if (wasFirst) state.ledgerFirstTry = true;
           state.unlocked.act2Verified = true; state.ledgerErr = "";
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);
@@ -3005,22 +3026,30 @@
         const okName = nm.includes("崔恩贞") || nm.includes("郑秀妍");
         const okDoor = dr === "204" || dr === "B2-204" || dr === "B2204";
         const okCode = cd === "204248";
-        const okLock = (lt === "02:41" || lt === "241" || lt === "2:41") && lb.includes("徐明泽");
+        const okLockTime = lt === "02:41" || lt === "241" || lt === "2:41";
+        const okLockBy = lb.includes("徐明泽");
+        const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {
           state.unlocked.b2Solved = true; state.b2Err = "";
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();
           playCutscene("act3_b2");
-          setStatus("B2-204 坐标与旁路口令 204248 校验通过！已可进入第四幕 06:00 终审发稿台。", "ok");
+          setStatus("B2-204 坐标与旁路口令 204248 校验通过！请回 F5 封存第三幕后进入 06:00 终审。", "ok");
         } else {
-          const errs = [];
-          if (!okName) errs.push("KEEPER_0 身份未对准（请核 1987 蓝复写底联与 1990 改名档）");
-          if (!okDoor) errs.push("B2 门号有误（请对照摩斯电码表译出脉冲第二组）");
-          if (!okCode) errs.push("6 位旁路口令有误（请严格对照消防旁路公式，核对门号、当前已过零点的日期与最新冷库温感绝对值）");
-          if (!okLock) errs.push("假封锁尚未拆穿（请将 18F 独立终端慢表时间折算为 KST，并核对 02:38 备用卡取用记录）");
-          state.b2Err = "ERR: " + errs.join("；") + "。";
-          tone("err"); renderAll();
+          state.b2Attempts = (state.b2Attempts || 0) + 1;
+          const wrongCnt = [okLockTime, okLockBy, okName, okDoor, okCode].filter((x) => !x).length;
+          if (state.b2Attempts < 3) {
+            state.b2Err = `ERR: 核验未通过 — 5 项核心参数中共有 ${wrongCnt} 项不符（第 ${state.b2Attempts} 次提交）。防穷举机制已启用，请复核原始日志与旁路公式后再试。`;
+          } else {
+            const errs = [];
+            if (!okName) errs.push("KEEPER_0 身份未对准（请核 1987 蓝复写底联与 1990 改名档）");
+            if (!okDoor) errs.push("B2 门号有误（请对照摩斯电码表译出脉冲第二组）");
+            if (!okCode) errs.push("6 位旁路口令有误（请严格对照消防旁路公式，核对门号、当前已过零点的日期与最新冷库温感绝对值）");
+            if (!okLock) errs.push("假封锁尚未拆穿（请将 18F 独立终端慢表时间折算为 KST，并核对 02:38 备用卡取用记录）");
+            state.b2Err = "ERR: " + errs.join("；") + "。";
+          }
+          tone("err"); saveState(); renderAll();
           setStatus("B2 营救参数校验未通过。", "err");
         }
       });
@@ -3258,6 +3287,38 @@
               : "已识别 1994《五海旧案》调查中存档：五海旧卷的未尽之笔已同步挂入本夜手记。"
         }</div>`
       : "";
+    const achList = [
+      { ok: state.hintsUsed === 0 && e === "C", name: "零提示破晓", desc: "全程未翻阅提示弹窗达成真结局 C" },
+      { ok: !!state.ledgerFirstTry, name: "一击核平 12 亿", desc: "首次提交即精准穿透 7749 十二笔账目" },
+      { ok: state.part1Import === "C", name: "1994 磁带持有人", desc: "联动一代正史结局 C《灯塔之下》" },
+      { ok: !!(state.achievedEndings.A && state.achievedEndings.B && state.achievedEndings.C), name: "三结局全归档", desc: "收集全部三条 06:00 终审分支" }
+    ];
+    const achHtml = `
+      <div style="margin-top:14px; padding:10px 12px; border:1px solid #b5afa0; background:#f3efe3;">
+        <div style="font-size:12px; font-weight:700; color:#3d372b; margin-bottom:8px;">【1997 取证硬核勋章】</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:6px;">
+          ${achList.map((a) => `<div style="padding:6px 8px; border:1px solid ${a.ok ? "#2d6b43" : "#c5bfb0"}; background:${a.ok ? "#e7f3ea" : "#ebe7dc"}; font-size:11.5px; color:${a.ok ? "#1a4a2c" : "#7c7669"};">
+            <strong>${a.ok ? "★" : "○"} ${esc(a.name)}</strong><div style="font-size:10.5px; margin-top:2px;">${esc(a.desc)}</div>
+          </div>`).join("")}
+        </div>
+      </div>
+    `;
+    const chronicleHtml = `
+      <details style="margin-top:12px; border:1px solid #aba698; background:#f7f4ec; padding:8px 12px;">
+        <summary style="cursor:pointer; font-weight:700; font-size:12.5px; color:#2b261e;">【展开 · 1982–1997 五海与济世真相全景编年史】</summary>
+        <div class="mono-block" style="margin-top:8px; font-size:11.5px; line-height:1.7;">1982.08.27  龙山沿海 00 号土地划拨令签发（经办落款残印：00 号点灯人）。
+1983.05     龙山五海慈爱院挂牌；崔恩熙（OH-003）与妹妹崔恩贞留存旧铁茶罐 CE-8305。
+1985.11–86  五海 7749 匿名户分流 7.50 亿，借“防波堤保证金”壳公司购地建成济世大厦（暗藏 12M 井道）。
+1986.05.19  时任副市长赵奉吉视察龙山厂，徐明泽全程陪同。
+1987.02–07  7749 再分流 4.50 亿转为 LIGHTHOUSE-HK 离岸暗股（徐 60% / 赵 25% / 具 15%）。
+1987.08.24  崔恩熙深夜拓下蓝复写底联托人带给崔恩贞；当夜吴美善翻墙逃出。
+1987.08.28  龙山五海阁楼三十二人遇难；东海地检署次长具泰成压下尸检复核。
+1990.04.12  崔恩贞经家庭法院核准随母改名郑秀妍，1993 年考入济世实业 12F 潜伏。
+1994.06.14  《灯塔之下》见报；次日老姜失联；06.16 具泰成中止侦查并于 06.20 另收 0.48 亿封口款。
+1997.11.21  IMF 求援之夜：车成勋 21:42 在 12M 遇害并被吊篮伪造 17F 坠亡；郑秀妍硬拔 RAID 1 寄出纸箱。
+1997.11.22  05:44–06:00 双线终审破晓；1987 命案被分案搁置，15 年追诉死线指向 2002.08.27 24:00。</div>
+      </details>
+    `;
     el.innerHTML = `
       <article class="sheet">
         <div class="sheet-hdr">
@@ -3272,6 +3333,8 @@
         </div>
         ${d.body.map((b) => (b.startsWith("<div") || b.startsWith("<img") ? b : `<p>${b}</p>`)).join("")}
         ${p1Note}
+        ${achHtml}
+        ${chronicleHtml}
         <div style="margin-top:18px; padding-top:10px; border-top:1px solid #aba698; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="vt-btn" data-role="back-dispatch">[返回 06:00 终审台重选分支]</button>
           <button type="button" class="vt-btn ok" data-role="open-save-end">[导出结案记录串]</button>
@@ -4058,7 +4121,7 @@
     document.getElementById("btnHintNext").disabled = idx >= pk.steps.length - 1;
   }
   document.getElementById("btnHint").addEventListener("click", () => {
-    tone("click"); hintLvl = 0; renderHint();
+    tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
     document.getElementById("hintModal").classList.add("open");
   });
   document.getElementById("btnHintNext").addEventListener("click", () => {

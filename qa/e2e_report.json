@@ -68,7 +68,7 @@
       "detail": ""
     },
     {
-      "name": "09_act3_b2_rejects_unsolved_fake_lockdown",
+      "name": "09_act3_b2_anti_bruteforce_aggregate_then_guided",
       "pass": true,
       "detail": ""
     },

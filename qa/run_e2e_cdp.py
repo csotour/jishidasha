@@ -280,10 +280,15 @@ async def run_all():
               const set = (k, v) => { const el = document.querySelector(`[data-b2="${k}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
               set('lockTime', '02:30'); set('lockBy', '崔恩贞');
               set('name', '崔恩贞'); set('door', 'B2-204'); set('code', '204248');
-              document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-              return document.getElementById('paneABody').textContent.includes('假封锁尚未拆穿');
+              const sub = () => document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              sub();
+              const agg1 = document.getElementById('paneABody').textContent.includes('共有 2 项不符') && !document.getElementById('paneABody').textContent.includes('假封锁尚未拆穿');
+              sub();
+              sub();
+              const detail3 = document.getElementById('paneABody').textContent.includes('假封锁尚未拆穿');
+              return agg1 && detail3;
             })()""")
-            check("09_act3_b2_rejects_unsolved_fake_lockdown", b2_reject)
+            check("09_act3_b2_anti_bruteforce_aggregate_then_guided", b2_reject)
 
             await cdp.js("document.getElementById('btnSound').click()")  # mute
             await cdp.js('document.querySelector(\'[data-doc="g06"]\').click()')
@@ -342,7 +347,11 @@ async def run_all():
               document.querySelector('[data-scope="full"]').click();
               document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
-              const isC = document.getElementById('paneABody').textContent.includes('《海面天亮》') && document.getElementById('paneABody').textContent.includes('2002 年 8 月 27 日 24:00');
+              const isC = document.getElementById('paneABody').textContent.includes('《海面天亮》')
+                && document.getElementById('paneABody').textContent.includes('2002 年 8 月 27 日 24:00')
+                && document.getElementById('paneABody').textContent.includes('1997 取证硬核勋章')
+                && document.getElementById('paneABody').textContent.includes('一击核平 12 亿')
+                && document.getElementById('paneABody').textContent.includes('1982–1997 五海与济世真相全景编年史');
               document.querySelector('[data-role="export-png"]').click();
               const img = document.querySelector('[data-role="png-preview"] img');
               return isC && !!img && img.src.startsWith('data:image/png;base64,') && img.src.length > 5000;
