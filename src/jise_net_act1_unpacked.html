@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JISE-NET v3.2 // 《济世大厦》全四幕只读取证终端</title>
+<title>JISE-NET v3.2 // 《五海旧案 II：济世大厦》只读取证终端</title>
+<meta name="description" content="1997 年 11 月 21 日 IMF 求援之夜，济世大厦 17F 突发密室坠亡。你在 06:00 查封令落地前接入 RAID 1 硬件只读镜像，穿透 12 亿暗股与 B2 零下冷库求救信号。">
+<meta name="theme-color" content="#0b1a12">
+<meta property="og:type" content="website">
+<meta property="og:title" content="五海旧案 II：济世大厦 — 1997 只读取证终端">
+<meta property="og:description" content="1997 年 IMF 求援之夜，在 06:00 查封死线前接入济世大厦只读镜像，拆穿 17F 坠亡真相与 12 亿暗股黑网。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --win-face: #c0c0c0;
@@ -931,6 +938,29 @@
 .cut-scr { background:#060c08; color:#9df2ae; font-family:var(--mono); font-size:12px; line-height:1.7; padding:12px 14px; border:2px inset #808080; margin-bottom:10px; }
 .cut-scr.warn { background:#140707; color:#f6b4aa; }
 .cut-vid { width:100%; max-height:240px; object-fit:cover; display:block; margin-bottom:10px; border:2px inset #808080; background:#000; }
+/* Eye-care warm-paper mode */
+body.eye-care .sheet { background: #dad2be !important; color: #26231d !important; }
+body.eye-care .sheet.fax { background: #cdd3d4 !important; color: #1f272b !important; }
+body.eye-care .sheet.note { background: #dcd3b4 !important; color: #262319 !important; }
+body.eye-care .sheet.carbon { background: #c6d1dc !important; color: #1a2a3e !important; }
+body.eye-care .sheet .mono-block { background: #cdc5b2 !important; color: #23201a !important; }
+body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
+/* Identity reveal impact overlay */
+.reveal-flash {
+  position: fixed; inset: 0; z-index: 260;
+  background: #040506; color: #e8ecef;
+  display: none; align-items: center; justify-content: center; flex-direction: column;
+  text-align: center; padding: 24px; cursor: pointer;
+}
+.reveal-flash.show { display: flex; animation: revFadeIn 0.22s ease-out; }
+.reveal-flash .rv-tag { font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; color: #e06458; margin-bottom: 14px; }
+.reveal-flash .rv-main { font-family: var(--serif); font-size: clamp(22px, 4vw, 34px); font-weight: 700; letter-spacing: 0.14em; color: #f5f7f8; margin-bottom: 10px; }
+.reveal-flash .rv-sub { font-family: var(--mono); font-size: 13px; color: #9eb5c7; letter-spacing: 0.06em; }
+@keyframes revFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .reveal-flash.show { animation: none; } }
+/* Lightbox darkroom filter */
+#zoomImg.z-contrast { filter: contrast(1.65) brightness(1.06) grayscale(0.2); }
+#zoomImg.z-invert { filter: invert(1) contrast(1.25); }
 @media (max-width: 640px) {
   .tui-top-l { overflow-x:auto; gap:6px; scrollbar-width:none; }
   .tui-top-l::-webkit-scrollbar { display:none; }
@@ -948,7 +978,7 @@
 <div class="boot gone" id="bootScreen" role="dialog" aria-label="拨号握手">
   <div class="boot-log" id="bootLog"></div>
   <div class="boot-foot">
-    <span>COM2 33600/ARQ/PPP · RAID-1 RO · 1997-11-21 23:45 KST</span>
+    <span>COM2 33600/ARQ/PPP · RAID-1 只读 · 1997-11-21 23:45 KST</span>
     <button type="button" class="vt-btn ok" id="btnSkipBoot">[ENTER] 跳过</button>
   </div>
 </div>
@@ -970,6 +1000,7 @@
     <button type="button" class="fkey" id="btnNote">[F5 手记]</button>
     <button type="button" class="fkey" id="btnHint">[F1 提示]</button>
     <button type="button" class="fkey" id="btnFont">[大字]</button>
+    <button type="button" class="fkey hide-sm" id="btnEye" title="柔和暖灰护眼模式">[护眼]</button>
     <button type="button" class="fkey hide-sm" id="btnHum">[低鸣:关]</button>
     <button type="button" class="fkey" id="btnSound">[音:开]</button>
     <button type="button" class="fkey hide-sm" id="btnCRT">[扫描:开]</button>
@@ -1047,10 +1078,11 @@
   <div class="modal-box">
     <div class="win-dlg-bar"><span>清空本次会话</span><span>[×]</span></div>
     <div class="win-dlg-body">
-      <p style="color:#000000; margin-bottom:12px;">清空全部四幕进度、摘录与草稿，退回 1997-11-21 23:45 初始挂载？</p>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <p style="color:#000000; margin-bottom:12px;">请选择清空范围：仅重置本轮进度（保留已收集的永久结局印章），或彻底清空全部记录（含结局印章）？</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
         <button type="button" class="vt-btn" id="btnResetNo">取消</button>
-        <button type="button" class="vt-btn warn" id="btnResetYes">清空</button>
+        <button type="button" class="vt-btn amb" id="btnResetYes">仅重置本轮进度</button>
+        <button type="button" class="vt-btn warn" id="btnResetFull">彻底清空(含印章)</button>
       </div>
     </div>
   </div>
@@ -1067,11 +1099,12 @@
     <div class="boot-line">1994.06.14  《灯塔之下》见报，检方查封济世大厦 18F 走过场，未触及 12M。</div>
     <div class="boot-line">1994.06.15  01:42 老姜来电：“天亮以后别一个人出门。”清晨于东海港失联，你被调入地下资料室。</div>
     <div class="boot-line" style="margin-bottom:14px;">1994.06.16  地检署次长具泰成签发中止侦查令。三年半后，IMF 求援宣布之夜，一个匿名牛皮纸箱送到了报社夜班台。</div>
-    <div class="boot-line amb">&gt; MOUNT \\JISE-RAID1 [HARDWARE WRITE-PROTECT: ON] ... OK</div>
-    <div class="boot-line ok">&gt; ATDT 0391-532-1899 (56K-SPEC EXT MODEM)</div>
-    <div class="boot-line ok" style="margin-bottom:10px;">&gt; CONNECT 33600/ARQ/PPP // SESSION ESTABLISHED (SEIZURE DEADLINE: 06:00)</div>
+    <div class="boot-line amb">&gt; MOUNT \\JISE-RAID1 [硬件写保护：开] ... OK</div>
+    <div class="boot-line ok">&gt; ATDT 0391-532-1899 (56K 外置 MODEM)</div>
+    <div class="boot-line ok" style="margin-bottom:10px;">&gt; CONNECT 33600/ARQ/PPP // 会话已建立（查封最后期限：06:00）</div>
     <div class="boot-line ok" id="bootP1Line" style="display:none; margin-bottom:12px; color:#8ef0a8;"></div>
-    <div style="display:flex; justify-content:flex-end;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span style="font-size:11px; color:#6b8773;">※ 虚构声明：本作品地名、人物与事件均系艺术虚构。</span>
       <button type="button" class="vt-btn ok" id="btnBootEnter">[ENTER 接入 JISE-NET v3.2]</button>
     </div>
   </div>
@@ -1108,11 +1141,11 @@
 
 <div class="modal-bg" id="hijackModal" role="dialog" aria-modal="true">
   <div class="hijack-box">
-    <div class="win-dlg-bar alert"><span>!! 18F-AUDIT-STANDALONE BROADCAST [LOCAL_CLK: 02:30:00] !!</span><span>[!]</span></div>
+    <div class="win-dlg-bar alert"><span>!! 18F-AUDIT-STANDALONE 广播 [本地时钟: 02:30:00] !!</span><span>[!]</span></div>
     <div class="win-dlg-body">
       <div style="font-size:12.5px; line-height:1.75; margin-bottom:10px; background:#120505; color:#f2d2ce; padding:10px 12px; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff;">
         <div>OPERATOR_ID : <strong style="color:#ff8a80;">KEEPER_0</strong> (AUTH_CARD: JS-0217-B)</div>
-        <div>COMMAND     : LOCK_ALL_SHARES &amp;&amp; LOCK_MAINT_PORT</div>
+        <div>指令     : 锁定全部共享 &amp;&amp; 锁定维护端口</div>
         <div style="margin-top:8px; padding:6px 0; border-top:1px dashed #a83c34; border-bottom:1px dashed #a83c34; color:#ffffff;">
           “外拨记者已被锁定，本账号主动终止配合。立刻断开连接，不要去 B2。”
         </div>
@@ -1130,11 +1163,22 @@
 <div class="modal-bg" id="imgZoomModal" role="dialog" aria-modal="true">
   <div class="zoom-box">
     <img id="zoomImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; color:#000000; padding:2px 4px;">
-      <span id="zoomCap"></span>
-      <button type="button" class="vt-btn" id="btnZoomClose">[ESC 关闭]</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#000000; padding:4px 4px 2px;">
+      <span id="zoomCap" style="flex:1; min-width:140px;"></span>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button type="button" class="vt-btn ok" data-zmode="raw">[原图]</button>
+        <button type="button" class="vt-btn" data-zmode="contrast">[高对比]</button>
+        <button type="button" class="vt-btn" data-zmode="invert">[反色显影]</button>
+        <button type="button" class="vt-btn" id="btnZoomClose">[ESC 关闭]</button>
+      </div>
     </div>
   </div>
+</div>
+
+<div class="reveal-flash" id="revealFlash" role="status" aria-live="assertive">
+  <div class="rv-tag">身份已确认 // 1990-04-12 户籍核验</div>
+  <div class="rv-main">KEEPER_0 ＝ 崔恩贞（郑秀妍）</div>
+  <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙 亲妹 · 潜伏济世大厦 12F 四年</div>
 </div>
 
 <script>
@@ -1142,6 +1186,7 @@
   "use strict";
 
   const STORAGE_KEY = "jise_net_v32_full_v6";
+  const ENDING_ARCHIVE_KEY = "jise_net_ending_archive_v1";
   const PART1_STORAGE_KEY = "ohae_case_act1_2_v3_save";
 
   const P2_CONCEPT_SYNONYMS = [
@@ -1394,7 +1439,7 @@
       "js03": {
           "path": "\\\\JISE-RAID1\\01_OFFICIAL\\WIRE_1121.fax",
           "cls": "fax",
-          "metaL": "DONGHAE DAILY TELETYPE // 东海日报夜班电传室摘抄",
+          "metaL": "东海日报夜班电传室摘抄",
           "metaR": "1997-11-20..21 KST",
           "title": "1997 年 11 月 20–21 日夜班电传与气象快报",
           "body": [
@@ -1612,7 +1657,7 @@
           "seal": "权限封锁",
           "title": "署名 KEEPER_0 的“紧急封锁与断线令”",
           "body": [
-              "<div class='mono-block'>[SYS_LOCAL_TIME: 1997-11-22 02:30:00]  SOURCE: 18F-AUDIT-STANDALONE\nOPERATOR_ID : KEEPER_0 (AUTH_CARD: JS-0217-B)\nCOMMAND     : LOCK_ALL_SHARES && LOCK_MAINT_PORT\nMESSAGE     : “外拨记者已被锁定，本账号主动终止配合。立刻断开连接，不要去 B2。”</div>",
+              "<div class='mono-block'>[本地时间: 1997-11-22 02:30:00]  来源: 18F-AUDIT-STANDALONE\n操作员 : KEEPER_0 (授权卡: JS-0217-B)\n指令     : 锁定全部共享 && 锁定维护端口\n内容     : “外拨记者已被锁定，本账号主动终止配合。立刻断开连接，不要去 B2。”</div>",
               "【系统状态】带外维护 MODEM 会话未中断，内网共享写入已锁定。"
           ]
       },
@@ -1781,6 +1826,7 @@
     boardEditLinkId: null,
     seen: { js04: true, js01: true },
     largeFont: false,
+    eyeCare: false,
     humOn: false,
     clips: [],
     conclusionText: "",
@@ -1841,6 +1887,7 @@
       Object.keys(p.seen).slice(0, 80).forEach((k) => { if (p.seen[k]) s.seen[str(k, "", 32)] = true; });
     }
     s.largeFont = !!p.largeFont;
+    s.eyeCare = !!p.eyeCare;
     s.humOn = !!p.humOn;
     s.clips = Array.isArray(p.clips)
       ? p.clips.filter((c) => c && typeof c.text === "string").slice(0, 36).map((c) => ({
@@ -1901,10 +1948,30 @@
     } catch (e) { return null; }
   }
 
+  function loadEndingArchive() {
+    try {
+      const raw = localStorage.getItem(ENDING_ARCHIVE_KEY);
+      if (!raw) return { A: false, B: false, C: false };
+      const p = JSON.parse(raw);
+      return { A: !!(p && p.A), B: !!(p && p.B), C: !!(p && p.C) };
+    } catch (e) { return { A: false, B: false, C: false }; }
+  }
+
+  function persistEndingArchive(ae) {
+    try {
+      const cur = loadEndingArchive();
+      const merged = { A: !!(cur.A || (ae && ae.A)), B: !!(cur.B || (ae && ae.B)), C: !!(cur.C || (ae && ae.C)) };
+      localStorage.setItem(ENDING_ARCHIVE_KEY, JSON.stringify(merged));
+      return merged;
+    } catch (e) { return ae || { A: false, B: false, C: false }; }
+  }
+
   function loadState() {
+    const arch = loadEndingArchive();
     try {
       const r = localStorage.getItem(STORAGE_KEY);
       const s = r ? hydrate(JSON.parse(r)) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+      s.achievedEndings = { A: !!(s.achievedEndings.A || arch.A), B: !!(s.achievedEndings.B || arch.B), C: !!(s.achievedEndings.C || arch.C) };
       if (!s.part1Import) {
         const autoP1 = detectSameOriginPart1();
         if (autoP1) s.part1Import = autoP1;
@@ -1912,6 +1979,7 @@
       return s;
     } catch (e) {
       const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      s.achievedEndings = arch;
       const autoP1 = detectSameOriginPart1();
       if (autoP1) s.part1Import = autoP1;
       return s;
@@ -1920,7 +1988,12 @@
   let state = loadState();
   const navHist = [state.paneA || "js04"];
   let navPos = 0;
-  function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (state && state.achievedEndings && (state.achievedEndings.A || state.achievedEndings.B || state.achievedEndings.C)) {
+      state.achievedEndings = persistEndingArchive(state.achievedEndings);
+    }
+  }
 
   /* Audio (Strict Global Mute Compliance) */
   let actx = null;
@@ -2099,9 +2172,9 @@
         cls: "cut-scr",
         vid: REAL_MEDIA.gondola_17f,
         sfx: null,
-        title: "RAID-1 // ACT 1 EVIDENCE SEALED [01:15 KST]",
+        title: "RAID-1 // 第一幕证据已封存 [01:15 KST]",
         lines: [
-          "> WRITE-PROTECTED SNAPSHOT COMMITTED: 17F_FALL_CASE",
+          "> 写保护快照已提交：17F 坠亡案卷",
           "> 物理时间线已固定：东翼慢表 +11m 校准 / 12M 井道高 3.20m / 380V 副控箱外送",
           "> 解封目录：\\\\JISE-RAID1\\04_ACT2_LEDGER\\LEDGER_7749_8587.csv",
           "> 7749 专户 1985-87 十二亿总账已挂载。"
@@ -2111,7 +2184,7 @@
         cls: "cut-scr warn",
         vid: null,
         sfx: "hijack",
-        title: "!! 18F-AUDIT-STANDALONE // TERMINAL HIJACK !!",
+        title: "!! 18F 独立审计机 // 终端劫持 !!",
         lines: [
           "> 02:41 KST 机房继电器跳闸：18F 独立终端正试图写回权限锁",
           "> 广播时间戳显示 02:30:00（本地慢表 11 分钟）"
@@ -2121,7 +2194,7 @@
         cls: "cut-scr",
         vid: REAL_MEDIA.b2_door,
         sfx: "b2_lock",
-        title: "B2-204 // SOLENOID BYPASS READY [05:32 KST]",
+        title: "B2-204 // 电磁旁路已就绪 [05:32 KST]",
         lines: [
           "> 旁路口令 [204248] 校验通过 — 东海消防署破拆坐标已锁定",
           "> 目标：B2-204 冷库（实测 -11°C）｜ 受困人：老姜 与 崔恩贞（郑秀妍）",
@@ -2132,7 +2205,7 @@
         cls: "cut-scr",
         vid: REAL_MEDIA.dawn_port,
         sfx: "fax_tx",
-        title: "FAX / WIRE TX // 06:00 DONGHAE DISPATCH COMPLETE",
+        title: "传真 / 外电发稿 // 06:00 东海同步发稿完成",
         lines: [
           "> 33600/ARQ/PPP 传真载波握手完成……",
           "> 汉城总社 / 驻韩外电 / 东海消防署回执已落盘",
@@ -2424,12 +2497,12 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>DEV: EAST_ACCESS_CTRL (NO-NTP)</span>
-          <span>CLOCK: ${synced ? "LOCKED +11m (KST)" : "UNSYNCED LOCAL"}</span>
+          <span>设备：EAST_ACCESS_CTRL（无网络校时）</span>
+          <span>时钟：${synced ? "已锁定 +11m (KST)" : "本地未校时"}</span>
         </div>
         ${!synced ? `<div style="color:#e8b848; font-size:11.5px; margin:-4px 0 10px;">[WARN] 东翼子系统时钟未与 KT 电信网校时同步，请对照外部话单校准时间基准。</div>` : ""}
         <div class="vt-cmdbar">
-          <span>OFFSET_REG = <strong style="color:${synced ? "#6be088" : "#e2b04a"};">${sign}m</strong></span>
+          <span>时钟偏移 = <strong style="color:${synced ? "#6be088" : "#e2b04a"};">${sign}m</strong></span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
             <button type="button" class="vt-btn" data-clk="-5" ${synced ? "disabled" : ""}>-5m</button>
             <button type="button" class="vt-btn" data-clk="-1" ${synced ? "disabled" : ""}>-1m</button>
@@ -2438,7 +2511,7 @@
             <button type="button" class="vt-btn ok" data-role="apply-clk" ${synced ? "disabled" : ""}>${synced ? "已锁定" : "F2:写入基准"}</button>
           </div>
         </div>
-        <div class="ascii-head">${esc(pad("RAW_CLK", 10) + pad("CALC(" + sign + "m)", 12) + pad("NODE", 22) + pad("CREDENTIAL", 18) + "EVENT")}</div>
+        <div class="ascii-head">${esc(pad("原始表显", 10) + pad("校准(" + sign + "m)", 12) + pad("门禁点位", 22) + pad("刷卡凭证", 18) + "事件")}</div>
         ${ACCESS_ROWS.map((r, i) => {
           const calc = shiftTime(r.slow, off);
           const clipped = state.clips.some((c) => c.id === `acc_${i}`);
@@ -2484,8 +2557,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>DWG: JS-1986-ARC-07 (EAST SECTION)</span>
-          <span>ELEV-C SHEAVE C=2.00m / 20 PULSES</span>
+          <span>图纸：JS-1986-ARC-07（东翼剖面）</span>
+          <span>货梯 C 绳轮 C=2.00m / 20 脉冲</span>
         </div>
         <div class="svg-box">
           <svg viewBox="0 0 640 260" role="img" aria-label="1986 东翼剖面图">
@@ -2526,18 +2599,18 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>PLC: ELEV_C_EAST (C=2.00m/REV · 20 PULSES/REV)</span>
-          <span>TIMEBASE: +11m (KST)</span>
+          <span>PLC：ELEV_C_EAST（C=2.00m/圈 · 20 脉冲/圈）</span>
+          <span>时基：+11m (KST)</span>
         </div>
         <form class="prompt-line" data-role="plc-form">
           <span style="color:${mounted ? "#6be088" : "#e2b04a"};">PLC-CMD&gt;</span>
           ${mounted
-            ? `<span style="color:#6be088;">MOUNT JS-0412 12M ... OK [CACHE &amp; 380V ONLINE]</span>`
+            ? `<span style="color:#6be088;">JS-0412 12M 已挂载 ... 完成 [缓存与 380V 在线]</span>`
             : `<input type="text" data-plc-cmd value="${esc(state.plcCmd)}" placeholder="输入 应急维保卡号 目标层位/圈数 (例: JS-XXXX 14F)">
-               <button type="submit" class="vt-btn ok">EXEC</button>`}
+               <button type="submit" class="vt-btn ok">执行</button>`}
         </form>
         ${state.plcErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.plcErr)}</div>` : ""}
-        <div class="ascii-head">${esc(pad("KST", 10) + pad("ROUTE", 10) + pad("REV", 8) + pad("DELTA", 18) + pad("LOAD", 8) + "FLAG")}</div>
+        <div class="ascii-head">${esc(pad("标准时", 10) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
         ${ELEV_ROWS.map((r, i) => {
           const kst = shiftTime(r.slow, 11);
           const clipped = state.clips.some((c) => c.id === `elev_${i}`);
@@ -2590,8 +2663,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>CSV: PWR_380V_RF (SUBSTATION FEEDER)</span>
-          <span>TIMEBASE: KST</span>
+          <span>PWR_380V_RF（变电所馈线）</span>
+          <span>时基：KST</span>
         </div>
         <div class="svg-box">
           <svg viewBox="0 0 640 218" role="img" aria-label="380V 电流波形">
@@ -2619,7 +2692,7 @@
             <text x="582" y="204" fill="#6f8799" font-size="9.5" text-anchor="middle">22:16:40</text>
           </svg>
         </div>
-        <div class="ascii-head">${esc(pad("KST", 10) + pad("VOLT", 6) + pad("AMP", 7) + pad("ELEV", 16) + "STATE")}</div>
+        <div class="ascii-head">${esc(pad("标准时", 10) + pad("电压", 6) + pad("电流", 7) + pad("标高", 16) + "状态")}</div>
         ${PWR_ROWS.map((r, i) => {
           const clipped = state.clips.some((c) => c.id === `pwr_${i}`);
           const line = pad(r.t, 10) + pad(r.v, 6) + pad(r.a, 7) + pad(r.h, 16) + r.st;
@@ -2643,8 +2716,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>CACHE: 12M_SHAFT (JS-0412 MOUNT)</span>
-          <span>41.00m / H=3.20m / NO WINDOWS</span>
+          <span>缓存：12M 井道（凭 JS-0412 挂载）</span>
+          <span>41.00m / 净高 3.20m / 无窗</span>
         </div>
         <div class="svg-box">
           <svg viewBox="0 0 600 176" role="img" aria-label="12M 井道缓存画面">
@@ -2654,18 +2727,18 @@
             <rect x="56" y="56" width="124" height="90" fill="#0a1c12" stroke="#4da671" stroke-width="1.2"/>
             <line x1="118" y1="56" x2="140" y2="146" stroke="#e06458" stroke-width="1.3" stroke-dasharray="4 3"/>
             <text x="118" y="98" fill="#6be088" font-size="10.5" text-anchor="middle">ARC-12M-DIV</text>
-            <text x="118" y="114" fill="#e2b04a" font-size="9.5" text-anchor="middle">[LOCK_FORCED / EMPTY]</text>
+            <text x="118" y="114" fill="#e2b04a" font-size="9.5" text-anchor="middle">[锁舌撬毁 / 空柜]</text>
             <circle cx="310" cy="128" r="12" fill="none" stroke="#e06458" stroke-width="1.3" stroke-dasharray="3 2"/>
-            <text x="310" y="106" fill="#e8958d" font-size="10" text-anchor="middle">WATCH_STOP: 21:42:00</text>
+            <text x="310" y="106" fill="#e8958d" font-size="10" text-anchor="middle">碎表停摆: 21:42:00</text>
             <rect x="444" y="48" width="98" height="106" fill="#08170f" stroke="#4da671" stroke-width="1.2"/>
             <line x1="493" y1="48" x2="493" y2="154" stroke="#2c6344" stroke-width="1.1"/>
-            <text x="493" y="94" fill="#6be088" font-size="10.5" text-anchor="middle">ELEV-C DOOR</text>
+            <text x="493" y="94" fill="#6be088" font-size="10.5" text-anchor="middle">货梯 C 门</text>
             <text x="493" y="110" fill="#8bc9a1" font-size="9.5" text-anchor="middle">41.00m / 20.50R</text>
           </svg>
         </div>
-        <div style="white-space:pre-wrap; color:#b9d8c4; font-size:12px; line-height:1.7;">[SENSOR_DUMP #4412] 东侧管廊下方：碎裂机械表一只，停摆 21:42:00 KST；地面拖曳血痕通往货梯 C 井道门。
-[CABINET_LOG #12M ] 铁柜 ARC-12M-DIV 锁舌撬毁，1985-1997 分红微缩胶卷主卷不在柜内，底层余留 1986 防波堤保证金索引残页。
-[LPR_SPOOLER_DIFF ] 17F 桌面遗书打印任务发自 18F-SEC-PRN01（21:54:12 KST），非 14F 内审室终端。</div>
+        <div style="white-space:pre-wrap; color:#b9d8c4; font-size:12px; line-height:1.7;">[传感器转储 #4412] 东侧管廊下方：碎裂机械表一只，停摆 21:42:00 KST；地面拖曳血痕通往货梯 C 井道门。
+[铁柜日志 #12M] 铁柜 ARC-12M-DIV 锁舌撬毁，1985-1997 分红微缩胶卷主卷不在柜内，底层余留 1986 防波堤保证金索引残页。
+[打印队列比对] 17F 桌面遗书打印任务发自 18F-SEC-PRN01（21:54:12 KST），非 14F 内审室终端。</div>
         <div class="ascii-action">
           <span>12M 井道转储完整</span>
           <button type="button" class="vt-btn ok" data-role="pin-12m">摘录 12M 缓存摘要</button>
@@ -2682,17 +2755,17 @@
   const CCTV_FRAMES = [
     {
       ts: "1997-11-21 22:12:40 KST",
-      tag: "FRAME 01 // 22:12:40",
+      tag: "抽帧 01 // 22:12:40",
       cap: "17F 灯塔会议室东侧平推窗已外推开启，室内熄灯；两根钢缆阴影正自 19F 缓缓下放。"
     },
     {
       ts: "1997-11-21 22:14:52 KST",
-      tag: "FRAME 02 // 22:14:52",
+      tag: "抽帧 02 // 22:14:52",
       cap: "吊篮悬停于 55.90m 窗沿平齐处；强海风噪点中可见一名站立人影将另一具垂头软倒的身影推过窗沿外侧（8 秒后 380V 录得 LOAD_DROP）。"
     },
     {
       ts: "1997-11-21 22:15:24 KST",
-      tag: "FRAME 03 // 22:15:24",
+      tag: "抽帧 03 // 22:15:24",
       cap: "17F 窗沿已空；擦窗吊篮载单人影向 19F 匀速回升，与 380V 电流 14.6A（单人载荷）吻合。"
     }
   ];
@@ -2770,7 +2843,7 @@
       ctx.fillRect(283, gondolaY - 33, 22, 24);
       ctx.fillStyle = gHi;
       ctx.font = "11px monospace";
-      ctx.fillText("17F SILL: CLEAR", 242, 184);
+      ctx.fillText("17F 窗台：无人", 242, 184);
     }
 
     ctx.fillStyle = "rgba(0,0,0,0.28)";
@@ -2791,9 +2864,9 @@
 
     ctx.fillStyle = gHi;
     ctx.font = "bold 12px monospace";
-    ctx.fillText("● REC   CAM-04 EAST-FACADE-17F (PODIUM ZOOM)", 16, 22);
+    ctx.fillText("● 录像中   CAM-04 东翼 17F 外立面（裙楼放大）", 16, 22);
     ctx.fillText(CCTV_FRAMES[fIdx].ts, 16, H - 14);
-    ctx.fillText(`ELEV:55.90m  GAIN:${gain ? "HI" : "STD"}  WIND:7-GALE`, W - 266, H - 14);
+    ctx.fillText(`标高:55.90m  增益:${gain ? "高" : "标准"}  风力:7级`, W - 266, H - 14);
   }
 
   function renderCctv17(el) {
@@ -2855,8 +2928,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>LEDGER: 7749_8587.csv (12 ENTRIES · CHRONOLOGICAL)</span>
-          <span>${verified ? "AUDIT LOCKED: 7.50 + 4.50 = 12.00亿" : "READ-ONLY RECONCILIATION"}</span>
+          <span>总账：7749_8587.csv（12 笔 · 按时间排序）</span>
+          <span>${verified ? "核验已锁定：7.50 + 4.50 = 12.00亿" : "只读勾稽核对中"}</span>
         </div>
         <div class="vt-cmdbar">
           <span>
@@ -2868,7 +2941,7 @@
           <button type="button" class="vt-btn ok" data-role="verify-ledger" ${verified ? "disabled" : ""}>${verified ? "已穿透解封 18F" : "[F8 核验穿透]"}</button>
         </div>
         ${state.ledgerErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.ledgerErr)}</div>` : ""}
-        <div class="ascii-head">${esc(pad("ID", 6) + pad("DATE", 12) + pad("AMT(亿)", 9) + pad("REF", 9) + pad("TAG", 8) + "SUMMARY / COUNTERPARTY")}</div>
+        <div class="ascii-head">${esc(pad("编号", 6) + pad("日期", 12) + pad("金额(亿)", 9) + pad("凭证号", 9) + pad("标记", 8) + "摘要 / 往来单位")}</div>
         ${LEDGER_ROWS.map((r, i) => {
           const tg = state.ledgerTags[r.id] || "";
           const cls = tg === "BUILD" ? "tag-build" : tg === "BRIBE" ? "tag-bribe" : tg === "LEGIT" ? "tag-legit" : "";
@@ -2941,10 +3014,10 @@
           <svg viewBox="0 0 640 130" role="img" aria-label="B2 传真测试回路脉冲">
             <rect width="640" height="130" fill="#04080b"/>
             <line x1="16" y1="88" x2="624" y2="88" stroke="#1c303d" stroke-width="1"/>
-            <text x="20" y="24" fill="#6be088" font-size="11" font-family="monospace">GROUP-1 (SOS):  ---..   ..---   ---..   ..---</text>
-            <text x="20" y="54" fill="#e2b04a" font-size="11" font-family="monospace">GROUP-2 (LOC):  ..---   -----   ....-</text>
+            <text x="20" y="24" fill="#6be088" font-size="11" font-family="monospace">第 1 组（求救）：  ---..   ..---   ---..   ..---</text>
+            <text x="20" y="54" fill="#e2b04a" font-size="11" font-family="monospace">第 2 组（门号）：  ..---   -----   ....-</text>
             <polyline fill="none" stroke="#6be088" stroke-width="1.8" data-morse-wave points="${morseSvgPoints(MORSE_SEQ)}"/>
-            <text x="20" y="114" fill="#7c93a6" font-size="10" font-family="monospace">LOOPBACK_REPEAT: EVERY 45s | LINE_STATUS: PSTN_DISCONNECTED</text>
+            <text x="20" y="114" fill="#7c93a6" font-size="10" font-family="monospace">回路每 45 秒重复 | 线路状态：市话已物理断开</text>
           </svg>
         </div>
         <div class="ascii-action">
@@ -2965,8 +3038,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>TTY: B2_RESCUE_CONSOLE</span>
-          <span>${solved ? "LINE-2 READY: 02:41 徐明泽 / 崔恩贞 / B2-204 / 204248" : "AWAITING INPUT · B2 TEMP: -11°C"}</span>
+          <span>控制台：B2_RESCUE_CONSOLE</span>
+          <span>${solved ? "线②已就绪：02:41 徐明泽 / 崔恩贞 / B2-204 / 204248" : "等待录入 · B2 库温：-11°C"}</span>
         </div>
 
         <div style="color:#9eb5c7; font-size:12px; margin-bottom:12px; line-height:1.7;">
@@ -3042,6 +3115,13 @@
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();
           playCutscene("act3_b2");
+          const rf = document.getElementById("revealFlash");
+          if (rf) {
+            rf.classList.add("show");
+            const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            clearTimeout(rf._t);
+            rf._t = setTimeout(() => rf.classList.remove("show"), reduced ? 550 : 1200);
+          }
           setStatus("B2-204 坐标与旁路口令 204248 校验通过！请回 F5 封存第三幕后进入 06:00 终审。", "ok");
         } else {
           state.b2Attempts = (state.b2Attempts || 0) + 1;
@@ -3068,7 +3148,7 @@
   function renderDispatch(el) {
     const u = state.unlocked;
     if (!u.act3Sealed) {
-      el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><span>DISPATCH_0600.tty [LOCKED]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台尚未开放。请先在 \\06_ACT3_GHOST 拆穿 02:30 假封锁、解出 B2 营救报文，并回 [F5 手记] 封存第三幕。</div></div>`;
+      el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><span>DISPATCH_0600.tty [未解锁]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台尚未开放。请先在 \\06_ACT3_GHOST 拆穿 02:30 假封锁、解出 B2 营救报文，并回 [F5 手记] 封存第三幕。</div></div>`;
       return;
     }
     const line1Ready = u.act2Verified && state.dispatchScope === "full" && state.dispatchWire;
@@ -3077,7 +3157,7 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>DISPATCH_0600.tty (SEIZURE DEADLINE: 06:00 KST)</span>
+          <span>DISPATCH_0600.tty（查封最后期限：06:00 KST）</span>
           <span style="color:#e06458;">最后期限：06:00 KST</span>
         </div>
 
@@ -3132,7 +3212,7 @@
     }));
     el.querySelector('[data-role="exec-dispatch"]').addEventListener("click", () => {
       if (!state.dispatchScope) {
-        state.dispatchErr = "HARD_REJECT: 尚未选择【线① 报道公开口径】，请先明确勾选发稿口径后再执行。";
+        state.dispatchErr = "终审驳回： 尚未选择【线① 报道公开口径】，请先明确勾选发稿口径后再执行。";
         tone("err"); renderAll();
         setStatus("终审拦截：未选择报道公开口径。", "err");
         return;
@@ -3141,8 +3221,8 @@
       const l2 = state.unlocked.b2Solved && state.dispatchFire;
       if (!l1 && !l2) {
         state.dispatchErr = (state.dispatchScope === "full" && state.unlocked.act2Verified && !state.dispatchWire)
-          ? "HARD_REJECT: 仅在本地发稿将被 06:00 查封令直接拦截！请勾选【外电抄送】确保顶层证据见报，或先完成 B2 营救报文。"
-          : "HARD_REJECT: 顶层保护网公开（线①）与 B2 消防营救（线②）均未达标！请先返回完成至少一条完整证据链，禁止盲目发稿。";
+          ? "终审驳回： 仅在本地发稿将被 06:00 查封令直接拦截！请勾选【外电抄送】确保顶层证据见报，或先完成 B2 营救报文。"
+          : "终审驳回： 顶层保护网公开（线①）与 B2 消防营救（线②）均未达标！请先返回完成至少一条完整证据链，禁止盲目发稿。";
         tone("err"); renderAll();
         setStatus("终审硬校验驳回：未达标或缺少外电防压稿。", "err");
         return;
@@ -3179,10 +3259,10 @@
     ctx.fillRect(26, 26, 908, 52);
     ctx.fillStyle = "#d8e4ee";
     ctx.font = "bold 16px monospace";
-    ctx.fillText("DONGHAE DAILY // 东海日报 1997 特别归档结案卡", 46, 58);
+    ctx.fillText("东海日报 · 1997 特别归档结案卡", 46, 58);
     ctx.fillStyle = "#88b6d6";
     ctx.font = "14px monospace";
-    ctx.fillText("JISE-NET v3.2  |  CASE: JISE-971122", 630, 58);
+    ctx.fillText("JISE-NET v3.2  |  案号：JISE-971122", 630, 58);
 
     ctx.fillStyle = "#1b1c1e";
     ctx.font = "bold 34px serif";
@@ -3253,7 +3333,7 @@
     const e = state.ending;
     const map = {
       A: {
-        tag: "结局 A · IF 分支（线①✗ / 线②✓）",
+        tag: "结局 A · 假设分支（线①✗ / 线②✓）",
         title: "《替罪羊的坠落》",
         stamp: "已发稿 · 缓封",
         body: [
@@ -3263,7 +3343,7 @@
         ]
       },
       B: {
-        tag: "结局 B · IF 分支（线①✓ / 线②✗）",
+        tag: "结局 B · 假设分支（线①✓ / 线②✗）",
         title: "《烧毁的 12M》",
         stamp: "头条见报 · B2 失火",
         body: [
@@ -3359,7 +3439,10 @@
       const url = buildEndingCardPNG(e || "C", d);
       const box = el.querySelector('[data-role="png-preview"]');
       box.innerHTML = `
-        <div style="font-size:12px; color:#554f42; margin-bottom:6px;">结案卡已离线合成（如浏览器拦截自动下载，可直接右键图片另存为 PNG）：</div>
+        <div style="font-size:12px; color:#2b261e; background:#efe9d8; border:1px dashed #8a7e63; padding:8px 10px; margin-bottom:8px; line-height:1.6;">
+          <strong>结案卡已离线合成（无剧透分享回执）：</strong><br>
+          电脑端已尝试自动下载 PNG；<strong>微信或手机浏览器若未自动下载，请直接长按下方图片保存到相册</strong>。
+        </div>
         <img src="${url}" alt="1997 结案卡" style="max-width:100%; height:auto; border:1px solid #6b6557; display:block;">
       `;
       try {
@@ -3532,7 +3615,6 @@
         })()}
         <div class="board-stage" id="boardStage">
           ${cards.length === 0 ? `<div style="padding:26px; color:#d8d2c2; font-family:var(--mono); font-size:12px; line-height:1.9;">
-            <div>[EVIDENCE_BOARD.wrk — 空白空间推理板]</div>
             <div>[EVIDENCE_BOARD.wrk — 空白线索板] 尚未钉入卷宗，可按以下步骤操作：</div>
             <div>1) 打开任意真实卷宗或控制台，点击窗格右上角 <strong>[+ 钉入线索板]</strong>；</div>
             <div>2) 点击上方 <strong>[+ 新建未解决项]</strong> 记下疑点（如「19F 天台无刷卡人是怎么出去的？」）；</div>
@@ -3738,8 +3820,8 @@
     el.innerHTML = `
       <div class="txt-buf">
         <div class="txt-buf-hdr">
-          <span>EDIT: DRAFT_1121.TXT</span>
-          <span>${state.ending ? `[ENDING ${state.ending}]` : u.act2Sealed ? "[ACT3/4 OPEN]" : u.act1Sealed ? "[ACT2 OPEN]" : "[ACT1 OPEN]"}</span>
+          <span>编辑：DRAFT_1121.TXT</span>
+          <span>${state.ending ? `[已结案 ${state.ending}]` : u.act2Sealed ? "[第三/四幕已开启]" : u.act1Sealed ? "[第二幕已开启]" : "[第一幕进行中]"}</span>
         </div>
 
         <div class="txt-sec">-- 第一幕：17F 坠亡疑点 --</div>
@@ -3888,8 +3970,8 @@
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
-          <span>GREP: "${esc(state.findQuery)}"</span>
-          <span>${hits.length} MATCH(ES)</span>
+          <span>检索："${esc(state.findQuery)}"</span>
+          <span>共 ${hits.length} 条命中</span>
         </div>
         ${hits.length === 0
           ? `<p>已挂载卷宗中未找到 “${esc(state.findQuery)}”。</p>`
@@ -3968,6 +4050,12 @@
     document.getElementById("btnHum").textContent = (state.humOn && state.soundOn) ? "[低鸣:开]" : "[低鸣:关]";
     document.getElementById("btnFont").classList.toggle("on", !!state.largeFont);
     document.body.classList.toggle("large-font", !!state.largeFont);
+    const btnEye = document.getElementById("btnEye");
+    if (btnEye) {
+      btnEye.classList.toggle("on", !!state.eyeCare);
+      btnEye.textContent = state.eyeCare ? "[护眼:开]" : "[护眼]";
+    }
+    document.body.classList.toggle("eye-care", !!state.eyeCare);
     document.getElementById("btnCRT").textContent = state.crtOn ? "[扫描:开]" : "[扫描:关]";
     document.body.classList.toggle("crt", !!state.crtOn);
     document.getElementById("bootOverlay").classList.toggle("hidden", !!state.bootSeen);
@@ -3976,8 +4064,8 @@
       if (state.part1Import) {
         bp1.style.display = "block";
         bp1.textContent = state.part1Import === "C"
-          ? "> DETECTED 1994 ARCHIVE: 正史结局 C《灯塔之下》 — 老姜 1994 最后磁带已自动挂载！"
-          : `> DETECTED 1994 ARCHIVE: 《五海旧案》旧档（${state.part1Import === "WIP" ? "调查中" : "结局 " + state.part1Import}）已联动，本次核查仍按《灯塔之下》见报后的卷宗继续。`;
+          ? "> 检出 1994 旧档：结局 C《灯塔之下》 — 老姜 1994 最后磁带已挂载！"
+          : `> 检出 1994 旧档：《五海旧案》存档（${state.part1Import === "WIP" ? "调查中" : "结局 " + state.part1Import}）已联动，本次核查仍按《灯塔之下》见报后的卷宗继续。`;
       } else {
         bp1.style.display = "none";
       }
@@ -4039,6 +4127,13 @@
   // Font & Ambient Hum
   document.getElementById("btnFont").addEventListener("click", () => {
     tone("click"); state.largeFont = !state.largeFont; saveState(); renderPanes();
+  });
+  document.getElementById("btnEye")?.addEventListener("click", () => {
+    tone("click"); state.eyeCare = !state.eyeCare; saveState(); renderPanes();
+    setStatus(state.eyeCare ? "已开启柔和暖灰护眼模式。" : "已切回标准高对比终端。");
+  });
+  document.getElementById("revealFlash")?.addEventListener("click", function () {
+    clearTimeout(this._t); this.classList.remove("show");
   });
   document.getElementById("btnHum").addEventListener("click", () => {
     if (!state.soundOn) { setStatus("当前已全局静音，请先开启 [音:开]。"); return; }
@@ -4139,13 +4234,27 @@
     document.getElementById("hintModal").classList.remove("open");
   });
 
-  // Image Zoom Lightbox (event delegation on panes)
+  // Image Zoom Lightbox (event delegation on panes + darkroom contrast/invert)
   const zoomModal = document.getElementById("imgZoomModal");
+  const zoomImg = document.getElementById("zoomImg");
+  function setZoomMode(mode) {
+    if (!zoomImg) return;
+    zoomImg.classList.remove("z-contrast", "z-invert");
+    if (mode === "contrast") zoomImg.classList.add("z-contrast");
+    else if (mode === "invert") zoomImg.classList.add("z-invert");
+    zoomModal.querySelectorAll("[data-zmode]").forEach((b) => {
+      b.classList.toggle("ok", b.getAttribute("data-zmode") === mode);
+    });
+  }
+  zoomModal.querySelectorAll("[data-zmode]").forEach((b) => {
+    b.addEventListener("click", () => { tone("click"); setZoomMode(b.getAttribute("data-zmode")); });
+  });
   document.addEventListener("click", (e) => {
     const img = e.target.closest(".ev-photo, .ev-id-row img, .clipping-item img, [data-role='png-preview'] img");
     if (!img) return;
-    document.getElementById("zoomImg").src = img.src;
+    zoomImg.src = img.src;
     document.getElementById("zoomCap").textContent = img.alt || "档案图片放大检视";
+    setZoomMode("raw");
     zoomModal.classList.add("open");
     tone("click");
   });
@@ -4158,6 +4267,7 @@
     }
     if (e.key === "Escape") {
       zoomModal.classList.remove("open");
+      document.getElementById("revealFlash")?.classList.remove("show");
       document.getElementById("hintModal").classList.remove("open");
       document.getElementById("hijackModal").classList.remove("open");
       document.getElementById("saveModal").classList.remove("open");
@@ -4240,11 +4350,23 @@
   document.getElementById("btnReset").addEventListener("click", () => resetModal.classList.add("open"));
   document.getElementById("btnResetNo").addEventListener("click", () => resetModal.classList.remove("open"));
   document.getElementById("btnResetYes").addEventListener("click", () => {
+    const preserved = persistEndingArchive(state.achievedEndings);
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
+    state.achievedEndings = preserved;
+    const autoP1 = detectSameOriginPart1();
+    if (autoP1) state.part1Import = autoP1;
     resetModal.classList.remove("open"); renderAll();
-    setStatus("已退回 23:45 初始挂载。");
+    setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
+  });
+  document.getElementById("btnResetFull")?.addEventListener("click", () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    state.bootSeen = true;
+    resetModal.classList.remove("open"); renderAll();
+    setStatus("已彻底清空全部进度与永久结局印章。");
   });
 
   // Text selection (mouse + touch)

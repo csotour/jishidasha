@@ -317,7 +317,7 @@ async def run_all():
 
             rej1 = await cdp.js("""(() => {
               document.querySelector('[data-role="exec-dispatch"]').click();
-              return document.getElementById('paneABody').textContent.includes('HARD_REJECT') && !document.querySelector('[data-doc="endingView"]');
+              return document.getElementById('paneABody').textContent.includes('终审驳回') && !document.querySelector('[data-doc="endingView"]');
             })()""")
             check("12_act4_unselected_hard_reject", rej1)
             rej2 = await cdp.js("""(() => {
@@ -559,6 +559,28 @@ async def run_all():
               return shown && !!document.querySelector('[data-doc="kang94"]');
             })()""")
             check("25e_same_origin_part1_auto_detect_on_boot", auto_p1_ok)
+
+            # 25f. Verify darkroom lightbox filters, eye-care mode & permanent ending archive survives reset
+            ux4_ok = await cdp.js("""(() => {
+              document.querySelector('.ev-photo').click();
+              document.querySelector('[data-zmode="invert"]').click();
+              const invOn = document.getElementById('zoomImg').classList.contains('z-invert');
+              document.querySelector('[data-zmode="contrast"]').click();
+              const conOn = document.getElementById('zoomImg').classList.contains('z-contrast');
+              document.getElementById('btnZoomClose').click();
+              document.getElementById('btnEye').click();
+              const eyeOn = document.body.classList.contains('eye-care');
+              document.getElementById('btnEye').click();
+              localStorage.setItem('jise_net_ending_archive_v1', JSON.stringify({ A: true, B: false, C: true }));
+              document.getElementById('btnReset').click();
+              document.getElementById('btnResetYes').click();
+              const archKeep = JSON.parse(localStorage.getItem('jise_net_ending_archive_v1') || '{}');
+              document.getElementById('btnReset').click();
+              document.getElementById('btnResetFull').click();
+              const archWiped = localStorage.getItem('jise_net_ending_archive_v1') === null;
+              return invOn && conOn && eyeOn && archKeep.A === true && archKeep.C === true && archWiped;
+            })()""")
+            check("25f_darkroom_lightbox_eyecare_and_ending_archive_survives_reset", ux4_ok)
 
             check("26_console_zero_errors", len(cdp.console_errors) == 0, str(cdp.console_errors))
             check("27_page_zero_exceptions", len(cdp.page_errors) == 0, str(cdp.page_errors))
