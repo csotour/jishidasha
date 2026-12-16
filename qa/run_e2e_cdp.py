@@ -349,9 +349,9 @@ async def run_all():
               document.getElementById('btnCutClose').click();
               const isC = document.getElementById('paneABody').textContent.includes('《海面天亮》')
                 && document.getElementById('paneABody').textContent.includes('2002 年 8 月 27 日 24:00')
-                && document.getElementById('paneABody').textContent.includes('1997 取证硬核勋章')
-                && document.getElementById('paneABody').textContent.includes('一击核平 12 亿')
-                && document.getElementById('paneABody').textContent.includes('1982–1997 五海与济世真相全景编年史');
+                && document.getElementById('paneABody').textContent.includes('本次核查附记')
+                && document.getElementById('paneABody').textContent.includes('7749 账目一次核平')
+                && document.getElementById('paneABody').textContent.includes('1982–1997 涉案时间线核对表');
               document.querySelector('[data-role="export-png"]').click();
               const img = document.querySelector('[data-role="png-preview"] img');
               return isC && !!img && img.src.startsWith('data:image/png;base64,') && img.src.length > 5000;
