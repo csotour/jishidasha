@@ -2,7 +2,7 @@
 
 ## 目录结构
 
-- `index.html`：单文件完全离线可玩版（约 3.58 MiB，内联 24 张图片 + 6 条实录音频 + 3 段实拍过场视频，双击直接游玩）。
+- `index.html`：单文件完全离线可玩版（约 3.79 MiB，内联 24 张图片 + 6 条实录音频 + 3 段实拍过场视频，全中文化显示，双击直接游玩）。
 - `src/jise_net_act1_unpacked.html`：拆分源码版，按相对路径引用 `../assets/images/` 与 `../assets/media/`。
 - `assets/images/`：24 张档案摄影与排版合成证物图（统一语义化 `ev_*_web.jpg` 命名，宽度 ≤ 880px）。
 - `assets/media/`：6 条实录 MP3 音效/环境底噪 + 3 段实拍 MP4 过场视频。

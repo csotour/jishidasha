@@ -18,7 +18,7 @@ OUT_HTML = ROOT / "index.html"
 FONT_SONG = r"C:\Windows\Fonts\simsun.ttc"
 FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
 FONT_KAI = r"C:\Windows\Fonts\simkai.ttf"
-FONT_HAN = r"C:\Windows\Fonts\malgun.ttf"
+HANGUL_RE = re.compile(r"[\uac00-\ud7a3\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]")
 
 RENAME_MAP = {
     "watermarked_img_10537639551648322741_web.jpg": "ev_raid_modem_web.jpg",
@@ -49,15 +49,10 @@ def fnt(size, bold=False, kai=False):
 
 
 def draw_mixed(d, xy, text, font, fill, size=17):
-    """Render CJK + Hangul without missing glyphs."""
-    x, y = xy
-    for ch in text:
-        if "\uac00" <= ch <= "\ud7a3":
-            d.text((x, y + 1), ch, font=ImageFont.truetype(FONT_HAN, size - 1), fill=fill)
-            x += size
-        else:
-            d.text((x, y), ch, font=font, fill=fill)
-            x += d.textlength(ch, font=font)
+    """Render Chinese text (Hangul is forbidden in all localized evidence)."""
+    if HANGUL_RE.search(text):
+        raise ValueError(f"Hangul is not allowed in localized text: {text}")
+    d.text(xy, text, font=font, fill=fill)
 
 
 def make_paper(w, h, rgb=(238, 231, 212), seed=1997, fold=True):
@@ -176,15 +171,15 @@ def gen_registry():
     d = ImageDraw.Draw(doc)
     ink = (32, 30, 26)
     d.text((50, 40), "东海市户籍科 · 居民登记更名核准抄件", font=fnt(24, True), fill=ink)
-    d.text((50, 80), "東海市戶籍科  居民登錄  更名核准謄本", font=fnt(17), fill=(70, 62, 50))
+    d.text((50, 80), "东海市户籍科  居民登记  更名核准誊本", font=fnt(17), fill=(70, 62, 50))
     d.line((50, 112, 670, 112), fill=ink, width=2)
     rows = [
         ("核准字号", "东海家裁许字第 90-0412-07 号"),
         ("核准日期", "1990 年 4 月 12 日（经东海家庭法院许可）"),
         ("申请事项", "成年子女依亲随母姓更名登记"),
-        ("原登记姓名", "崔恩贞（최은정）"),
+        ("原登记姓名", "崔恩贞"),
         ("出生年月日", "1969 年 3 月 8 日"),
-        ("变更后姓名", "郑秀妍（정수연）"),
+        ("变更后姓名", "郑秀妍"),
         ("原户籍地址", "东海市龙山郡工业区五海宿舍 3-12"),
         ("现户籍地址", "东海市中央区钟路里 18-4（母方户籍并入）"),
         ("亲属关系注记", "姐：崔恩熙（1987 年 8 月死亡注销）"),
@@ -339,6 +334,8 @@ def build_images():
 
 def inline_bundle():
     html = SRC_HTML.read_text(encoding="utf-8")
+    if HANGUL_RE.search(html):
+        raise ValueError("Hangul detected in Part 2 source HTML; localize to Chinese before building.")
     for old, new in RENAME_MAP.items():
         html = html.replace(old, new)
     SRC_HTML.write_text(html, encoding="utf-8")
