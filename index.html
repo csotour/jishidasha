@@ -1188,6 +1188,12 @@
     "DISPATCH_0600.tty": "dispatch"
   };
 
+  function normWide(s) {
+    return String(s == null ? "" : s)
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/[－—–‐‑]/g, "-")
+      .toUpperCase();
+  }
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -2550,7 +2556,7 @@
     if (form && !mounted) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const raw = state.plcCmd.trim().toUpperCase();
+        const raw = normWide(state.plcCmd).trim();
         const hasCard = /(?:^|\s)JS-?0412(?:\s|$)/.test(raw);
         const hasTarget = /(?:^|\s)(12M|20\.5|20\.50|41M|41\.0M|41\.0)(?:\s|$)/.test(raw);
         if (hasCard && hasTarget) {
@@ -3019,11 +3025,11 @@
     if (form && !solved) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const nm = state.b2Name.trim();
-        const dr = state.b2Door.trim().toUpperCase().replace(/\s+/g, "");
-        const cd = state.b2Code.trim().replace(/\s+/g, "");
-        const lt = state.b2LockTime.trim().toUpperCase().replace(/\s+/g, "").replace(/^0?2:4?1KST$/, "02:41");
-        const lb = state.b2LockBy.trim();
+        const nm = normWide(state.b2Name).replace(/\s+/g, "");
+        const dr = normWide(state.b2Door).replace(/\s+/g, "");
+        const cd = normWide(state.b2Code).replace(/\s+/g, "");
+        const lt = normWide(state.b2LockTime).replace(/\s+/g, "").replace(/^0?2:4?1KST$/, "02:41");
+        const lb = normWide(state.b2LockBy).replace(/\s+/g, "");
         const okName = nm.includes("崔恩贞") || nm.includes("郑秀妍");
         const okDoor = dr === "204" || dr === "B2-204" || dr === "B2204";
         const okCode = cd === "204248";
@@ -3031,7 +3037,7 @@
         const okLockBy = lb.includes("徐明泽");
         const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {
-          state.unlocked.b2Solved = true; state.b2Err = "";
+          state.unlocked.b2Solved = true; state.b2Err = ""; state.b2Fails = 0;
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();
@@ -3048,7 +3054,8 @@
             if (!okDoor) errs.push("B2 门号有误（请对照摩斯电码表译出脉冲第二组）");
             if (!okCode) errs.push("6 位旁路口令有误（请严格对照消防旁路公式，核对门号、当前已过零点的日期与最新冷库温感绝对值）");
             if (!okLock) errs.push("假封锁尚未拆穿（请将 18F 独立终端慢表时间折算为 KST，并核对 02:38 备用卡取用记录）");
-            state.b2Err = "ERR: " + errs.join("；") + "。";
+            state.b2Fails = (state.b2Fails || 0) + 1;
+            state.b2Err = "ERR: " + errs.join("；") + "。" + (state.b2Fails >= 3 ? "这些参数并非随机暗号，均可在大厦已挂载的日志、底联与维保手册中查到依据。" : "");
           }
           tone("err"); saveState(); renderAll();
           setStatus("B2 营救参数校验未通过。", "err");
@@ -3252,7 +3259,7 @@
         body: [
           "1997 年 11 月 22 日 05:48，东海消防破拆队凭你同步传去的本地旁路口令 <code>204248</code> 强行撬开 B2-204 旧冷库厚钢门，将已出现重度失温症状的老姜与崔恩贞（郑秀妍）一同抬出送往东海市立医院。",
           "由于你在 06:00 前选择了保守发稿（或未能通过外电同步突破本地查封），早报仅实名指控了前台执行人徐明泽，扣下了 <code>18F_EQUITY_15PCT.raw</code> 暗股总表。东海地检署顺势收网将徐明泽收押，对外宣称“查获企业高管侵占与杀人恶性个案”。",
-          "三天后，东海看守所对外通报徐明泽于单人羁押室内“突发心梗抢救无效身亡”，检方随后对徐明泽作出不起诉处分。次月，济世实业借 IMF 金融重组之机剥离债务、换壳更名，赵奉吉与具泰成未再被立案。老姜出院后没再回报社，托人捎来一张字条，说搬去釜山投奔亲戚，此后再无音讯。"
+          "三天后，东海看守所对外通报徐明泽于单人羁押室内“突发心梗抢救无效身亡”，检方随后对徐明泽作出不起诉处分。次月，济世实业借 IMF 金融重组之机剥离债务、换壳更名，赵奉吉与具泰成未再被立案。老姜出院后没再回报社，托人捎来一张字条，说搬去釜山投奔亲戚，此后再无音讯。本案尚未最终定稿。"
         ]
       },
       B: {
@@ -3262,7 +3269,7 @@
         body: [
           "1997 年 11 月 22 日 06:00 整，赶在东海地检署查封令贴上排字房大门前两分钟，《东海日报》号外与汉城总社、外电驻韩分社同步发出 12.00 亿资金穿透与 18F 暗股分红总表。当天上午，国会议员赵奉吉被迫宣布退出国会调查委员会，东海地检署次长具泰成被法务部停职立案。",
           "但你没能在断线前把 <code>B2-204</code> 坐标与本地消防旁路口令送达消防署。凌晨 05:52，18F 留守人员在撤离前点燃 12M 胶卷焚毁炉，火苗顺着老旧的 B1/B2 通风道倒灌进地下二层冷库，浓烟迅速封死了地下全部通道。",
-          "天亮后，消防员在烧穿变形的 B2 铁门后只找到半截焦黑的松下传真测试线，和一只被火烤得变了形的旧铁茶罐。老姜与崔恩贞均因浓烟窒息死亡。"
+          "天亮后，消防员在烧穿变形的 B2 铁门后只找到半截焦黑的松下传真测试线，和一只被火烤得变了形的旧铁茶罐。老姜与崔恩贞均因浓烟窒息死亡。本案尚未最终定稿。"
         ]
       },
       C: {
