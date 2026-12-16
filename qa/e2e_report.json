@@ -1,0 +1,211 @@
+{
+  "passed": 41,
+  "total": 41,
+  "results": [
+    {
+      "name": "01_initial_load_images",
+      "pass": true,
+      "detail": "{'total': 3, 'loaded': 3}"
+    },
+    {
+      "name": "01b_boot_overlay_1994_and_dialup_enter",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "01c_unread_lightbox_hints_font_hum",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "02_act1_clock_sync_11m",
+      "pass": true,
+      "detail": "tbClock=东翼:+11m"
+    },
+    {
+      "name": "03_act1_js0412_mount_12m_and_plc_boundary",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "04_act1_cctv17_frames_and_gain",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "05_act1_requires_key_power_clip_to_seal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "05b_act1_seal_unlock_act2_and_b2_temp_8",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "07_act2_seal_unlocks_act3_but_keeps_act4_gated",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "07b_act2_seal_0241_hijack_modal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "07c_act4_cannot_be_opened_before_act3_seal",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "08_morse_svg_waveform_has_35_pulses",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "09_act3_b2_rejects_unsolved_fake_lockdown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "10_global_mute_strict_compliance",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "11_act3_b2_solved_and_f11_seal_unlocks_act4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "12_act4_unselected_hard_reject",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "13_act4_full_without_wire_hard_reject",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "14_act4_ending_B_burn_12m",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "15_act4_ending_A_scapegoat",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "16_act4_true_ending_C_and_png_card",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "16b_all_3_ending_badges_collected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "17_part1_save_import_unlocks_kang94_exclusive_doc",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "18_legal_full_save_over_32kb_roundtrips_and_keeps_p1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "19_malicious_over_128kb_save_rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "20_malicious_xss_save_escaped",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "21_viewport_390x844_no_horiz_overflow",
+      "pass": true,
+      "detail": "{'sw': 390, 'iw': 390, 'topL': True}"
+    },
+    {
+      "name": "21_viewport_820x1180_no_horiz_overflow",
+      "pass": true,
+      "detail": "{'sw': 820, 'iw': 820, 'topL': True}"
+    },
+    {
+      "name": "21_viewport_960x768_no_horiz_overflow",
+      "pass": true,
+      "detail": "{'sw': 960, 'iw': 960, 'topL': True}"
+    },
+    {
+      "name": "21_viewport_1440x900_no_horiz_overflow",
+      "pass": true,
+      "detail": "{'sw': 1440, 'iw': 1440, 'topL': True}"
+    },
+    {
+      "name": "22_grep_search_oh019_and_fulltext",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "23_f4_dedupe_pin_core_logs_edit_title_and_export",
+      "pass": true,
+      "detail": "{'dedup': True, 'pinnedAll': True, 'cVal': '[已印证] 19F 无刷卡如何运尸？'}"
+    },
+    {
+      "name": "24_mute_stops_morse_and_esc_closes_modal_and_touch_css",
+      "pass": true,
+      "detail": "{'playing': True, 'stopped': True, 'escClosed': True, 'touchCss': 'none'}"
+    },
+    {
+      "name": "25_park_id_age_consistent_and_spoiler_notes_removed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "25b_legacy_save_without_part1Import_survives_reload",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "25c_nav_back_forward_history",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "25d_synonym_grep_and_clickable_doc_ref",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "25e_same_origin_part1_auto_detect_on_boot",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "26_console_zero_errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "27_page_zero_exceptions",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "28_offline_zero_external_http",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}

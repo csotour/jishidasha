@@ -1,0 +1,300 @@
+"""Rebuild Part 2 archival evidence images, normalize filenames, and inline the single-file index.html.
+
+Usage (from bundle root):
+    python tools/build_bundle.py
+"""
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import base64
+import mimetypes
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+IMG_DIR = ROOT / "assets" / "images"
+SRC_HTML = ROOT / "src" / "jise_net_act1_unpacked.html"
+OUT_HTML = ROOT / "index.html"
+
+FONT_SONG = r"C:\Windows\Fonts\simsun.ttc"
+FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
+FONT_KAI = r"C:\Windows\Fonts\simkai.ttf"
+FONT_HAN = r"C:\Windows\Fonts\malgun.ttf"
+
+RENAME_MAP = {
+    "watermarked_img_10537639551648322741_web.jpg": "ev_raid_modem_web.jpg",
+    "watermarked_img_12234345562838626740_web.jpg": "ev_1987_equity_fax_web.jpg",
+    "watermarked_img_12818853400079770228_web.jpg": "ev_1986_construction_web.jpg",
+    "watermarked_img_13293966447300908340_web.jpg": "ev_gu_taicheng_web.jpg",
+    "watermarked_img_1340821040907607489_web.jpg": "ev_b2_cold_door_web.jpg",
+    "watermarked_img_15676778318842452909_web.jpg": "ev_tea_tin_web.jpg",
+    "watermarked_img_16416638390003995335_web.jpg": "ev_1987_carbon_letter_web.jpg",
+    "watermarked_img_17637314306965330169_web.jpg": "ev_zhao_fengji_web.jpg",
+    "watermarked_img_296544918945022003_web.jpg": "ev_dawn_harbor_web.jpg",
+    "watermarked_img_3818448555887998347_web.jpg": "ev_che_sung_hoon_id_web.jpg",
+    "watermarked_img_3908956233591549459_web.jpg": "ev_1982_land_deed_web.jpg",
+    "watermarked_img_4889215462564663571_web.jpg": "ev_1986_zhao_visit_web.jpg",
+    "watermarked_img_5198187758231650957_web.jpg": "ev_1990_registry_web.jpg",
+    "watermarked_img_5496291996407444692_web.jpg": "ev_b1_desk_web.jpg",
+    "watermarked_img_6019783852946829140_web.jpg": "ev_jung_soo_yeon_id_web.jpg",
+    "watermarked_img_6213155138897644421_web.jpg": "ev_1985_slips_web.jpg",
+    "watermarked_img_8943378971624841116_web.jpg": "ev_park_sungil_id_web.jpg",
+    "watermarked_img_9326855078531901192_web.jpg": "ev_380v_box_web.jpg",
+    "watermarked_img_9820792631130980310_web.jpg": "ev_jise_ext_web.jpg",
+}
+
+
+def fnt(size, bold=False, kai=False):
+    path = FONT_KAI if kai and Path(FONT_KAI).exists() else (FONT_BOLD if bold else FONT_SONG)
+    return ImageFont.truetype(path, size)
+
+
+def draw_mixed(d, xy, text, font, fill, size=17):
+    """Render CJK + Hangul without missing glyphs."""
+    x, y = xy
+    for ch in text:
+        if "\uac00" <= ch <= "\ud7a3":
+            d.text((x, y + 1), ch, font=ImageFont.truetype(FONT_HAN, size - 1), fill=fill)
+            x += size
+        else:
+            d.text((x, y), ch, font=font, fill=fill)
+            x += d.textlength(ch, font=font)
+
+
+def make_paper(w, h, rgb=(238, 231, 212)):
+    im = Image.new("RGB", (w, h), rgb)
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            n = ((x * 17 + y * 31) % 7) - 3
+            px[x, y] = tuple(max(0, min(255, c + n)) for c in rgb)
+    return im
+
+
+def wrap(draw, text, font, width):
+    lines, cur = [], ""
+    for ch in text:
+        if ch == "\n":
+            lines.append(cur)
+            cur = ""
+            continue
+        if cur and draw.textlength(cur + ch, font=font) > width:
+            lines.append(cur)
+            cur = ch
+        else:
+            cur += ch
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def draw_para(draw, x, y, text, font, width, fill=(28, 26, 22), lh=None):
+    lh = lh or int(font.size * 1.6)
+    for line in wrap(draw, text, font, width):
+        draw.text((x, y), line, font=font, fill=fill)
+        y += lh
+    return y
+
+
+def mount_on_desk(doc, label):
+    dw, dh = 800, int(800 * doc.height / doc.width)
+    doc = doc.resize((dw, dh), Image.LANCZOS)
+    canvas = Image.new("RGB", (dw + 80, dh + 80), (38, 34, 29))
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rectangle((46, 58, 40 + dw, 52 + dh), fill=(0, 0, 0, 150))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(8))
+    canvas = Image.alpha_composite(canvas.convert("RGBA"), shadow).convert("RGB")
+    canvas.paste(doc, (40, 52))
+    d = ImageDraw.Draw(canvas)
+    d.rectangle((40, 8, 40 + 280, 36), fill=(228, 222, 204), outline=(90, 82, 66))
+    d.text((48, 12), label, font=fnt(14), fill=(45, 40, 32))
+    return canvas
+
+
+def gen_registry():
+    doc = make_paper(720, 960)
+    d = ImageDraw.Draw(doc)
+    ink = (32, 30, 26)
+    d.text((50, 40), "东海市户籍科 · 居民登记更名核准抄件", font=fnt(24, True), fill=ink)
+    d.text((50, 80), "東海市戶籍科  居民登錄  更名核准謄本", font=fnt(17), fill=(70, 62, 50))
+    d.line((50, 112, 670, 112), fill=ink, width=2)
+    rows = [
+        ("核准字号", "东海家裁许字第 90-0412-07 号"),
+        ("核准日期", "1990 年 4 月 12 日（经东海家庭法院许可）"),
+        ("申请事项", "成年子女依亲随母姓更名登记"),
+        ("原登记姓名", "崔恩贞（최은정）"),
+        ("出生年月日", "1969 年 3 月 8 日"),
+        ("变更后姓名", "郑秀妍（정수연）"),
+        ("原户籍地址", "东海市龙山郡工业区五海宿舍 3-12"),
+        ("现户籍地址", "东海市中央区钟路里 18-4（母方户籍并入）"),
+        ("亲属关系注记", "姐：崔恩熙（1987 年 8 月死亡注销）"),
+        ("经办机关", "东海市户籍科  登记股  核章"),
+    ]
+    y = 132
+    for k, v in rows:
+        d.rectangle((50, y, 200, y + 52), fill=(226, 218, 196), outline=(95, 86, 68))
+        d.rectangle((200, y, 670, y + 52), outline=(95, 86, 68))
+        d.text((66, y + 14), k, font=fnt(18, True), fill=ink)
+        draw_mixed(d, (216, y + 14), v, fnt(17), ink)
+        y += 52
+    d.rectangle((50, y + 22, 670, y + 118), outline=(130, 40, 36), width=2)
+    d.text((66, y + 34), "〔更名事由摘要〕", font=fnt(17, True), fill=(125, 32, 28))
+    draw_para(d, 66, y + 64, "申请人因原生家庭变故，申请随生母郑氏改姓。经东海家庭法院 1990.04.10 庭审许可，准予更名并换发居民登记证。", fnt(16), 588, fill=(70, 34, 30), lh=25)
+    d.ellipse((520, 760, 650, 890), outline=(165, 38, 32), width=4)
+    d.multiline_text((585, 825), "东海市\n户籍科\n印", font=fnt(19, True), fill=(165, 38, 32), anchor="mm", align="center", spacing=4)
+    d.text((50, 916), "东海市户籍科  1990.04.12  核发（微缩胶片 ROLL 90-04 / FRAME 0112）", font=fnt(14), fill=(90, 82, 68))
+    return mount_on_desk(doc, "物证 G-05 · 1990 更名核准抄件")
+
+
+def gen_equity():
+    doc = make_paper(760, 960, (232, 235, 226))
+    d = ImageDraw.Draw(doc)
+    ink = (26, 30, 32)
+    d.text((48, 36), "LIGHTHOUSE-HK HOLDING LTD.", font=fnt(24, True), fill=ink)
+    d.text((48, 72), "1987–1996 离岸实益股权及十年分红备查表（内部密件）", font=fnt(18, True), fill=ink)
+    d.text((48, 102), "档案编号：LHK-87-07-19  ｜  注册地：香港中环  ｜  入账起点：1987.07", font=fnt(15), fill=(70, 74, 76))
+    d.line((48, 128, 712, 128), fill=ink, width=2)
+    d.text((48, 144), "底层来源：五海工艺 7749 匿名户洗白本金 4.50 亿韩元（1987.02–07）", font=fnt(16, True), fill=(115, 32, 28))
+    headers = ["实益持有人", "身份/角色", "持股比例", "实缴本金", "1988–1996 累计分红"]
+    widths = [104, 200, 76, 124, 160]
+    x = 48
+    y = 186
+    for h, w in zip(headers, widths):
+        d.rectangle((x, y, x + w, y + 42), fill=(205, 214, 208), outline=(70, 80, 78))
+        d.text((x + 8, y + 12), h, font=fnt(14, True), fill=ink)
+        x += w
+    y += 42
+    rows = [
+        ("徐明泽", "操盘控股/质押风险承担", "60%", "2.70 亿", "18.84 亿韩元"),
+        ("赵奉吉", "政治庇护干股（不经手经营）", "25%", "1.125 亿", "7.85 亿韩元"),
+        ("具泰成", "司法保护干股（不经手经营）", "15%", "0.675 亿", "4.71 亿韩元"),
+        ("合计", "政法保护干股合计 40%", "100%", "4.50 亿", "31.40 亿韩元"),
+    ]
+    for ridx, row in enumerate(rows):
+        x = 48
+        for val, w in zip(row, widths):
+            d.rectangle((x, y, x + w, y + 52), fill=(222, 226, 218) if ridx == 3 else None, outline=(70, 80, 78))
+            d.text((x + 8, y + 16), val, font=fnt(14, ridx in (0, 3)), fill=ink)
+            x += w
+        y += 52
+    y += 28
+    d.line((48, y, 712, y), fill=(100, 106, 104), width=1)
+    y += 18
+    draw_para(d, 48, y, "备注 1：徐明泽所持 60% 对应 LIGHTHOUSE-HK 实际经营权与离岸质押担保连带责任；赵奉吉、具泰成二人仅按季收取分红，不签署经营文件。", fnt(16), 660, lh=27)
+    draw_para(d, 48, y + 96, "备注 2：1994.06.20 另拨 0.48 亿“常年法律顾问续约费”（HK-9406），系 1994.06.16 中止侦查后的专项封口款，不计入 1985–1987 原始 4.50 亿本金。", fnt(16), 660, lh=27)
+    d.ellipse((530, 740, 680, 880), outline=(160, 36, 30), width=4)
+    d.multiline_text((605, 810), "LIGHTHOUSE\nHK 秘印", font=fnt(15, True), fill=(160, 36, 30), anchor="mm", align="center", spacing=6)
+    d.text((48, 916), "济世实业 18F 理事室绝密备查档 ｜ 档案号 EQ-18F-01", font=fnt(15), fill=(85, 80, 72))
+    return mount_on_desk(doc, "物证 EQ-18F · 离岸暗股总表")
+
+
+def gen_carbon():
+    doc = make_paper(860, 620, (214, 227, 240))
+    d = ImageDraw.Draw(doc)
+    ink = (28, 46, 74)
+    d.text((44, 30), "五海工艺株式会社 · 领料单蓝色复写底联", font=fnt(21, True), fill=ink)
+    d.text((44, 64), "复写纸垫拓件 ｜ 无正式单号 ｜ 1987.08.24 深夜", font=fnt(15), fill=(60, 82, 112))
+    d.line((44, 94, 816, 94), fill=(70, 100, 140), width=1)
+    paras = [
+        "恩贞收：",
+        "厂里今晚刚通知明天一早进“底舱”静修，对外说风浪大推迟船期，可我前天趁领料瞄见朴社长把大伙儿的存折和账本全锁进了里屋，门卫也已经开始收家信了，写信根本寄不出去。",
+        "这张单子是我拿库房蓝复写纸偷偷垫在领料单底下拓下来的，托明早六点大铁门上链前出门买菜的杂役塞在帆布包夹层里带出龙山转交给你（千万别回信，厂里查得死）。",
+        "我把厂里这两年转去东海“灯塔”那几笔大额汇款的尾号和底数，抄在咱俩旧铁茶罐底的油纸下面了（罐底刻着咱俩的名字缩写和年份 CE-8305）。妹妹，要是八月底我还没回去，你赶紧去户籍科随妈改了姓，离龙山和五海远远的，好好念书活下去。",
+    ]
+    y = 116
+    for p in paras:
+        y = draw_para(d, 48, y, p, fnt(18, kai=True), 760, fill=ink, lh=31) + 6
+    d.text((496, 556), "—— 姐 恩熙（1987.08.24 深夜）", font=fnt(19, True, kai=True), fill=ink)
+    for hy in (150, 310, 470):
+        d.ellipse((22, hy, 32, hy + 10), fill=(70, 90, 118))
+        d.ellipse((828, hy, 838, hy + 10), fill=(70, 90, 118))
+    return mount_on_desk(doc, "物证 G-04 · 蓝色复写底联")
+
+
+def gen_17f_note():
+    doc = make_paper(880, 620, (236, 239, 238))
+    d = ImageDraw.Draw(doc)
+    ink = (24, 28, 30)
+    d.text((40, 28), "17F 灯塔会议室 · 桌面打印遗书影印件（夜班排字房技师标注）", font=fnt(20, True), fill=ink)
+    d.rectangle((48, 76, 520, 540), fill=(248, 248, 244), outline=(120, 124, 122))
+    d.text((76, 98), "致社长及内审部诸位同仁：", font=fnt(16, True), fill=ink)
+    note_lines = [
+        "    本人车成勋，任职济世实业内审主任九载，",
+        "蒙公司栽培，本应恪尽职守。然自前岁起精神",
+        "萎靡、彻夜难眠，加之近日市面银根紧缩，核",
+        "算多笔陈年往来款项屡出疏漏，深感无力应对，",
+        "亦无颜面对社长与徐常务之重托。",
+        "    今晚 21 时 45 分独坐 17 楼灯塔会议室",
+        "窗前，思之再三，决定自行了断，一切责任概",
+        "由本人承担，与公司经营及任何同仁无涉。",
+        "望妥善安抚家小。",
+    ]
+    yy = 136
+    for ln in note_lines:
+        d.text((70, yy), ln, font=fnt(15), fill=(40, 42, 44))
+        yy += 32
+    d.text((220, 444), "内审主任  车成勋  绝笔", font=fnt(15), fill=(55, 58, 60))
+    d.text((220, 470), "1997 年 11 月 21 日夜（无手写签名）", font=fnt(13), fill=(95, 98, 100))
+    # Toner scratch 28mm from right edge
+    d.line((478, 80, 478, 536), fill=(90, 92, 92), width=2)
+    d.line((480, 80, 480, 536), fill=(150, 152, 150), width=1)
+    d.rectangle((548, 76, 836, 540), fill=(30, 36, 40), outline=(100, 108, 112))
+    d.text((564, 92), "〔报社排字房技师标注〕", font=fnt(17, True), fill=(232, 214, 150))
+    notes = [
+        "① 页右 28mm 贯穿碳粉细划痕：",
+        "   吻合 18F-SEC-PRN01",
+        "   HP LaserJet 4M Plus 老化硒鼓。",
+        "",
+        "② 600dpi 激光字体排版整齐，",
+        "   14F 内审部仅有针式旧机，",
+        "   不可能打出此页。",
+        "",
+        "③ 全文无亲笔签名，未提妻儿；",
+        "   具体打印队列时间未附卷，",
+        "   待进内网进一步核对。",
+    ]
+    yy = 126
+    for ln in notes:
+        d.text((564, yy), ln, font=fnt(14), fill=(206, 216, 220))
+        yy += 30
+    d.text((48, 566), "17F 桌面检获物证影印件 ｜ 编号 EV-971121-A（报社夜班技术复核）", font=fnt(14), fill=(80, 84, 86))
+    return doc
+
+
+def build_images():
+    for old, new in RENAME_MAP.items():
+        old_p = IMG_DIR / old
+        new_p = IMG_DIR / new
+        if old_p.exists():
+            im = Image.open(old_p).convert("RGB")
+            if im.width > 880:
+                im = im.resize((880, round(im.height * 880 / im.width)), Image.LANCZOS)
+            im.save(new_p, quality=86, optimize=True)
+            old_p.unlink()
+    gen_registry().save(IMG_DIR / "ev_1990_registry_web.jpg", quality=87, optimize=True)
+    gen_equity().save(IMG_DIR / "ev_1987_equity_fax_web.jpg", quality=87, optimize=True)
+    gen_carbon().save(IMG_DIR / "ev_1987_carbon_letter_web.jpg", quality=87, optimize=True)
+    gen_17f_note().save(IMG_DIR / "ev_17f_note_evidence_web.jpg", quality=87, optimize=True)
+
+
+def inline_bundle():
+    html = SRC_HTML.read_text(encoding="utf-8")
+    for old, new in RENAME_MAP.items():
+        html = html.replace(old, new)
+    SRC_HTML.write_text(html, encoding="utf-8")
+
+    def repl(match):
+        rel = match.group(0)
+        p = (SRC_HTML.parent / rel).resolve()
+        if not p.exists():
+            raise FileNotFoundError(p)
+        mime = mimetypes.guess_type(str(p))[0] or "application/octet-stream"
+        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        return f"data:{mime};base64,{b64}"
+
+    inlined = re.sub(r"\.\./assets/(?:images|media)/[A-Za-z0-9_.-]+", repl, html)
+    OUT_HTML.write_text(inlined, encoding="utf-8")
+    print(f"Images: {len(list(IMG_DIR.glob('*.jpg')))} | index.html: {OUT_HTML.stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    build_images()
+    inline_bundle()
