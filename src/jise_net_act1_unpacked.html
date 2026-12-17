@@ -869,6 +869,11 @@
     line-height: 1.7; resize: vertical; outline: none; margin-top: 6px;
   }
   .buf-edit:focus { border-color: var(--phos); }
+  .seal-keys { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .seal-keys label { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #9ec7aa; }
+  .seal-keys input { background: #040805; border: 1px solid #2b5438; color: #ebfaef; padding: 4px 8px; font-family: var(--mono); font-size: 12.5px; outline: none; }
+  .seal-keys input:focus { border-color: var(--phos); }
+  .seal-keys input:disabled { opacity: .65; }
 
   /* Dispatch Radio/Toggle Lines inside VT100 */
   .opt-line {
@@ -1197,17 +1202,17 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   const ENDING_ARCHIVE_KEY = "jise_net_ending_archive_v1";
 
   const P2_CONCEPT_SYNONYMS = [
-    ["慢表", "时差", "校准", "快慢", "钟表", "11分钟"],
-    ["吊篮", "擦窗", "380V", "副控", "窗台", "WINCH"],
-    ["夹层", "设备井", "12M", "13F", "空层", "20.50"],
-    ["暗股", "干股", "分红", "保护伞", "离岸", "LIGHTHOUSE-HK"],
-    ["茶罐", "CE-8305", "复写", "更名", "改名", "崔恩贞", "郑秀妍"],
+    ["慢表", "时差", "校准", "快慢", "钟表", "11分钟", "+11M"],
+    ["吊篮", "擦窗机", "380V", "副控箱", "窗台", "WINCH"],
+    ["夹层", "设备井", "12M", "20.50", "41.00"],
+    ["暗股", "干股", "分红", "离岸", "LIGHTHOUSE-HK", "实缴"],
+    ["更名", "改名", "户籍", "复写纸", "随母姓"],
     ["冷库", "B2", "失温", "旁路", "摩斯", "脉冲", "短接"],
-    ["封锁", "假封锁", "备用卡", "JS-0217-B", "断网", "断线", "外线中断"],
-    ["碎表", "21:42", "PRN01", "打印队列", "碳粉", "划痕"],
-    ["防波堤", "保证金", "BW-", "7749", "壳公司", "空壳"],
-    ["老姜", "姜某", "姜记者", "灯塔之下", "1994"],
-    ["文成哲", "OH-019", "釜山", "幸存者"],
+    ["断网", "断线", "外线中断", "拔盘", "RAID"],
+    ["打印队列", "碳粉", "划痕", "硒鼓", "PRN01"],
+    ["保函", "保证金", "信用证", "7749", "壳公司", "空壳"],
+    ["灯塔之下", "1994", "中止侦查"],
+    ["采购外勤", "住院", "在册"],
     ["维保卡", "静态卡", "JS-0412", "货梯", "PLC"]
   ];
 
@@ -1281,7 +1286,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       name: "徐明泽",
       meta: "济世实业常务理事 ｜ 18F",
       img: "../assets/images/ev_xu_29.jpg",
-      text: "87 年尾号 7749 匿名户经手人、8804 派车单签批人。94 年被头版点名后，董事会对外宣布其‘暂停签字权、留职配合调查’，三个月后复职，办公室仍在济世大厦 18 楼。"
+      text: "94 年《灯塔之下》点名其签批 8804 派车单及 7749 账户往来。见报后董事会对外宣布其‘暂停签字权、留职配合调查’，三个月后复职，办公室仍在济世大厦 18 楼。"
     },
     {
       name: "吴美善",
@@ -1297,15 +1302,15 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     },
     {
       name: "具泰成",
-      meta: "东海地方检察署次长 ｜ 司法保护伞",
+      meta: "东海地方检察署次长",
       img: "../assets/images/ev_gu_taicheng_web.jpg",
-      text: "1987 年压下五海案尸检复核，1994 年 6 月 16 日正式签发中止侦查令。今晚车成勋刚坠亡，又是他批示按轻生归档。"
+      text: "1987 年任五海案承办检察官，1994 年 6 月 16 日签发中止侦查令。今晚车成勋坠亡后，东海署初查简报附有其按轻生归档的批示。"
     },
     {
       name: "赵奉吉",
       meta: "国会议员（1987 年任东海市副市长）",
       img: "../assets/images/ev_zhao_fengji_web.jpg",
-      text: "80 年代中期主抓龙山沿海开发与民营扶持，1986 年曾亲赴五海工艺视察，是整条线在市政与国会层的顶层庇护者。"
+      text: "80 年代中期主抓龙山沿海开发与民营扶持，1986 年 5 月曾赴五海工艺视察，1992 年当选国会议员，现任国会财经相关委员会委员。"
     }
   ];
 
@@ -1349,18 +1354,18 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   ];
 
   const LEDGER_ROWS = [
-    { id: "L-01", dt: "1985-11-18", amt: 2.80, ref: "BW-8501", desc: "龙山南港一期防波堤履约保证金", via: "东海海工服务社", truth: "BUILD" },
-    { id: "L-02", dt: "1986-01-20", amt: 0.85, ref: "PT-8601", desc: "北防波堤沉箱修缮工程款", via: "东海港务工程局", truth: "LEGIT" },
-    { id: "L-03", dt: "1986-03-12", amt: 2.60, ref: "BW-8602", desc: "防波堤沉箱预制保证金", via: "韩兴建材代收户", truth: "BUILD" },
+    { id: "L-01", dt: "1985-11-18", amt: 2.80, ref: "BW-8501", desc: "南港一期疏浚工程履约保函", via: "东海海工服务社", truth: "BUILD" },
+    { id: "L-02", dt: "1986-01-20", amt: 0.85, ref: "PT-8601", desc: "北港池沉箱修缮工程进度款", via: "东海港务工程局", truth: "LEGIT" },
+    { id: "L-03", dt: "1986-03-12", amt: 2.60, ref: "BW-8602", desc: "南港二期沉箱预制预付款", via: "韩兴建材代收户", truth: "BUILD" },
     { id: "L-04", dt: "1986-07-04", amt: 0.35, ref: "ARC-12M", desc: "东翼12F-14F机电井变更增项", via: "大韩东海土建", truth: "NONE" },
-    { id: "L-05", dt: "1986-09-25", amt: 2.10, ref: "BW-8603", desc: "防波堤护岸续期保证金", via: "东海设备租赁社", truth: "BUILD" },
+    { id: "L-05", dt: "1986-09-25", amt: 2.10, ref: "BW-8603", desc: "南港护岸续期设备进场款", via: "东海设备租赁社", truth: "BUILD" },
     { id: "L-06", dt: "1986-11-08", amt: 0.62, ref: "LC-8611", desc: "对日建材及木制品信用证结汇", via: "釜山第一银行L/C", truth: "LEGIT" },
-    { id: "L-07", dt: "1987-02-14", amt: 0.40, ref: "BW-8704", desc: "防波堤法务合规保证金", via: "东海法政咨询所", truth: "BRIBE" },
-    { id: "L-08", dt: "1987-05-14", amt: 2.30, ref: "BW-8705", desc: "防波堤市政配套保证金", via: "龙山港务顾问社", truth: "BRIBE" },
-    { id: "L-09", dt: "1987-07-15", amt: 1.80, ref: "BW-8706", desc: "防波堤竣工清算保证金", via: "龙山顾问/东海法政", truth: "BRIBE" },
+    { id: "L-07", dt: "1987-02-14", amt: 0.40, ref: "BW-8704", desc: "南港海事法务合规咨询费", via: "东海法政咨询所", truth: "BRIBE" },
+    { id: "L-08", dt: "1987-05-14", amt: 2.30, ref: "BW-8705", desc: "南港市政管线迁改协调费", via: "龙山港务顾问社", truth: "BRIBE" },
+    { id: "L-09", dt: "1987-07-15", amt: 1.80, ref: "BW-8706", desc: "南港竣工通航评估咨询费", via: "龙山顾问/东海法政", truth: "BRIBE" },
     { id: "L-10", dt: "1988-03-19", amt: 0.00, ref: "ADJ-88",  desc: "五海善后呆账核销平账分录", via: "内审部 JS-0109", truth: "NONE" },
     { id: "L-11", dt: "1994-06-20", amt: 0.48, ref: "HK-9406", desc: "常年法律顾问续约汇款", via: "LIGHTHOUSE-HK", truth: "NONE" },
-    { id: "L-12", dt: "1997-11-18", amt: 18.50, ref: "MC-9711", desc: "离岸质押暗股追加保证金催缴", via: "LIGHTHOUSE-HK", truth: "NONE" }
+    { id: "L-12", dt: "1997-11-18", amt: 18.50, ref: "MC-9711", desc: "离岸托管账户追加保证金催缴", via: "LIGHTHOUSE-HK", truth: "NONE" }
   ];
 
   const STATIC_DOCS = {
@@ -1375,8 +1380,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "附注-01：22:40 把机房二号柜那块预置的 RAID 1 热备镜像盘硬拔出来了。拔盘那一刻面板红灯就亮了，机柜告警蜂鸣响了整整三声，18F 值班端子迟早会追到拔盘记录。天亮前他们一定会找借口封了报社，一旦封条落地，我就再也进不去机房，你手里的终端也会被封死。",
               "附注-02：盘拔出来之前我已经拨了硬件只读，千万别往原盘写文件。纸箱海绵底下压着一张 3.5 寸维保拨号盘，是济世大厦外置 56K 维护 MODEM 的脚本（东海旧电话线只能跑 33600/ARQ/PPP，连上别断）。拨通的是工程部维护线：本地盘里的旧档不会动，楼里新产生的门禁、告警会顺着这条线传过来。",
               "附注-03：内审部车成勋主任今晚 21:30 刚给老姜打过电话，约了十点后交旧胶卷和账册。可 18F 刚发下来的内部通报却说他 21:45 自己刷卡进 17 楼跳楼——约了十点交底的人，不会提前十五分钟反锁门自杀。",
-              "附注-04：箱底用透明胶带粘着一张旧的静态应急维保卡，编号 <code>JS-0412</code>（老姜 22:14 在 12M 见到碎表与拖痕后塞进 12M 暗格的工程备用卡；固定密钥静态应急卡，当年验收留存两张，不滚动密钥，刷卡会留痕）。我核对过最近两周的安防回传，东翼那套门禁和电梯的时间一直不对劲，你先拿西边大堂和电信局话单对准表，再去翻 12 楼和 14 楼中间那截图纸上没标楼层号的地方。",
-              "<div class='pencil-note'><strong>【塞在箱盖夹缝里的窄铅笔条 · 笔迹潦草急促】</strong><br>12M 下面不是实墙，是空的设备井。我九点四十分摸进东翼，在 14F 吊顶设备井口听见楼下保安正往 B1 封门，说上头吩咐清空 B2 旧冷库。趁凶手载遗体上 19F、正在外墙放吊篮，我 22:12 顺着检修爬梯进了 12M 西侧，见了碎表和拖血痕，22:14 把卡和这半句话塞进暗格。十点半后我要是没回信，千万别往我呼机发字，也别报东海署，去 B2 旧冷库找。——姜（22:12 进 12M，22:14 藏卡留条）</div>"
+              "附注-04：箱底用透明胶带粘着一张工程部旧静态维保卡，编号 <code>JS-0412</code>（固定密钥静态卡，当年验收留存两张，不滚动密钥，刷卡会留痕；可在内网检索卡号查工程背景）。另外我核对过最近两周的安防回传，东翼那套门禁和电梯的时间一直不对劲，跟西边大堂和电信局话单对不上，你先拿外部标准时把表对准。",
+              "<div class='pencil-note'><strong>【塞在箱盖夹缝里的窄铅笔条 · 笔迹潦草急促，后半截被撕去】</strong><br>货梯在中间空停了一层，表停在 21:42，地上有拖痕。卡和半句话先塞老地方。十点半没回信，别往呼机发字，也别报东海署，去楼下冷——</div>"
           ]
       },
       "js01": {
@@ -1403,7 +1408,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "<img class='ev-photo' src='../assets/images/ev_17f_note_evidence_web.jpg' alt='17F桌面打印遗书证物照：右侧28mm细碳粉划痕'>",
               "<div class='mono-block'>================ 原件正文（宋体 12pt，居中无手写签名） ================\n\n                              致社长及内审部诸位同仁：\n\n    本人车成勋，任职济世实业内审主任九年，承蒙公司栽培，本该尽职尽责。\n    自前年起精神不济、夜不能寐，近来市面银根紧缩，本人核算多笔旧账屡出\n    疏漏，已无力承担，也无颜再见社长与徐常务。\n\n    今晚 21 时 45 分独坐 17 楼灯塔会议室窗前，反复思量，决定自行了断，\n    一切责任由本人承担，与公司经营及各位同事无关。望妥善安抚我的家人。\n\n                                             内审主任  车成勋  绝笔\n                                             1997 年 11 月 21 日夜\n========================================================================</div>",
-              "【夜班排字房技师加注（报社老尹用红铅笔批在传真边缘）】<br>1. 纸面右侧距页边 28mm 处有一条贯穿整页的细碳粉划痕——这是 18F 理事室那台 <code>HP LaserJet 4M Plus (18F-SEC-PRN01)</code> 硒鼓刮板老化的老毛病；14F 内审部用的是针式和佳能旧机，打不出这种 600dpi 激光字体。<br>2. 遗书落笔写着“今晚 21 时 45 分独坐 17 楼灯塔会议室窗前”，和警方通报里写的刷卡时间正好对上，不过这份复印件上没附打印机的出纸队列记录，得进大楼内网里查。<br>3. 全篇没有一个手写签名，连家里妻儿的名字都没提，通篇像法务部拟好的免责声明。"
+              "【夜班排字房技师加注（报社老尹用红铅笔批在传真边缘）】<br>1. 纸面右侧距页边 28mm 处有一条贯穿整页的细碳粉划痕——这是 18F 理事室那台 <code>HP LaserJet 4M Plus (18F-SEC-PRN01)</code> 硒鼓刮板老化的老毛病；14F 内审部用的是针式和佳能旧机，打不出这种 600dpi 激光字体。<br>2. 遗书落笔写着“今晚 21 时 45 分独坐 17 楼灯塔会议室窗前”，和警方通报里写的刷卡时间正好对上，不过这份复印件上没附打印机的出纸队列记录，得进大楼内网里查。<br>3. 全篇没有一个手写签名，连家里妻儿的名字都没提，通篇像法务部拟好的免责声明。",
+              "【内网补查 · 18F-SEC-PRN01 本地打印队列残存记录】<br>出纸任务提交于 <code>21:54:12 KST</code>（A4 单页，600dpi），早于 17F 传真断线（21:57 KST）；提交端口为 18F 理事室内网口，非 14F 内审室终端。"
           ]
       },
       "js_scene": {
@@ -1481,9 +1487,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "问：朴班长，警察通报说车成勋主任 21:45 刷卡进的 17 楼，东翼的门禁表准不准？",
               "朴成日：“西边大堂走的是总台标准点，接了电信局的校时线，从来没停过。东边就不一样了——去年八月刮台风那回，东翼辅配电箱进水跳闸，备用电池熬了一宿全耗干了。第二天早上来电，东翼门禁主机、货梯 C 本地面板，还有 18 楼北间那台没接内网的独立审计机，三台机子时间全归零了。”",
               "问：后来厂家没来调过吗？",
-              "朴成日：“当时台风过境，厂家售后排到半个月后。徐理事催着开工，我就按自己腕上那块旧机械表，把这三台机子拨到一块儿凑合用。后来电工拿 117 电话报时对过一次，说我那块表慢着十来分钟呢！我报了总务部，人家说内部考勤差几分钟没事，省得花钱请工程师，就一直没动。”",
+              "朴成日：“当时台风过境，厂家售后排到半个月后。徐理事催着开工，我就按休息室墙上那块挂钟，把这三台机子拨到一块儿凑合用。后来电工说该请厂家重新对时，我报了总务部，人家说内部考勤差几分钟没事，省得花钱请工程师，就一直没动。”",
               "问：那今晚您自己刷卡进东翼侧门，能记得确切是几点吗？",
-              "朴成日：“记得死死的！我 20:01 刚在西边大堂签完交班簿，走过连廊不到一分钟就刷了东翼侧门；后面 21:00 整听见电视里九点新闻片头曲响，我顺手又在东翼侧门刷了一回九点巡检。你看东翼流水里我这两条显示几点，一减就全明白。对了，十点钟宣布 IMF 求援那会儿，楼里保安都在西大堂看电视，东边二十分钟没人盯着……我可没跟警察多嘴，你也千万别把我的名字写进报里。”"
+              "朴成日：“记得死死的！我 20:01 刚在西边大堂签完交班簿，走过连廊刷了东翼侧门；后面 21:00 整听见电视里九点新闻片头曲响，我顺手又在东翼侧门刷了一回九点巡检。对了，十点钟宣布 IMF 求援那会儿，楼里保安都在西大堂看电视，东边二十分钟没人盯着……我可没跟警察多嘴，你也千万别把我的名字写进报里。”"
           ]
       },
       "js08": {
@@ -1507,9 +1513,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "【背景】金永浩，53 岁，1986 年随大韩东海土建参与济世大厦机电安装，1991 年离职单干。你按老姜旧通讯录找上门时，他正准备拉卷帘门，一听你说出 <code>JS-0412</code> 和 <code>12M</code>，脸色一下沉了下来。",
               "金永浩：“你们怎么把这张老卡号翻出来了？<code>JS-0412</code> 是 86 年竣工验收时留的静态应急卡，专给工程队停靠夹层用的。总务部拿跳过 13 楼糊弄外人。我在土建干了五年机电，12 楼到 14 楼多出 3.20 米净高，还能不知道？图纸上注的是无窗封闭设备井 <code>12M</code>，当年封板前徐理事亲自盯着把里面改成了带恒温除湿的密闭档案间，电梯轿厢面板故意不装 12M 按钮。”",
               "问：那今晚 19 楼上天台的铁门一直没人刷过卡，有人能开动天台上的擦窗吊篮吗？",
-              "金永浩：“外行全被天台门禁骗了！86 年装擦窗机时，考虑到东海冬天海风大，怕工人在天台冻僵，19 楼幕墙检修间东墙里专门留了一个 <strong>380V 副控手动箱</strong>。不用上天台、不用刷 19F 天台门，在 19 楼推开检修窗就能把已经挂在导轨上的吊篮放下去。昨天下午四点因为七级海风停工，吊篮就悬在 19 楼外墙 <code>62.60m</code> 处没收上去，导轨主闸压根没拉。”",
-              "问：吊篮升降一趟要多久？怎么判断篮子里站了几个活人？",
-              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。空篮上去吃 <code>11.5A</code>，站一个成年人上去是 <code>14.6A</code>，站两个人要蹿到 <code>18.2A</code>。你去配电房调 380V 电流记录，看副控箱通电那几分钟的电流表，上去跟下来差了一个人，安培数藏不住。”",
+              "金永浩：“外行全被天台门禁骗了！86 年装擦窗机时，考虑到东海冬天海风大，怕工人在天台冻僵，19 楼幕墙检修间东墙里专门留了一个 <strong>380V 副控手动箱</strong>。不用上天台、不用刷 19F 天台门，在 19 楼推开检修窗就能把已经挂在导轨上的吊篮放下去；只要导轨主闸没拉，副控箱一合闸就能直接走车。”",
+              "问：吊篮升降一趟要多久？",
+              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。至于电机吃多少电流，全看当时的载重和制动状态，我离职早，具体的数得去查变电所馈线记录。”",
               "问：不刷货梯 C，还有别的路能进 12M 吗？",
               "金永浩：“有。12M 西侧风管井里留着一架机械检修爬梯，直通 14F 吊顶上方的设备井，当年是给暖通和消防管线年检留的。后来封板做了暗门，外面看就是 14F 走廊尽头一块吊顶检修口。你要查老姜昨晚怎么进的 12M，去 14F 吊顶看看那块板。”"
           ]
@@ -1531,13 +1537,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       "att01": {
           "path": "\\\\JISE-RAID1\\04_ACT2_LEDGER\\12M_DEPOSIT_SLIP.raw",
           "cls": "fax",
-          "metaL": "12M 夹层粉碎机残片拼接 ｜ 编号 BW-85/87",
-          "metaR": "原始微缩胶卷翻拍",
-          "title": "“龙山南港防波堤工程保证金”系列水单残页",
+          "metaL": "12M 夹层粉碎机残片拼接 ｜ 附东海港务局基建科回函",
+          "metaR": "原始微缩胶卷翻拍 / 港务局回函",
+          "title": "南港工程往来水单残页与港务局基建科回函",
           "body": [
               "<img class='ev-photo' src='../assets/images/ev_1985_slips_web.jpg' alt='1985-1986防波堤保证金银行水单与蓝色复写存根'>",
               "<div class='mono-block'>[微缩胶卷 #12M-04 残片恢复列表]\n凭证编号 : BW-8501 / BW-8602 / BW-8603 / BW-8704 / BW-8705 / BW-8706\n名义用途 : 龙山南港防波堤工程履约 / 预制 / 护岸 / 法务 / 市政 / 清算保证金\n资金来源 : 东海商业银行 匿名过渡户 ****-7749（入账附言均为“灯塔”）\n〔注：残片未保留各笔独立金额栏，须与 7749 主表逐笔勾稽〕</div>",
-              "【车成勋 1997.11 铅笔残注】<br>“我去港务局基建科问过，龙山南港一期是财政全额拨款，根本没向民企收过什么保证金。主表里还夹着港务局和釜山海关的两张正规单（PT-8601、LC-8611），以及并账、零核销和 94/97 年的后期条目——对账时按科目性质分开，别混着加。”"
+              "【东海港务局基建科回函（1997.11 调档抄件）】<br>经查，龙山南港一期疏浚及护岸工程系市财政全额拨款项目，我局规费科目中从未设立向施工或供货企业收取“履约、预制、护岸、法务、市政、清算保证金”的收费项目，亦未委托任何社会服务社或咨询所代收。同期我局与口岸单位仅有两笔经公开招投标或海关报关核验的公对公业务属实，其余以“南港保证金”名义开列的水单均非我局出具。"
           ]
       },
       "att02": {
@@ -1557,8 +1563,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "path": "\\\\JISE-RAID1\\04_ACT2_LEDGER\\PORT_CUSTOMS_86.fax",
           "cls": "fax",
           "metaL": "东海港务工程局 & 釜山海关结汇核验回执",
-          "metaR": "合法业务对照件",
-          "title": "两笔正规公对公业务核验单（须从黑账中剔除）",
+          "metaR": "港务工程与海关存档底档",
+          "title": "港口工程局公开招投标中标及结汇底档",
           "body": [
               "<div class='mono-block'>[核验单 A]\n凭证编号 : PT-8601   | 日期: 1986-01-20 | 金额: 0.85 亿韩元\n收款单位 : 东海港务工程局（财政国库直属账户）\n核验结果 : 查有 1985 年第 19 号公开招标中标书及北防波堤沉箱修缮竣工验收单，\n           资金来自济世实业自有工程垫资，与 7749 匿名户无任何资金往来。\n\n[核验单 B]\n凭证编号 : LC-8611   | 日期: 1986-11-08 | 金额: 0.62 亿韩元\n结算银行 : 釜山第一银行外汇部（不可撤销跟单信用证 L/C #BS-86-1108）\n核验结果 : 查有釜山海关出口报关单、提单及日本神户商社收货回执，属正规对日\n           建材与木制品贸易结汇，系合法业务。</div>"
           ]
@@ -1641,13 +1647,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       "eq18f": {
           "path": "\\\\JISE-RAID1\\05_18F_SHADOW\\18F_EQUITY_15PCT.raw",
           "cls": "fax",
-          "metaL": "18F 加密分区解封文件 ｜ 仅常务理事可读",
-          "metaR": "SH-1987-1997 暗股总表",
-          "title": "LIGHTHOUSE-HK 离岸实益股权及十年分红总表",
+          "metaL": "18F 加密分区解封文件 ｜ 离岸公司备查档",
+          "metaR": "SH-1987-1997 股东名册",
+          "title": "LIGHTHOUSE-HK 股东名册与历年分红记录",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1987_equity_fax_web.jpg' alt='1987年18F暗股比例传真扫描原件（红笔圈注60%/25%/15%）'>",
-              "<div class='mono-block'>================ 18F_EQUITY_15PCT.RAW (DECRYPTED) ================\n离岸壳体 : LIGHTHOUSE-HK HOLDING LTD. (1987.07 注册)\n底层本金 : 源自 1987.02-07 东海法政/龙山顾问渠道（4.50 亿政治分红与暗股）\n\n实益持股及分红占比：\n  1. 徐明泽（常务理事 · 7749 实控与前台执行人） ........ 60%\n  2. 赵奉吉（国会议员 · 原东海副市长 · 政治庇护者） ...... 25%\n  3. 具泰成（东海地检署次长 · 87 压尸检 / 94 中止侦查） .. 15%\n-----------------------------------------------------------------\n1988—1996 累计离岸分红派发 : 折合 31.40 亿韩元\n1994.06.20 专项续约拨款    : 0.48 亿韩元（对应具泰成 06.16 中止侦查）\n=================================================================</div>",
-              "【备查注记】徐明泽名下 60% 对应 LIGHTHOUSE-HK 实际经营权，并承担 18.50 亿质押平仓连带责任；赵奉吉（25%）、具泰成（15%）仅按季领取分红，不签署经营文件。"
+              "<img class='ev-photo' src='../assets/images/ev_1987_equity_fax_web.jpg' alt='1987年LIGHTHOUSE-HK离岸股东名册与分红记录扫描件'>",
+              "<div class='mono-block'>================ 18F_EQUITY_15PCT.RAW (DECRYPTED) ================\n离岸公司 : LIGHTHOUSE-HK HOLDING LTD. (1987.07 香港注册)\n登记实缴本金 : 4.50 亿韩元（1987.02–07 分三期缴足）\n\n登记股东、实缴本金及 1988—1996 累计分红：\n  1. 徐明泽 ........ 60% ｜ 实缴 2.70 亿   ｜ 分红 18.84 亿韩元\n  2. 赵奉吉 ........ 25% ｜ 实缴 1.125 亿 ｜ 分红 7.85 亿韩元\n  3. 具泰成 ........ 15% ｜ 实缴 0.675 亿 ｜ 分红 4.71 亿韩元\n-----------------------------------------------------------------\n1988—1996 累计分红派发合计 : 折合 31.40 亿韩元\n1994.06.20 法律顾问续约费  : 0.48 亿韩元（凭证 HK-9406）\n=================================================================</div>",
+              "【备查注记】徐明泽名下 60% 对应公司实际经营权，并承担离岸质押担保连带责任；赵奉吉（25%）、具泰成（15%）仅按季领取分红，不签署经营文件。"
           ]
       },
       "alert18f": {
@@ -1678,10 +1684,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "cls": "fax",
           "metaL": "JISE-NET 中心机房交换机会话日志 ｜ 标准时间 KST",
           "metaR": "1997-11-22 02:41 KST",
-          "title": "12F 审计工位离线记录与 18F 备用卡伪造实证",
+          "title": "中心机房会话与总务备用卡柜夜间流水",
           "body": [
-              "<div class='mono-block'>[22:40:12 KST] RAID1_BAY2_REMOVED  | 触发机柜拔盘告警（12F 机房侧门）\n[22:42:05 KST] WS-1204 (JS-0217 郑秀妍) -> SESSION_LOGOFF (此后整夜未再登录)\n[23:12:40 KST] B2_ARCHIVE_MAGLOCK  | JS-0217-B 刷开 B2 旧冷库档案区；夜班保安依 18F 口头令反锁钢门并暂扣该卡\n[02:38:16 KST] 18F_SAFE_ACCESS     | 夜班保安送回暂扣的 JS-0217-B，登记入总务备用卡柜\n[02:38:44 KST] 18F_SAFE_ACCESS     | 徐明泽开启总务备用卡柜，取用 JS-0217-B\n[02:38:50 KST] B2_MAGLOG_READ      | 徐明泽回溯门磁记录，方得知 23:12:40 B2 旧冷库区曾被 JS-0217-B 刷开\n[02:41:00 KST] 18F-AUDIT-STANDALONE -> BROADCAST LOCKDOWN (设备本地表显 02:30:00)\n               AUTH_CARD: JS-0217-B (总务部留存备用卡，非本人随身主卡 JS-0217)</div>",
-              "【保安室口头令备查】18F 总务部此前向夜班保安下达口头令：“B2 档案室封闭，任何刷卡进入者一律反锁、暂扣工卡，待晨会统一处理、不得提前声张。”故保安 23:12 锁门时收走 <code>JS-0217-B</code>，直至 02:38 送回 18F 卡柜；徐明泽 02:38:44 取卡、02:38:50 查门磁回溯后才得知 B2 旧冷库区被刷开，随即于 02:39 下令剪断外线（B2 门禁总线仅报库区不细分冷库隔间门号，具体隔间号须由脉冲译出）。"
+              "<div class='mono-block'>[22:40:12 KST] RAID1_BAY2_REMOVED  | 触发机柜拔盘告警（12F 机房侧门）\n[22:42:05 KST] WS-1204 (JS-0217 郑秀妍) -> SESSION_LOGOFF (此后整夜未再登录)\n[23:12:40 KST] B2_ARCHIVE_MAGLOCK  | JS-0217-B 刷开 B2 旧冷库档案区；保安值机备注：依 18F 口头令反锁钢门并收卡（“B2 档案室封闭，任何刷卡进入者一律反锁、暂扣工卡，待晨会统一处理、不得提前声张”）\n[02:38:16 KST] 18F_SAFE_ACCESS     | 夜班保安送回暂扣的 JS-0217-B，登记入总务备用卡柜\n[02:38:44 KST] 18F_SAFE_ACCESS     | 徐明泽开启总务备用卡柜，取用 JS-0217-B\n[02:38:50 KST] B2_MAGLOG_READ      | 徐明泽回溯门磁记录，读取 23:12:40 B2 旧冷库区 JS-0217-B 刷卡条目\n[02:39:12 KST] EXT_LINE_CUT        | 18F 理事室内线呼叫 B2 保安值守点（00m 48s），随后外线物理断开\n[02:41:00 KST] 18F-AUDIT-STANDALONE -> BROADCAST LOCKDOWN | AUTH_CARD: JS-0217-B</div>"
           ]
       },
       "g_18f_wire": {
@@ -1726,8 +1731,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1990-04-12 登记",
           "title": "户籍改名档与旧铁茶罐（CE-8305）对照",
           "body": [
-              "<div class='ev-id-row'><img src='../assets/images/ev_jung_soo_yeon_id_web.jpg' alt='郑秀妍工牌照'><div style='font-size:13px; line-height:1.65;'><strong>郑秀妍</strong>（原名：<strong>崔恩贞</strong>，1969 年生）<br>工号：<code>JS-0217</code> ｜ 济世实业 12F 财务审计科兼总务文员<br>亲属关联：1987 五海工艺遇难者 <code>OH-003 崔恩熙</code> 亲妹，1990-04-12 经家庭法院核准随母姓更名。</div></div>",
-              "一、更名与入职经过：原名 <strong>崔恩贞</strong>，1987 年 8 月姐姐崔恩熙在龙山五海工艺阁楼遇难（西侧角落反绑机械性窒息组）。1990 年 4 月 12 日，崔恩贞经东海家庭法院许可、于户籍科办理随母姓更名为 <strong>郑秀妍</strong>，户籍迁入母方；1993 年凭会计科统考高分进了济世实业财务审计科，入职政审没查出她与五海遇难者的亲属关系，此后一直在 12F 任职，工号 <code>JS-0217</code>。",
+              "<div class='ev-id-row'><img src='../assets/images/ev_jung_soo_yeon_id_web.jpg' alt='郑秀妍工牌照'><div style='font-size:13px; line-height:1.65;'><strong>郑秀妍</strong>（原名：<strong>崔恩贞</strong>，1969 年生）<br>工号：<code>JS-0217</code> ｜ 济世实业 12F 财务审计科兼总务文员<br>1990-04-12 经东海家庭法院许可，于户籍科办理随母姓更名登记。</div></div>",
+              "一、更名与入职经过：原名 <strong>崔恩贞</strong>，1990 年 4 月 12 日经东海家庭法院许可、于户籍科办理随母姓更名为 <strong>郑秀妍</strong>，户籍迁入母方（生母郑氏）；1993 年凭会计科统考高分进入济世实业财务审计科，工号 <code>JS-0217</code>，此后一直在 12F 任职。",
               "<img class='ev-photo' src='../assets/images/ev_1990_registry_web.jpg' alt='1990年东海市户籍科更名微缩胶片影印件（红章核准）'>",
               "<img class='ev-photo' src='../assets/images/ev_tea_tin_web.jpg' alt='12F储物柜旧铁茶罐与油纸'>",
               "二、储物柜物证：12F 员工储物柜内检获一只 80 年代旧铁茶罐，罐底钢印刻号 <code>CE-8305</code>，罐底油纸下压着半张 1987 年蓝色复写纸断口（纸张断口与 <code>CARBON_BLUE_87.raw</code> 边缘齿孔一致）。"
@@ -1738,7 +1743,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "cls": "note",
           "metaL": "12F 财务科私人工作簿残页 ｜ 编号体核实：JS-0217",
           "metaR": "1993.09 — 1997.11.21",
-          "title": "郑秀妍（崔恩贞）潜伏手记摘录",
+          "title": "12F 财务科私人工作簿残页",
           "body": [
               "【备忘 93-09-04】<br>入职第一周，分到 12F 财务审计科。电梯里每天都要经过 12F 和 14F 中间那段停顿，别人以为是跳过 13 楼，只有我算过钢缆秒数。姐留下的油纸上写着“灯塔”和 7749，这座楼 17 楼的会议室就叫“灯塔”，我没找错地方。",
               "【备忘 94-06-16】<br>东海日报那篇《灯塔之下》我剪下来压在茶罐底下。地检署今天把案子压下去了，但我记住了写稿的那个新人记者和失联的姜记者。这间大楼里的账本太厚，靠我一个人搬不出去，得等机房里那套新装的 RAID 1 热备镜像盘上线。",
@@ -1844,6 +1849,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     conclusionText: "",
     conclusionAct2: "",
     conclusionAct3: "",
+    seal1DeathTime: "",
+    seal1SwipeTime: "",
+    seal2Amount: "",
+    seal2Platform: "",
+    seal3Sender: "",
+    seal3Door: "",
     findQuery: "",
     findHits: null,
     soundOn: true,
@@ -1893,7 +1904,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (p.achievedEndings && typeof p.achievedEndings === "object") {
       s.achievedEndings = { A: !!p.achievedEndings.A, B: !!p.achievedEndings.B, C: !!p.achievedEndings.C };
     }
-    if (s.ending) s.achievedEndings[s.ending] = true;
     s.bootSeen = !!p.bootSeen;
     if (p.seen && typeof p.seen === "object") {
       Object.keys(p.seen).slice(0, 80).forEach((k) => { if (p.seen[k]) s.seen[str(k, "", 32)] = true; });
@@ -1907,6 +1917,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         }))
       : [];
     s.conclusionText = str(p.conclusionText, "", 600);
+    s.seal1DeathTime = str(p.seal1DeathTime, "", 32);
+    s.seal1SwipeTime = str(p.seal1SwipeTime, "", 32);
+    s.seal2Amount = str(p.seal2Amount, "", 32);
+    s.seal2Platform = str(p.seal2Platform, "", 64);
+    s.seal3Sender = str(p.seal3Sender, "", 32);
+    s.seal3Door = str(p.seal3Door, "", 32);
     if (Array.isArray(p.boardCards)) {
       s.boardCards = p.boardCards.slice(0, 36).map((c, idx) => ({
         id: str(c.id, "bc_" + idx, 32),
@@ -1944,23 +1960,39 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     s.soundOn = p.soundOn === undefined ? true : !!p.soundOn;
     s.crtOn = p.crtOn === undefined ? true : !!p.crtOn;
     convergeUnlocks(s);
+    if (s.ending) s.achievedEndings[s.ending] = true;
     return s;
   }
 
   /* Enforce canonical unlock DAG so crafted/imported saves cannot skip clock sync or Act 1 */
+  function hasAct1SealKeys(s) {
+    const t1 = normWide(s.seal1DeathTime).replace(/\s+/g, "").replace(/KST$/, "");
+    const t2 = normWide(s.seal1SwipeTime).replace(/\s+/g, "").replace(/KST$/, "");
+    return /^21:42(?::00)?$/.test(t1) && /^21:56(?::00)?$/.test(t2);
+  }
+  function hasAct2SealKeys(s) {
+    const amt = normWide(s.seal2Amount).replace(/\s+/g, "").replace(/亿韩元|亿元|亿$/, "");
+    const plat = normWide(s.seal2Platform).replace(/\s+/g, "");
+    return /^12(?:\.0{1,2})?$/.test(amt) && /^LIGHTHOUSE-?HK(?:HOLDINGLTD\.?)?$/.test(plat);
+  }
+  function hasAct3SealKeys(s) {
+    const nm = normWide(s.seal3Sender).replace(/\s+/g, "");
+    const dr = normWide(s.seal3Door).replace(/\s+/g, "");
+    return (nm.includes("崔恩贞") || nm.includes("郑秀妍")) && (dr === "204" || dr === "B2-204" || dr === "B2204");
+  }
+
   function convergeUnlocks(s) {
     const u = s.unlocked;
     const keyPwr = s.clips.some((c) => c && (c.id === "pwr_4" || c.id === "pwr_5"));
     const hasConclusion1 = (s.conclusionText || "").trim().length >= 10;
     const hasConclusion2 = (s.conclusionAct2 || "").trim().length >= 10;
     const hasConclusion3 = (s.conclusionAct3 || "").trim().length >= 10;
-    const ledgerExact = LEDGER_ROWS.every((r) => (s.ledgerTags[r.id] || "NONE") === r.truth);
     if (!u.eastSynced) u.mounted12M = false;
-    if (!(u.eastSynced && u.mounted12M && (keyPwr || hasConclusion1))) u.act1Sealed = false;
+    if (!(u.eastSynced && u.mounted12M && keyPwr && hasConclusion1 && hasAct1SealKeys(s))) u.act1Sealed = false;
     if (!u.act1Sealed) u.act2Verified = false;
-    if (!(u.act1Sealed && u.act2Verified && (hasConclusion2 || ledgerExact))) u.act2Sealed = false;
+    if (!(u.act1Sealed && u.act2Verified && hasConclusion2 && hasAct2SealKeys(s))) u.act2Sealed = false;
     if (!u.act2Sealed) u.b2Solved = false;
-    if (!(u.act2Sealed && u.b2Solved && hasConclusion3)) u.act3Sealed = false;
+    if (!(u.act2Sealed && u.b2Solved && hasConclusion3 && hasAct3SealKeys(s))) u.act3Sealed = false;
     if (!u.act2Verified) s.ledgerFirstTry = false;
     if (!u.act3Sealed) {
       s.dispatchScope = null;
@@ -2410,7 +2442,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           { id: "g03", name: "22:55 跑腿寄件存根", ext: ".fax" },
           { id: "g04", name: "1987 蓝色复写底联", ext: ".raw" },
           { id: "g05", name: "1990 户籍更名与茶罐", ext: ".doc" },
-          { id: "g_diary", name: "12F储物柜潜伏手记", ext: ".txt" },
+          { id: "g_diary", name: "12F财务科工作簿残页", ext: ".txt" },
           { id: "g06", name: "B2 传真测试回路脉冲", ext: ".raw" },
           { id: "g07", name: "97 传呼暗语与摩斯表", ext: ".txt" },
           { id: "g08", name: "B2 温感与消防旁路法", ext: ".doc" },
@@ -2787,8 +2819,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           </svg>
         </div>
         <div style="white-space:pre-wrap; color:#b9d8c4; font-size:12px; line-height:1.7;">[传感器转储 #4412] 东侧管廊下方：碎裂机械表一只，停摆 21:42:00 KST；地面拖曳血痕通往货梯 C 井道门。
-[铁柜日志 #12M] 铁柜 ARC-12M-DIV 锁舌撬毁，1985-1997 分红微缩胶卷主卷不在柜内，底层余留 1986 防波堤保证金索引残页。
-[打印队列比对] 17F 桌面遗书打印任务发自 18F-SEC-PRN01（21:54:12 KST），非 14F 内审室终端。</div>
+[铁柜日志 #12M] 铁柜 ARC-12M-DIV 锁舌撬毁，1985-1997 分红微缩胶卷主卷不在柜内，底层余留 1986 防波堤保证金索引残页。</div>
         <div class="ascii-action">
           <span>12M 井道转储完整</span>
           <button type="button" class="vt-btn ok" data-role="pin-12m">摘录 12M 缓存摘要</button>
@@ -2796,7 +2827,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       </div>
     `;
     el.querySelector('[data-role="pin-12m"]').addEventListener("click", () => {
-      addClip("cam_12m", "CAM_12M_DUMP.raw", "12M 碎表停摆 21:42:00 KST；17F 遗书由 18F-SEC-PRN01 于 21:54:12 打印。");
+      addClip("cam_12m", "CAM_12M_DUMP.raw", "12M 碎表停摆 21:42:00 KST；地面拖曳血痕通往货梯 C 井道门；ARC-12M-DIV 锁舌撬毁。");
     });
   }
 
@@ -2811,12 +2842,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     {
       ts: "1997-11-21 22:14:52 KST",
       tag: "抽帧 02 // 22:14:52",
-      cap: "吊篮悬停于 55.90m 窗沿平齐处；强海风噪点中可见一名站立人影将另一具垂头软倒的身影推过窗沿外侧（8 秒后 380V 录得 LOAD_DROP）。"
+      cap: "吊篮悬停于 55.90m 窗沿平齐处；强海风噪点中，窗沿外侧可见两道直立与倾侧人影，随后其中一道人影越出窗沿下缘。"
     },
     {
       ts: "1997-11-21 22:15:24 KST",
       tag: "抽帧 03 // 22:15:24",
-      cap: "17F 窗沿已空；擦窗吊篮载单人影向 19F 匀速回升，与 380V 电流 14.6A（单人载荷）吻合。"
+      cap: "17F 窗沿已空；擦窗吊篮内仅余一道直立人影，两根钢缆绷直，吊篮向 19F 匀速回升。"
     }
   ];
 
@@ -3198,9 +3229,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><span>DISPATCH_0600.tty [未解锁]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台尚未开放。请先在 \\06_ACT3_GHOST 拆穿 02:30 假封锁、解出 B2 营救报文，并回 [F5 手记] 封存第三幕。</div></div>`;
       return;
     }
-    const line1Ready = u.act2Verified && state.dispatchScope === "full" && state.dispatchWire;
-    const line2Ready = u.b2Solved && state.dispatchFire;
-
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
@@ -3228,20 +3256,15 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           [${state.dispatchWire ? "X" : " "}] 同步向汉城总社及外电驻韩分社抄送 12M 与 18F 原始影印件（防本地压稿）
         </button>
 
-        <div style="margin-top:12px; padding:8px 10px; border:1px solid #2b4254; background:#091118; font-size:11.5px; color:#9eb5c7;">
-          当前达标状态：线①（顶层保护网穿透）= <strong style="color:${line1Ready ? "#6be088" : "#e06458"};">${line1Ready ? "✓ 达标" : "✗ 未达标"}</strong> ｜
-          线②（崔恩贞 + B2 营救）= <strong style="color:${line2Ready ? "#6be088" : "#e06458"};">${line2Ready ? "✓ 达标" : "✗ 未达标"}</strong>
-        </div>
-
         ${state.dispatchErr ? `<div style="color:#e06458; font-size:12px; margin-top:8px;">${esc(state.dispatchErr)}</div>` : ""}
 
         <div class="end-badges">
-          <span class="end-badge ${state.achievedEndings.A ? "got" : ""}">结局 A《替罪羊》${state.achievedEndings.A ? " ✓" : ""}</span>
-          <span class="end-badge ${state.achievedEndings.B ? "got" : ""}">结局 B《烧毁12M》${state.achievedEndings.B ? " ✓" : ""}</span>
-          <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">真结局 C《海面天亮》${state.achievedEndings.C ? " ✓" : ""}</span>
+          <span class="end-badge ${state.achievedEndings.A ? "got" : ""}">${state.achievedEndings.A ? "结局 A《替罪羊》 ✓" : "结局 A《未归档》"}</span>
+          <span class="end-badge ${state.achievedEndings.B ? "got" : ""}">${state.achievedEndings.B ? "结局 B《烧毁12M》 ✓" : "结局 B《未归档》"}</span>
+          <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">${state.achievedEndings.C ? "结局 C《海面天亮》 ✓" : "结局 C《未归档》"}</span>
         </div>
         <div class="ascii-action">
-          <span>没选报道口径，或两条线都没办好，稿子就发不出去；全链公开必须同时抄送外电，免得被本地查封压住。</span>
+          <span>选定报道口径与同步投递指令后，按 F12 执行 06:00 发稿与破拆。</span>
           <button type="button" class="vt-btn warn" data-role="exec-dispatch">[F12 执行 06:00 同步发稿与破拆]</button>
         </div>
       </div>
@@ -3443,9 +3466,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         </div>
         <h1>${esc(d.title)}</h1>
         <div class="end-badges" style="margin-bottom:14px;">
-          <span class="end-badge ${state.achievedEndings.A ? "got" : ""}">A《替罪羊》${state.achievedEndings.A ? " ✓" : ""}</span>
-          <span class="end-badge ${state.achievedEndings.B ? "got" : ""}">B《烧毁12M》${state.achievedEndings.B ? " ✓" : ""}</span>
-          <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">C《海面天亮》${state.achievedEndings.C ? " ✓" : ""}</span>
+          <span class="end-badge ${state.achievedEndings.A ? "got" : ""}">${state.achievedEndings.A ? "结局 A《替罪羊》 ✓" : "结局 A《未归档》"}</span>
+          <span class="end-badge ${state.achievedEndings.B ? "got" : ""}">${state.achievedEndings.B ? "结局 B《烧毁12M》 ✓" : "结局 B《未归档》"}</span>
+          <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">${state.achievedEndings.C ? "结局 C《海面天亮》 ✓" : "结局 C《未归档》"}</span>
         </div>
         ${d.body.map((b) => (b.startsWith("<div") || b.startsWith("<img") ? b : `<p>${b}</p>`)).join("")}
         ${achHtml}
@@ -3494,7 +3517,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         </div>
         <h1>1994 东海档案序章与关联人名卡</h1>
         <div class="mono-block">【1994 年 6 月旧案备忘（承接《灯塔之下》报道）】
-1994.06.14 清晨—午后：《灯塔之下》见报，7749、8804 与免责密约曝光；检方查封济世大厦 18F 走过场，未触及 12M。
+1994.06.14：《灯塔之下》见报，涉及 7749 账户、8804 派车单与免责密约；当日下午检方对济世大厦 18F 执行搜查查封。
 1994.06.15 01:42—清晨：老姜来电留话“天亮以后别一个人出门”，天亮后于东海港渡轮码头附近失联；你被调入地下资料室。
 1994.06.16：东海地检署次长具泰成以卷宗来源违规为由正式签发中止侦查令，五海案转入长期挂案库。</div>
         ${CLIPPING_PROFILES.map((c) => `
@@ -3522,23 +3545,22 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (!docId || docId === "board" || docId === "dossier" || docId === "find" || docId === "endingView") return null;
     const d = STATIC_DOCS[docId];
     if (d) {
-      const firstBody = (d.body || []).find((x) => !x.startsWith("<")) || d.metaL || "";
-      return { docId, title: d.title, src: getPath(docId).split("\\").pop(), note: firstBody.replace(/<[^>]+>/g, "").slice(0, 120) };
+      return { docId, title: d.title, src: getPath(docId).split("\\").pop(), note: "" };
     }
     const extra = {
-      js07: { title: "东翼门禁原始流水 (ACCESS_EAST)", src: "ACCESS_EAST.log", note: state.unlocked.eastSynced ? "已校准慢表 +11m：21:56 KST 系凶手盗刷死者卡布置 17F，22:02 KST 远程断电复位磁锁。" : "未校准：门禁显示 21:45，与传真机 21:57 断线冲突。" },
-      js09: { title: "1986 东翼建筑剖面图", src: "JS-1986-ARC-07.dwg", note: "12M 井道高 3.20m（20.50R），19F 退台检修层标高 62.60m。" },
-      js10: { title: "货梯 C 控制器与编码器日志", src: "ELEV_C_PLC.log", note: state.unlocked.mounted12M ? "21:36 载 154kg 入 12M；22:09 载 154kg 上 19F；22:18 单人 76kg 返回。" : "货梯 C 编码器圈数与载荷原始记录（含未登记楼层停靠）。" },
-      js11: { title: "19F 380V 吊篮控制电流", src: "PWR_380V_RF.csv", note: "22:11–22:16 19F 副控箱三相电流与高度变化记录。" },
-      js12: { title: "12M 井道缓存与 21:42 碎表", src: "CAM_12M_DUMP.raw", note: "21:42:00 KST 碎表停摆、拖曳血痕；18F 打印机 21:54:12 KST 出纸。" },
-      cctv17: { title: "17F 22:14 监控截帧", src: "CAM_17F_2214.cam", note: "17F 走廊与窗外吊篮时间交叉。" },
-      ledger: { title: "7749 十二亿资金流水", src: "LEDGER_7749_8587.csv", note: state.unlocked.act2Verified ? "7.50 亿建楼 + 4.50 亿暗股 = 12.00 亿已核平。" : "12 条摘要混有正规业务与后期条目，待人工穿透。" },
-      g06: { title: "B2 冷库周期脉冲", src: "B2_LOOP_PULSE.raw", note: state.unlocked.b2Solved ? "脉冲 8282 / 204（B2-204），11月22日实测 -11°C。" : "B2 外线中断后发出的周期性长短脉冲（待对照摩斯表译码）。" },
-      b2tty: { title: "B2 消防旁路控制台", src: "B2_RESCUE_CONSOLE.tty", note: state.unlocked.b2Solved ? "崔恩贞 / B2-204 / 旁路码 204248。" : "需核验封锁令真伪、KEEPER_0 真身与旁路口令。" },
-      dispatch: { title: "06:00 终审发稿台", src: "DISPATCH_0600.tty", note: "双线终审：18F 顶层公开与外电 + B2 破拆。" },
-      cast: { title: "1994-1997 人物名录", src: "NAMES.idx", note: "核心涉案人、证人与 1990 改名索引。" }
+      js07: { title: "东翼门禁原始流水 (ACCESS_EAST)", src: "ACCESS_EAST.log" },
+      js09: { title: "1986 东翼建筑剖面图", src: "JS-1986-ARC-07.dwg" },
+      js10: { title: "货梯 C 控制器与编码器日志", src: "ELEV_C_PLC.log" },
+      js11: { title: "19F 380V 吊篮控制电流", src: "PWR_380V_RF.csv" },
+      js12: { title: "12M 井道缓存与 21:42 碎表", src: "CAM_12M_DUMP.raw" },
+      cctv17: { title: "17F 22:14 监控截帧", src: "CAM_17F_2214.cam" },
+      ledger: { title: "7749 十二亿资金流水", src: "LEDGER_7749_8587.csv" },
+      g06: { title: "B2 冷库周期脉冲", src: "B2_LOOP_PULSE.raw" },
+      b2tty: { title: "B2 消防旁路控制台", src: "B2_RESCUE_CONSOLE.tty" },
+      dispatch: { title: "06:00 终审发稿台", src: "DISPATCH_0600.tty" },
+      cast: { title: "1994-1997 人物名录", src: "NAMES.idx" }
     };
-    if (extra[docId]) return { docId, ...extra[docId] };
+    if (extra[docId]) return { docId, ...extra[docId], note: "" };
     return null;
   }
 
@@ -3556,7 +3578,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       docId: meta.docId,
       title: meta.title,
       src: meta.src,
-      note: meta.note,
+      note: "",
       status: "open",
       x: 24 + (idx % 4) * 235,
       y: 22 + Math.floor(idx / 4) * 162
@@ -3690,9 +3712,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     el.querySelector("#btnModeCon").addEventListener("click", () => { state.boardMode = "link_conflict"; state.boardLinkDraft = null; tone("click"); renderAll(); });
     el.querySelector("#btnExportBoard").addEventListener("click", () => {
       const picked = state.boardCards
-        .filter((c) => c.status === "verified" || c.status === "conflict")
-        .map((c) => `[${c.status === "verified" ? "已印证" : "矛盾"}] ${c.title}${c.note ? " — " + c.note.replace(/\s+/g, " ") : ""}`);
-      if (!picked.length) { setStatus("线索板上尚无标为「已印证」或「矛盾」的卡片。", "err"); tone("err"); return; }
+        .filter((c) => (c.status === "verified" || c.status === "conflict") && (c.note || "").trim().length > 0)
+        .map((c) => `[${c.status === "verified" ? "已印证" : "矛盾"}] ${c.title} — ${c.note.trim().replace(/\s+/g, " ")}`);
+      if (!picked.length) { setStatus("请先为标为「已印证」或「矛盾」的卡片亲手写下批注，再导出至手记。", "err"); tone("err"); return; }
       const joined = picked.join("；");
       let targetKey = !state.unlocked.act1Sealed ? "conclusionText" : !state.unlocked.act2Sealed ? "conclusionAct2" : "conclusionAct3";
       const existing = state[targetKey] || "";
@@ -3872,18 +3894,26 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         <div class="txt-line ${u.mounted12M ? "done" : ""}">? 12F 到 14F 中间多出三米多高差，货梯 C 在 20.50 圈停过一次。</div>
         <div class="txt-line ${pwrClipped ? "done" : ""}">? 19F 上天台的门整晚没人刷过，人是怎么从 17F 窗外掉下去的。</div>
         <textarea class="buf-edit" id="conclusionBox" placeholder="写下你对今晚 17F 坠亡是怎么发生的判断……" ${u.act1Sealed ? "disabled" : ""}>${esc(state.conclusionText)}</textarea>
+        <div class="seal-keys">
+          <label>车成勋遇害时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
+        </div>
         <div class="ascii-action" style="margin-top:6px;">
-          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，可封存第一幕。" : "先校好东翼时钟、挂载隐藏设备井，再到 380V 日志里摘录吊篮载重骤降的那一行——能证明吊篮里少了一个人的电流记录。")}</span>
-          ${u.act1Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal1" ${readyAct1 ? "" : "disabled"}>[F9 封存第一幕]</button>`}
+          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素并写下判断后可封存第一幕。" : "先校好东翼时钟、挂载隐藏设备井，再到 380V 日志里摘录吊篮载重骤降的那一行。")}</span>
+          ${u.act1Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal1" ${readyAct1 && hasAct1SealKeys(state) ? "" : "disabled"}>[F9 封存第一幕]</button>`}
         </div>
 
         ${u.act1Sealed ? `
           <div class="txt-sec">-- 第二幕：7749 资金与 18F 暗股 --</div>
           <div class="txt-line ${u.act2Verified ? "done" : ""}">? 7749 账户 12.00 亿里，哪几笔建了济世大厦、哪几笔流向了政治庇护与暗股。</div>
           <textarea class="buf-edit" id="conclusionAct2Box" placeholder="写下你对济世大厦地皮资金来源与政治庇护关系的判断……" ${u.act2Sealed ? "disabled" : ""}>${esc(state.conclusionAct2)}</textarea>
+          <div class="seal-keys">
+            <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+            <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+          </div>
           <div class="ascii-action" style="margin-top:6px;">
-            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，可封存第二幕。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 完成 6 笔穿透核验。")}</span>
-            ${u.act2Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal2" ${u.act2Verified ? "" : "disabled"}>[F10 封存第二幕]</button>`}
+            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，填准两项关键要素并写下判断后可封存第二幕。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 完成 6 笔穿透核验。")}</span>
+            ${u.act2Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal2" ${u.act2Verified && hasAct2SealKeys(state) ? "" : "disabled"}>[F10 封存第二幕]</button>`}
           </div>
         ` : ""}
 
@@ -3891,9 +3921,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <div class="txt-sec">-- 第三幕：KEEPER_0 真身与 B2 求救 --</div>
           <div class="txt-line ${u.b2Solved ? "done" : ""}">? 02:30 封锁令真伪、KEEPER_0 真实身份、B2 脉冲坐标与本地消防旁路口令。</div>
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="写下你对 KEEPER_0 真实身份与老姜被困坐标的确认判断……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
+          <div class="seal-keys">
+            <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
+            <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="门牌号" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
+          </div>
           <div class="ascii-action" style="margin-top:6px;">
-            <span>${u.act3Sealed ? "第三幕已封存；请前往 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty 完成 06:00 终审。" : (u.b2Solved ? "假封锁与 B2 营救报文已校验，可封存第三幕归档。" : "先在 B2_RESCUE_CONSOLE.tty 拆穿 02:30 封锁令、确认 KEEPER_0 身份，并译出 B2 脉冲门号与 6 位离线消防旁路口令。")}</span>
-            ${u.act3Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal3" ${u.b2Solved ? "" : "disabled"}>[F11 封存第三幕]</button>`}
+            <span>${u.act3Sealed ? "第三幕已封存；请前往 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty 完成 06:00 终审。" : (u.b2Solved ? "假封锁与 B2 营救报文已校验，填准两项关键要素并写下判断后可封存第三幕归档。" : "先在 B2_RESCUE_CONSOLE.tty 拆穿 02:30 封锁令、确认 KEEPER_0 身份，并译出 B2 脉冲门号与 6 位离线消防旁路口令。")}</span>
+            ${u.act3Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal3" ${u.b2Solved && hasAct3SealKeys(state) ? "" : "disabled"}>[F11 封存第三幕]</button>`}
           </div>
         ` : ""}
 
@@ -3916,11 +3950,31 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
     const c1 = el.querySelector("#conclusionBox");
     if (c1 && !u.act1Sealed) c1.addEventListener("input", () => { state.conclusionText = c1.value; saveState(); });
+    const bindSealInput = (id, key, btnId, readyFn) => {
+      const inp = el.querySelector("#" + id);
+      if (!inp) return;
+      inp.addEventListener("input", () => {
+        state[key] = inp.value.slice(0, 64);
+        const btn = el.querySelector("#" + btnId);
+        if (btn) btn.disabled = !readyFn();
+        saveState();
+      });
+    };
+    bindSealInput("seal1DeathTime", "seal1DeathTime", "btnSeal1", () => readyAct1 && hasAct1SealKeys(state));
+    bindSealInput("seal1SwipeTime", "seal1SwipeTime", "btnSeal1", () => readyAct1 && hasAct1SealKeys(state));
+    bindSealInput("seal2Amount", "seal2Amount", "btnSeal2", () => !!u.act2Verified && hasAct2SealKeys(state));
+    bindSealInput("seal2Platform", "seal2Platform", "btnSeal2", () => !!u.act2Verified && hasAct2SealKeys(state));
+    bindSealInput("seal3Sender", "seal3Sender", "btnSeal3", () => !!u.b2Solved && hasAct3SealKeys(state));
+    bindSealInput("seal3Door", "seal3Door", "btnSeal3", () => !!u.b2Solved && hasAct3SealKeys(state));
+
     const s1 = el.querySelector("#btnSeal1");
     if (s1 && !u.act1Sealed) {
       s1.addEventListener("click", () => {
         if ((state.conclusionText || "").trim().length < 10) {
           tone("err"); setStatus("先写下一句你对 17F 坠亡的判断，再按封存。", "err"); return;
+        }
+        if (!hasAct1SealKeys(state)) {
+          tone("err"); setStatus("请填准两项关键要素（遇害时刻与校准后 17F 刷卡标准时）再封存。", "err"); return;
         }
         state.unlocked.act1Sealed = true;
         state.paneA = "ledger"; state.paneB = "att02"; state.splitOpen = true;
@@ -3937,6 +3991,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       s2.addEventListener("click", () => {
         if ((state.conclusionAct2 || "").trim().length < 10) {
           tone("err"); setStatus("先写下一句你对 12 亿资金去向与政治庇护的判断，再按封存。", "err"); return;
+        }
+        if (!hasAct2SealKeys(state)) {
+          tone("err"); setStatus("请填准两项关键要素（穿透黑金总额与离岸持股平台）再封存。", "err"); return;
         }
         state.unlocked.act2Sealed = true;
         state.paneA = "g01"; state.paneB = "g02"; state.splitOpen = true;
@@ -3958,6 +4015,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       s3.addEventListener("click", () => {
         if ((state.conclusionAct3 || "").trim().length < 10) {
           tone("err"); setStatus("先写下一句你对 KEEPER_0 身份与 B2 坐标的确认判断，再按封存。", "err"); return;
+        }
+        if (!hasAct3SealKeys(state)) {
+          tone("err"); setStatus("请填准两项关键要素（寄件人姓名与被困门牌）再封存。", "err"); return;
         }
         state.unlocked.act3Sealed = true;
         state.paneA = "dispatch";
@@ -3999,10 +4059,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (avail.has("js07") && matchAny(JSON.stringify(ACCESS_ROWS) + " 东翼门禁流水 慢表 时差 校准 21:45")) hits.push({ id: "js07", path: getPath("js07"), snippet: "命中东翼门禁流水记录。" });
     if (avail.has("js10") && matchAny(JSON.stringify(ELEV_ROWS) + " 货梯 PLC 12M 20.50 维保卡")) hits.push({ id: "js10", path: getPath("js10"), snippet: "命中货梯 C 控制器日志。" });
     if (avail.has("js11") && matchAny(JSON.stringify(PWR_ROWS) + " 380V 吊篮 擦窗 副控箱 电流 窗台")) hits.push({ id: "js11", path: getPath("js11"), snippet: "命中 380V 吊篮电流记录。" });
-    if (avail.has("js12") && matchAny("12M 井道缓存 碎表 21:42:00 ARC-12M-DIV 18F-SEC-PRN01 21:54:12 拖曳血痕")) hits.push({ id: "js12", path: getPath("js12"), snippet: "命中 12M 井道缓存与 21:42 碎表记录。" });
+    if (avail.has("js12") && matchAny("12M 井道缓存 碎表 21:42:00 ARC-12M-DIV 拖曳血痕")) hits.push({ id: "js12", path: getPath("js12"), snippet: "命中 12M 井道缓存与 21:42 碎表记录。" });
     if (avail.has("cctv17") && matchAny(JSON.stringify(CCTV_FRAMES) + " 17F 监控 吊篮 窗台")) hits.push({ id: "cctv17", path: getPath("cctv17"), snippet: "命中 17F 东侧外景 CCTV 抽帧（人影与吊篮）。" });
     if (avail.has("js09") && matchAny(JSON.stringify(BP_LAYERS) + " 剖面图 夹层 设备井 12M 13F")) hits.push({ id: "js09", path: getPath("js09"), snippet: "命中东翼建筑剖面与楼层净高注记。" });
-    if (avail.has("ledger") && matchAny(JSON.stringify(LEDGER_ROWS) + " 7749 12亿 防波堤 保证金 暗股 庇护")) hits.push({ id: "ledger", path: getPath("ledger"), snippet: "命中 7749 资金主表（12 条摘要）。" });
+    if (avail.has("ledger") && matchAny(JSON.stringify(LEDGER_ROWS) + " 7749 12亿 疏浚 保函 信用证 顾问")) hits.push({ id: "ledger", path: getPath("ledger"), snippet: "命中 7749 资金主表（12 条摘要）。" });
     if (avail.has("g06") && matchAny("B2 冷库 脉冲 摩斯 短接 测试回路 02:50 -11")) hits.push({ id: "g06", path: getPath("g06"), snippet: "命中 B2 传真测试回路周期脉冲记录。" });
     if (CLIPPING_PROFILES.some((c) => matchAny(c.name + " " + c.meta + " " + c.text)) || matchAny("OH-019 文成哲 釜山住院 1994.06.14 1994.06.16 采购外勤 灯塔之下")) hits.push({ id: "cast", path: getPath("cast"), snippet: "命中 1994 东海旧案序章与关联人名卡。" });
 
@@ -4079,9 +4139,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     document.getElementById("tbLedger").style.display = state.unlocked.act2Verified ? "inline" : "none";
     const tbTemp = document.getElementById("tbTemp");
     if (state.unlocked.act2Sealed) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-11℃"; }
-    else if (state.unlocked.act1Sealed) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-8℃"; }
-    else if (state.unlocked.mounted12M) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-4℃"; }
-    else { tbTemp.style.display = "none"; }
+    else if (state.seen.g08) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-4℃"; }
+    else { tbTemp.style.display = "none"; tbTemp.textContent = ""; }
     document.getElementById("tbTrace").style.display = state.unlocked.mounted12M ? "inline" : "none";
 
     const ft = state.ending ? "1997-11-22 06:00 KST"
@@ -4190,65 +4249,65 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (!u.eastSynced) return {
       title: "第一幕 · 校准东翼时钟",
       steps: [
-        "保安班长朴成日提到东翼设备全按他慢走的手表拨过。对照他的刷卡时间或 17F 传真断线时间。",
-        "朴成日 20:01 / 21:00 刷卡在东翼门禁流水（ACCESS_EAST.log）里显示 19:50 / 20:49；17F 传真 21:55 仍在收件、21:57 才断线。",
-        "打开 \\03_RAW_LOGS\\东翼门禁流水，将偏移量拨到 +11m 并点击 [F2:写入基准] 锁定。"
+        "警方通报车成勋 21:45 刷卡进入 17F，但 17F 传真机在局端标准时 21:55 仍在收件、21:57 才断线；保安班长自述的巡岗时间也与东翼流水对不上。",
+        "对照 \\02_WITNESS\\PARK_SUNGIL.txt 的口述与 \\03_RAW_LOGS\\ACCESS_EAST.log 里朴成日两次刷东翼侧门的原始表显。",
+        "东翼门禁比标准时慢 11 分钟（20:01:12 - 19:50:12）。在 ACCESS_EAST.log 将偏移量拨到 +11m 并按 F2 写入基准。"
       ]
     };
     if (!u.mounted12M) return {
       title: "第一幕 · 定位隐藏夹层",
       steps: [
-        "12F 到 14F 之间高差 6.80m，多出 3.20m；打开新挂载的剖面图与货梯 C 控制器。",
-        "牛皮纸箱便签给了静态应急卡号 JS-0412；货梯 C 在 20.50 圈停靠过未登记的 12M 设备井。",
-        "打开 \\03_RAW_LOGS\\货梯 C 控制器，在 PLC-CMD> 输入 JS-0412 12M 并回车执行。"
+        "12F 与 14F 之间多出 3.20m 高差，货梯 C 在 20.50 圈出现过未登记停靠；总务部通告却坚称 12F 之上直接是 14F。",
+        "对照 \\03_RAW_LOGS\\JS-1986-ARC-07.dwg 的楼层标高/圈数与 \\03_RAW_LOGS\\ELEV_C_PLC.log 的未登记停靠行，并检索牛皮纸箱里的 JS-0412 卡号。",
+        "中间无按钮设备井编号为 12M（20.50R / 41.00m）。在货梯 C 的 PLC-CMD> 输入 JS-0412 12M 并回车执行。"
       ]
     };
     if (!u.act1Sealed) return {
       title: "第一幕 · 核验吊篮并封存",
       steps: [
-        "19F 天台门没人刷卡，但维保工头金永浩提到 19F 墙内有 380V 副控手动箱可直接放吊篮。",
-        "校时后注意：21:42 KST 碎表已在 12M 停摆，21:56 KST（慢表 21:45）的刷卡是凶手布置；22:02 KST 磁锁由 18F 远程断电复位闭合，共犯已提前离开 17F。伪遗书落笔“21 时 45 分”恰为东翼慢表读数（标准时 21:56）——真死者不可能预知凶手慢表，反成伪造铁证。",
-        "打开 380V 吊篮电流，摘录 22:15:00 LOAD_DROP（或 22:15:10 单人回升 14.6A）一行，再回 [F5 手记] 写下判断并点击 [F9 封存第一幕]。"
+        "19F 上天台的铁门整晚无人刷卡，17F 外墙却有新鲜吊篮胶轮擦痕；12M 碎表停在 21:42，之后却还有死者工牌刷开 17F 的记录。",
+        "对照校准后的 ACCESS_EAST.log（慢表 21:45 刷卡行）、PWR_380V_RF.csv 与 CAM_12M_DUMP.raw，并参看 KIM_YONGHO.txt 的 19F 墙内副控箱说明。",
+        "21:42 已遇害的人不可能在 21:56（慢表 21:45）自己刷卡。摘录 22:15:00 LOAD_DROP（或 22:15:10 回升行），回 [F5 手记] 写下判断、填齐 21:42 与 21:56 两项要素后按 F9 封存。"
       ]
     };
     if (!u.act2Verified) return {
       title: "第二幕 · 穿透 7749 十二亿黑账",
       steps: [
-        "看车成勋的铅笔残注：港务局没向民企收过防波堤保证金，BW- 开头这 6 笔都不是正经保证金；有招标书和信用证底单的 PT-8601、LC-8611 两笔正规业务要剔出去。",
-        "按日期、金额和往来单位把主表跟基建单、壳公司底档对着看：85.11–86.09 经三家过桥户转给大韩东海土建的 3 笔是建楼款；87.02–07 走法政和港务顾问渠道的 3 笔是庇护和暗股。并账的 ARC-12M、零核销和 94/97 年条目都不占原始本金。",
-        "具体标法：L-01/L-03/L-05 标 [1 建楼]；L-07/L-08/L-09 标 [2 庇护/暗股]；L-02/L-06 标 [3 剔除合法]；L-04/L-10/L-11/L-12 留空，再点 [F8 核验穿透]。"
+        "多笔摘要都使用“南港疏浚保函、沉箱预付款、法务/市政咨询费”等正规财务科目，仅凭科目名称无法区分去向；12 笔往来也不全是原始本金。",
+        "把 LEDGER_7749_8587.csv 与 att01（港务局回函）、att02（购地土建付款）、att03（公开招投标底档）及 att05（壳公司工商底档）交叉比对。",
+        "经三家过桥户转付大韩东海土建的 L-01/L-03/L-05 标 [1 建楼]；走法政与港务顾问通道的 L-07/L-08/L-09 标 [2 庇护/暗股]；有公开招投标与信用证底档的 L-02/L-06 标 [3 剔除合法]；其余 4 笔留空，再点 [F8 核验穿透]。"
       ]
     };
     if (!u.act2Sealed) return {
       title: "第二幕 · 封存暗股结论",
       steps: [
-        "12.00 亿已核平，\\05_18F_SHADOW 暗股总表已解封。",
-        "18F 暗股总表里：徐明泽占 60%，扛经营和质押平仓的风险；赵奉吉 25% 和具泰成 15% 不管经营，按季分红。",
-        "打开 [F5 手记]，在第二幕结论栏写下一句判断并点击 [F10 封存第二幕]。"
+        "12.00 亿已核平，但 18F 解封名册上三名股东的签字权限与分红方式并不相同，1994 年还另有一笔 0.48 亿续约费。",
+        "对照 \\05_18F_SHADOW\\18F_EQUITY_15PCT.raw 的持股比例与签署权限，以及 att05、att07 中的顾问通道和调账备忘。",
+        "在 [F5 手记] 第二幕写下判断，填上穿透总额 12.00 与离岸平台 LIGHTHOUSE-HK，点击 [F10 封存第二幕]。"
       ]
     };
     if (!u.b2Solved) return {
       title: "第三幕 · 识破假封锁与 B2 营救",
       steps: [
-        "g01 广播发自 18F 独立审计机（与东翼同属朴成日慢表），慢表 02:30 即标准时 02:41；而 g02 显示工位 22:42 已离线，02:38 徐明泽取走备用卡 JS-0217-B。",
-        "寄件人排除法：老姜 22:25 已被囚于 B2，22:55 不可能在东门寄件；跑腿单语体为审计编号体。对照蓝复写底联与经家庭法院核准的 1990 更名档，确认郑秀妍 = 崔恩贞。",
-        "对照摩斯表译出脉冲 8282 / 204（B2-204）。注意日期已是 11 月 22 日、最新温感 -11°C；在控制台填入真实标准时 02:41 KST、操作人 徐明泽、崔恩贞、B2-204 与口令 204248。"
+        "02:30 封锁广播署名 KEEPER_0，但 12F 工位早已离线；B2 冷库门当夜被刷开后卡被暂扣，凌晨又有人从 18F 卡柜取走了它。外线断开后，B2 传真回路仍在发周期脉冲。",
+        "对照 g01（广播本地表显）与 g02（会话/备用卡柜流水），以及 g04（蓝复写底联）、g05（更名抄件）和 g06/g07/g08（脉冲、摩斯表、旁路算法）。",
+        "慢表 02:30 即标准时 02:41，取备用卡的是徐明泽；寄件人是崔恩贞（郑秀妍）。脉冲译出 8282 / 204，按 11月22日、-11°C 算得 204248，填入 B2 控制台。"
       ]
     };
     if (!u.act3Sealed) return {
       title: "第三幕 · 封存核验结论",
       steps: [
-        "02:30 假封锁与 B2 坐标已解出，但第四幕 06:00 终审台需先完成第三幕归档才会开放。",
-        "崔恩贞下楼前已将 12F 柜中的 CE-8305 茶罐与 1982 残页备份转入 B2-204，随后与老姜一同受困于冷库。",
-        "打开 [F5 手记]（或从 [F4 线索板] 导出已印证卡片），写下一句判断并点击 [F11 封存第三幕]。"
+        "B2 营救参数已就绪，但 06:00 终审台仍锁着，手记里第三幕的结论与关键要素还没填齐。",
+        "回查 g05 的更名登记与 g06 的脉冲门号，核对你写在第三幕结论里的姓名与门牌是否一致。",
+        "在 [F5 手记] 第三幕写下判断（或从 F4 导出亲手批注），填上寄件人（崔恩贞或郑秀妍）与被困门牌（B2-204 或 204），点击 [F11 封存第三幕]。"
       ]
     };
     return {
       title: "第四幕 · 06:00 双线终审",
       steps: [
-        "打开 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty，定好怎么发稿：选哪种口径，要不要抄送外电、通知消防破拆。",
-        "仅本地发稿会被 06:00 查封令压死，全链公开必须同步勾选 [外电抄送]；救出老姜与崔恩贞必须勾选 [消防破拆]。",
-        "真结局 C《海面天亮》需同时满足：全链公开 + 外电抄送 + B2 消防破拆。"
+        "06:00 查封令生效前，报道口径、外电抄送与消防破拆三项指令需要同时落定；任何一项缺失都会被终审台驳回。",
+        "对照 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty 的两条线与 g08 的破拆坐标、旁路口令，确认报道公开范围与投递对象。",
+        "全链公开需同时勾选外电抄送，救出冷库受困者需勾选消防破拆；两项同时办妥可达成结局 C《海面天亮》。"
       ]
     };
   }

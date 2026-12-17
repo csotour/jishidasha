@@ -175,6 +175,16 @@ async def run_all():
             })()""")
             check("01c_unread_lightbox_hints_font_hum", polish_ui_ok)
 
+            js04_ok = await cdp.js("""(() => {
+              document.querySelector('[data-doc="js04"]').click();
+              const txt = document.getElementById('paneABody').textContent;
+              const noCoords = !txt.includes('19F') && !txt.includes('吊篮') && !txt.includes('B2') && !txt.includes('凶手') && !txt.includes('12M');
+              const hasCardAndTime = txt.includes('JS-0412') && txt.includes('21:42');
+              const tempHidden = document.getElementById('tbTemp').style.display === 'none' && !document.getElementById('tbTemp').textContent.includes('B2');
+              return noCoords && hasCardAndTime && tempHidden;
+            })()""")
+            check("01d_opening_js04_no_spoiler_coords_and_no_b2_temp", js04_ok)
+
             # 02. Act 1: clock sync via F2 shortcut after setting +11m
             await cdp.js("document.querySelector('[data-doc=\"js07\"]').click()")
             await asyncio.sleep(0.15)
@@ -252,17 +262,23 @@ async def run_all():
               document.querySelector('div.ascii-row[data-pidx="4"]').click(); // 22:15:00 LOAD_DROP
               document.querySelector('[data-role="clip-pwr"]').click();
               document.querySelector('[data-doc="dossier"]').click();
-              const enabled = !document.getElementById('btnSeal1').disabled;
+              const blockedBeforeKeys = document.getElementById('btnSeal1').disabled;
               const box = document.getElementById('conclusionBox');
               box.value = '东翼慢表11分钟，车成勋21:42在12M遇害后被吊篮外送至17F伪造自杀。';
               box.dispatchEvent(new Event('input', { bubbles: true }));
+              const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              setKey('seal1DeathTime', '21:42');
+              setKey('seal1SwipeTime', '21:45');
+              const wrongKeyBlocked = document.getElementById('btnSeal1').disabled;
+              setKey('seal1SwipeTime', '２１：５６');
+              const keysOk = !document.getElementById('btnSeal1').disabled;
               document.getElementById('btnSeal1').click();
-              return blocked && enabled;
+              return blocked && blockedBeforeKeys && wrongKeyBlocked && keysOk;
             })()""")
             await asyncio.sleep(0.15)
             check("05_act1_requires_key_power_clip_to_seal", act1_gate)
-            act2_open = await cdp.js("!!document.querySelector('[data-doc=\"ledger\"]') && document.getElementById('tbTemp').textContent.includes('-8℃')")
-            check("05b_act1_seal_unlock_act2_and_b2_temp_8", act2_open)
+            act2_open = await cdp.js("!!document.querySelector('[data-doc=\"ledger\"]') && document.getElementById('tbTemp').style.display === 'none' && !document.getElementById('tbTemp').textContent.includes('B2')")
+            check("05b_act1_seal_unlock_act2_and_still_hides_b2_temp", act2_open)
 
             # 06. Act 2: all attachments available upfront (no forced error), no ledger spoiler tags, then tag & verify
             ledger_ok = await cdp.js("""(() => {
@@ -270,24 +286,39 @@ async def run_all():
               const allAttOpen = ['att01','att02','att03','att04','att05','att06','att_oh_int','att07','att08'].every(id => !!document.querySelector(`[data-doc="${id}"]`));
               const txt = document.getElementById('paneABody').textContent;
               const noLedgerSpoiler = !txt.includes('(并账)') && !txt.includes('(空壳)');
+              const rows = [...document.querySelectorAll('.ascii-row')].map(r => r.textContent);
+              const blackIdx = [0, 2, 4, 6, 7, 8];
+              const noBreakwater = !txt.includes('防波堤');
+              const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
               const plan = { 0:'BUILD', 1:'LEGIT', 2:'BUILD', 4:'BUILD', 5:'LEGIT', 6:'BRIBE', 7:'BRIBE', 8:'BRIBE' };
               Object.entries(plan).forEach(([idx, tag]) => {
                 document.querySelector(`[data-lidx="${idx}"]`).click();
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
               document.querySelector('[data-role="verify-ledger"]').click();
-              return allAttOpen && noLedgerSpoiler && !!document.querySelector('[data-doc="eq18f"]');
+              return allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && !!document.querySelector('[data-doc="eq18f"]');
             })()""")
             check("06_act2_all_attachments_hardcore_ledger_12b_verify", ledger_ok)
 
             await cdp.js("document.querySelector('[data-doc=\"dossier\"]').click()")
             await asyncio.sleep(0.1)
-            await cdp.js("""(() => {
+            act2_keys_ok = await cdp.js("""(() => {
               const box = document.getElementById('conclusionAct2Box');
               box.value = '五海12亿经7749分流：7.5亿建济世大厦，4.5亿流向赵奉吉与具泰成暗股庇护。';
               box.dispatchEvent(new Event('input', { bubbles: true }));
+              const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              setKey('seal2Amount', '11.50');
+              setKey('seal2Platform', 'LIGHTHOUSE-HK');
+              const wrongAmtBlocked = document.getElementById('btnSeal2').disabled;
+              setKey('seal2Amount', '12.00亿');
+              setKey('seal2Platform', 'JISE-18F');
+              const wrongPlatBlocked = document.getElementById('btnSeal2').disabled;
+              setKey('seal2Platform', 'lighthouse-hk');
+              const keysOk = !document.getElementById('btnSeal2').disabled;
               document.getElementById('btnSeal2').click();
+              return wrongAmtBlocked && wrongPlatBlocked && keysOk;
             })()""")
+            check("06b_act2_seal_requires_amount_and_offshore_platform", act2_keys_ok)
             await asyncio.sleep(0.15)
             act3_open = await cdp.js("!!document.querySelector('[data-doc=\"b2tty\"]') && !document.querySelector('[data-doc=\"dispatch\"]') && document.getElementById('tbTemp').textContent.includes('-11℃')")
             check("07_act2_seal_unlocks_act3_but_keeps_act4_gated", act3_open)
@@ -303,6 +334,10 @@ async def run_all():
               const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
                 unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
                 clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK',
                 paneA: 'dispatch'
               }))));
               document.getElementById('btnSave').click();
@@ -331,19 +366,31 @@ async def run_all():
               const s2 = importObj({
                 unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true, act3Sealed: true },
                 clips: [{ id: 'pwr_1', src: 'PWR_380V_RF.csv', text: 'non-key row' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
                 ending: 'C', paneA: 'endingView'
               });
               const c2 = s2.unlocked.eastSynced && s2.unlocked.mounted12M && !s2.unlocked.act1Sealed && !s2.unlocked.act2Sealed && s2.ending === null;
+              // Case 3: key clip + conclusion present, but wrong structured seal key must also be rejected
+              const s3 = importObj({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:45'
+              });
+              const c3 = !s3.unlocked.act1Sealed && !s3.unlocked.act2Verified;
               // Restore valid Act 3 entry state for subsequent Act 3 tests
               importObj({
                 unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
                 clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
                 conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
-                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金'
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK'
               });
-              return c1 && c2;
+              return c1 && c2 && c3;
             })()""")
-            check("07d_import_skip_act1_and_direct_ending_C_converged_by_DAG", dag_ok)
+            check("07d_import_skip_act1_bad_seal_key_and_direct_ending_C_converged_by_DAG", dag_ok)
 
             # 08-10. Act 3: wrong lockdown time rejected, Morse SVG 35 pulses, mute during playback, B2 solve & F11 seal
             morse_ok = await cdp.js("""(() => {
@@ -413,7 +460,9 @@ async def run_all():
                 unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
                 clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
                 conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
-                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金'
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK'
               }))));
               document.getElementById('btnSave').click();
               document.getElementById('importBox').value = raw;
@@ -437,10 +486,27 @@ async def run_all():
               const box = document.getElementById('conclusionAct3Box');
               box.value = '02:41徐明泽伪造封锁令，KEEPER_0即崔恩贞，老姜被困B2-204。';
               box.dispatchEvent(new Event('input', { bubbles: true }));
+              const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              setKey('seal3Sender', '郑秀妍');
+              setKey('seal3Door', 'B2-203');
+              const wrongDoorBlocked = document.getElementById('btnSeal3').disabled;
+              setKey('seal3Sender', '徐明泽');
+              setKey('seal3Door', '204');
+              const wrongSenderBlocked = document.getElementById('btnSeal3').disabled;
+              setKey('seal3Sender', '崔恩贞');
+              const keysOk = !document.getElementById('btnSeal3').disabled;
               document.getElementById('btnSeal3').click();
-              return hasSealBtn && document.getElementById('paneAPath').textContent.includes('DISPATCH_0600');
+              return hasSealBtn && wrongDoorBlocked && wrongSenderBlocked && keysOk && document.getElementById('paneAPath').textContent.includes('DISPATCH_0600');
             })()""")
             check("11_act3_b2_solved_and_f11_seal_unlocks_act4", b2_ok)
+
+            dispatch_clean = await cdp.js("""(() => {
+              const t = document.getElementById('paneABody').textContent;
+              return t.includes('结局 A《未归档》') && t.includes('结局 B《未归档》') && t.includes('结局 C《未归档》')
+                && !t.includes('《替罪羊') && !t.includes('《烧毁') && !t.includes('《海面天亮') && !t.includes('真结局')
+                && !t.includes('当前达标状态') && !t.includes('免得被本地查封压住');
+            })()""")
+            check("11c_dispatch_masks_unachieved_endings_and_no_live_scoreboard", dispatch_clean)
 
             rej1 = await cdp.js("""(() => {
               document.querySelector('[data-role="exec-dispatch"]').click();
@@ -466,9 +532,13 @@ async def run_all():
               document.querySelector('[data-toggle="fire"]').click();
               document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
-              return document.getElementById('paneABody').textContent.includes('《替罪羊的坠落》');
+              const txt = document.getElementById('paneABody').textContent;
+              const isA = txt.includes('《替罪羊的坠落》')
+                && txt.includes('结局 C《未归档》')
+                && !txt.includes('真结局');
+              return { ok: isA, pane: document.getElementById('paneAPath').textContent, hasTitle: txt.includes('《替罪羊的坠落》'), hasUnarchC: txt.includes('结局 C《未归档》'), hasTrue: txt.includes('真结局'), head: txt.slice(0, 200) };
             })()""")
-            check("15_act4_ending_A_scapegoat", end_a)
+            check("15_act4_ending_A_scapegoat", end_a["ok"], "" if end_a["ok"] else str(end_a))
             end_c_png = await cdp.js("""(() => {
               document.querySelector('[data-role="back-dispatch"]').click();
               document.querySelector('[data-scope="full"]').click();
@@ -561,7 +631,9 @@ async def run_all():
                 unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true },
                 clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
                 conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
                 conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK',
                 boardCards: [
                   { id: 'dup', docId: 'js04', title: 'A' },
                   { id: 'dup', docId: 'js10', title: 'B' }
@@ -582,18 +654,22 @@ async def run_all():
               });
               const saved2 = JSON.parse(localStorage.getItem('jise_net_v32_full_v6'));
               const pinnedAll = ['js09', 'js10', 'js11'].every(id => saved2.boardCards.some(c => c.docId === id));
+              const pinnedNotesEmpty = saved2.boardCards.filter(c => ['js09', 'js10', 'js11'].includes(c.docId)).every(c => c.note === '');
               document.getElementById('btnBoard').click();
               document.getElementById('btnAddOpenCard').click();
-              const inp = document.querySelector('.b-title-input');
+              const pickLast = () => { const cs = document.querySelectorAll('.b-card'); return cs[cs.length - 1]; };
+              const inp = pickLast().querySelector('.b-title-input');
               inp.value = '19F 无刷卡如何运尸？'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+              const ta = pickLast().querySelector('.b-note');
+              ta.value = '19F 墙内副控箱可绕过天台门禁'; ta.dispatchEvent(new Event('input', { bubbles: true }));
               const lastIdx = document.querySelectorAll('[data-cstatus]').length - 1;
               document.querySelectorAll('[data-cstatus]')[lastIdx].click();
               document.querySelectorAll('[data-cstatus]')[lastIdx].click();
               document.getElementById('btnExportBoard').click();
               const cVal = document.getElementById('conclusionAct3Box')?.value || '';
-              return { dedup, pinnedAll, cVal };
+              return { dedup, pinnedAll, pinnedNotesEmpty, cVal };
             })()""")
-            check("23_f4_dedupe_pin_core_logs_edit_title_and_export", f4_ok["dedup"] and f4_ok["pinnedAll"] and "19F 无刷卡如何运尸？" in f4_ok["cVal"], str(f4_ok))
+            check("23_f4_dedupe_pin_empty_notes_and_export_player_note_only", f4_ok["dedup"] and f4_ok["pinnedAll"] and f4_ok["pinnedNotesEmpty"] and "19F 无刷卡如何运尸？" in f4_ok["cVal"] and "19F 墙内副控箱可绕过天台门禁" in f4_ok["cVal"] and "JS-1986-ARC-07" not in f4_ok["cVal"], str(f4_ok))
 
             # 23a. F4 link tag layer stays above occluding card (elementFromPoint) + bottom strip edit & delete
             f4_occ = await cdp.js("""(() => {
@@ -794,8 +870,37 @@ async def run_all():
             })()""")
             check("25g_part1_and_part3_save_codes_explicit_independence_notice", cross_msg_ok)
 
+            # 25h. Synonyms tolerate technical terms only; never translate person names or conclusory labels
+            syn_hardcore_ok = await cdp.js("""(() => {
+              const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK'
+              }))));
+              document.getElementById('btnSave').click();
+              document.getElementById('importBox').value = raw;
+              document.getElementById('btnImportSave').click();
+              const search = (q) => {
+                document.getElementById('findInput').value = q;
+                document.getElementById('findForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                return document.getElementById('paneABody').textContent;
+              };
+              const rName = search('郑秀妍');
+              const noNameTranslate = rName.includes('REGISTRY_NAME_90.doc') && !rName.includes('CARBON_BLUE_87.raw');
+              const rObj = search('茶罐');
+              const noObjTranslate = rObj.includes('CARBON_BLUE_87.raw') && !rObj.includes('NET_SESSION_0241.log');
+              const rTech = search('时差');
+              const techKept = rTech.includes('ACCESS_EAST.log');
+              return noNameTranslate && noObjTranslate && techKept;
+            })()""")
+            check("25h_synonyms_no_person_name_or_conclusion_translation", syn_hardcore_ok)
+
             # 25f. Verify darkroom lightbox filters, eye-care mode & permanent ending archive survives reset
             ux4_ok = await cdp.js("""(() => {
+              document.querySelector('[data-doc="js04"]').click();
               document.querySelector('.ev-photo').click();
               document.querySelector('[data-zmode="invert"]').click();
               const invOn = document.getElementById('zoomImg').classList.contains('z-invert');

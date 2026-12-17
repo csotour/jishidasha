@@ -117,7 +117,7 @@ if (netApis.length) errors.push(`Network APIs detected: ${netApis.join(', ')}`);
 
 // 5. Canon anchors & superseded phrases
 const requiredCanon = [
-  '22:12 进 12M，22:14 藏卡留条',
+  '货梯在中间空停了一层，表停在 21:42',
   '老姜 22:14 所留',
   '机械检修爬梯',
   '1997-11-22 02:36 KST',
@@ -132,8 +132,12 @@ const requiredCanon = [
   'CE-8305',
   '2002 年 8 月 27 日 24:00',
   '据报社 1994 年旧档整理',
-  '真死者不可能预知凶手慢表',
-  '水平推拉幕墙窗'
+  '真死者无从预知凶手慢表',
+  '水平推拉幕墙窗',
+  '港口工程局公开招投标中标及结汇底档',
+  '中心机房会话与总务备用卡柜夜间流水',
+  '12F 财务科私人工作簿残页',
+  '结局 A《未归档》'
 ];
 const forbiddenCanon = [
   '老姜 21:58',
@@ -145,7 +149,19 @@ const forbiddenCanon = [
   '据《五海旧案》结局 C《灯塔之下》存档挂载',
   '你去查 1986 年那批竣工验收时留下的静态维保卡',
   '外推开角 38 度',
-  '平推窗'
+  '平推窗',
+  '真结局',
+  '司法保护伞',
+  '顶层庇护者',
+  '上去跟下来差了一个人',
+  '说我那块表慢着',
+  '两笔正规公对公业务核验单',
+  '郑秀妍（崔恩贞）潜伏手记摘录',
+  '老姜 22:25 已被囚于 B2',
+  '政治庇护干股',
+  '专项封口款',
+  '离岸质押暗股追加保证金',
+  '设备本地表显 02:30:00'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));

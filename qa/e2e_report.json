@@ -1,6 +1,6 @@
 {
-  "passed": 52,
-  "total": 52,
+  "passed": 56,
+  "total": 56,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -14,6 +14,11 @@
     },
     {
       "name": "01c_unread_lightbox_hints_font_hum",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "01d_opening_js04_no_spoiler_coords_and_no_b2_temp",
       "pass": true,
       "detail": ""
     },
@@ -43,12 +48,17 @@
       "detail": ""
     },
     {
-      "name": "05b_act1_seal_unlock_act2_and_b2_temp_8",
+      "name": "05b_act1_seal_unlock_act2_and_still_hides_b2_temp",
       "pass": true,
       "detail": ""
     },
     {
       "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "06b_act2_seal_requires_amount_and_offshore_platform",
       "pass": true,
       "detail": ""
     },
@@ -68,7 +78,7 @@
       "detail": ""
     },
     {
-      "name": "07d_import_skip_act1_and_direct_ending_C_converged_by_DAG",
+      "name": "07d_import_skip_act1_bad_seal_key_and_direct_ending_C_converged_by_DAG",
       "pass": true,
       "detail": ""
     },
@@ -104,6 +114,11 @@
     },
     {
       "name": "11_act3_b2_solved_and_f11_seal_unlocks_act4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "11c_dispatch_masks_unachieved_endings_and_no_live_scoreboard",
       "pass": true,
       "detail": ""
     },
@@ -183,9 +198,9 @@
       "detail": ""
     },
     {
-      "name": "23_f4_dedupe_pin_core_logs_edit_title_and_export",
+      "name": "23_f4_dedupe_pin_empty_notes_and_export_player_note_only",
       "pass": true,
-      "detail": "{'dedup': True, 'pinnedAll': True, 'cVal': '[已印证] 19F 无刷卡如何运尸？'}"
+      "detail": "{'dedup': True, 'pinnedAll': True, 'pinnedNotesEmpty': True, 'cVal': '[已印证] 19F 无刷卡如何运尸？ — 19F 墙内副控箱可绕过天台门禁'}"
     },
     {
       "name": "23a_f4_occluded_link_tag_hit_test_and_strip_edit",
@@ -234,6 +249,11 @@
     },
     {
       "name": "25g_part1_and_part3_save_codes_explicit_independence_notice",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "25h_synonyms_no_person_name_or_conclusion_translation",
       "pass": true,
       "detail": ""
     },
