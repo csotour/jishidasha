@@ -1047,7 +1047,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 </div>
 
 <footer class="tui-foot">
-  <span class="foot-msg" id="statusMsg">已挂载只读盘。日志内点击任意行可选中并摘录；文章内可直接划选字词。</span>
+  <span class="foot-msg" id="statusMsg">只读盘已挂好。点日志任意一行就能摘录，正文里划字就能查或记。</span>
   <span class="hide-sm" id="footTime">1997-11-21 23:45 KST</span>
 </footer>
 
@@ -1064,7 +1064,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         <input type="text" id="exportBox" readonly style="flex:1; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000080; padding:3px 6px; font-family:var(--mono); font-size:12px;">
         <button type="button" class="vt-btn ok" id="btnCopySave">复制</button>
       </div>
-      <textarea id="importBox" rows="2" placeholder="粘贴本机记录串，或 1994《东海日报》旧档索引串..." style="width:100%; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000000; padding:4px 6px; font-family:var(--mono); font-size:12px; margin-bottom:8px;"></textarea>
+      <textarea id="importBox" rows="2" placeholder="粘贴本部《济世大厦》会话记录串..." style="width:100%; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000000; padding:4px 6px; font-family:var(--mono); font-size:12px; margin-bottom:8px;"></textarea>
       <div id="saveErr" style="font-size:12px; color:#a80000; margin-bottom:8px;"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" class="vt-btn" id="btnCloseSave">关闭</button>
@@ -1187,7 +1187,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
   const STORAGE_KEY = "jise_net_v32_full_v6";
   const ENDING_ARCHIVE_KEY = "jise_net_ending_archive_v1";
-  const PART1_STORAGE_KEY = "ohae_case_act1_2_v3_save";
 
   const P2_CONCEPT_SYNONYMS = [
     ["慢表", "时差", "校准", "快慢", "钟表", "11分钟"],
@@ -1392,8 +1391,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "车成勋打印遗书原件（附页眉技术注记）",
           "body": [
               "<img class='ev-photo' src='../assets/images/ev_17f_note_evidence_web.jpg' alt='17F桌面打印遗书证物照：右侧28mm细碳粉划痕'>",
-              "<div class='mono-block'>================ 原件正文（宋体 12pt，居中无手写签名） ================\n\n                              致社长及内审部诸位同仁：\n\n    本人车成勋，任职济世实业内审主任九年，蒙公司栽培，本应恪尽职守。\n    然而自前年起精神萎靡、彻夜难眠，加之近日市面银根紧缩，本人核算多笔\n    陈年往来款项屡出疏漏，深感无力应对，也无颜面对社长与徐常务的信任与嘱托。\n\n    今晚 21 时 45 分独坐 17 楼灯塔会议室窗前，思之再三，决定自行了断，\n    一切责任概由本人承担，与公司经营及各位同事无关。望妥善安抚我的家人。\n\n                                             内审主任  车成勋  绝笔\n                                             1997 年 11 月 21 日夜\n========================================================================</div>",
-              "【夜班排字房技师加注（报社老尹用红铅笔批在传真边缘）】<br>1. 纸面右侧距页边 28mm 处有一条贯穿整页的细碳粉划痕——这是 18F 理事室那台 <code>HP LaserJet 4M Plus (18F-SEC-PRN01)</code> 硒鼓刮板老化的老毛病；14F 内审部用的是针式和佳能旧机，打不出这种 600dpi 激光字体。<br>2. 遗书正文落笔写着“今晚 21 时 45 分独坐 17 楼灯塔会议室窗前”，与警方通报里的刷卡时间口径严丝合缝，但打印机的实际出纸队列时间尚未在公开卷宗里披露，需从大楼内网深处核对。<br>3. 全篇没有一个手写签名，连家里妻儿的名字都没提，通篇像法务部拟好的免责声明。"
+              "<div class='mono-block'>================ 原件正文（宋体 12pt，居中无手写签名） ================\n\n                              致社长及内审部诸位同仁：\n\n    本人车成勋，任职济世实业内审主任九年，承蒙公司栽培，本该尽职尽责。\n    自前年起精神不济、夜不能寐，近来市面银根紧缩，本人核算多笔旧账屡出\n    疏漏，已无力承担，也无颜再见社长与徐常务。\n\n    今晚 21 时 45 分独坐 17 楼灯塔会议室窗前，反复思量，决定自行了断，\n    一切责任由本人承担，与公司经营及各位同事无关。望妥善安抚我的家人。\n\n                                             内审主任  车成勋  绝笔\n                                             1997 年 11 月 21 日夜\n========================================================================</div>",
+              "【夜班排字房技师加注（报社老尹用红铅笔批在传真边缘）】<br>1. 纸面右侧距页边 28mm 处有一条贯穿整页的细碳粉划痕——这是 18F 理事室那台 <code>HP LaserJet 4M Plus (18F-SEC-PRN01)</code> 硒鼓刮板老化的老毛病；14F 内审部用的是针式和佳能旧机，打不出这种 600dpi 激光字体。<br>2. 遗书落笔写着“今晚 21 时 45 分独坐 17 楼灯塔会议室窗前”，和警方通报里写的刷卡时间正好对上，不过这份复印件上没附打印机的出纸队列记录，得进大楼内网里查。<br>3. 全篇没有一个手写签名，连家里妻儿的名字都没提，通篇像法务部拟好的免责声明。"
           ]
       },
       "js_scene": {
@@ -1406,7 +1405,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "<img class='ev-photo' src='../assets/images/ev_jise_ext_web.jpg' alt='1997年11月21日寒夜济世大厦东翼外立面档案照片'>",
               "一、空间与门锁状态：17F 东侧“灯塔会议室”面积约 42 平方米，单一出入口装设东翼集中电磁门禁与闭门器。破门前内侧机械旋钮处于 UNLOCK 位，门缝无插片或细线牵引痕迹。调阅 18F 配电间继电器附表：东翼门禁本地表显 <code>21:51:18</code> 时该电磁锁曾执行一次断电 3 秒后复电复位（草表备注称“系楼宇配电常规自检”），虚掩门扇由闭门器自动闭合、斜舌入扣并重新上磁。鉴识班据此初判室内呈密室状态。",
               "二、传真与通讯线路：会议室南墙配有一台松下热敏传真机（专线号 <code>0391-532-1701</code>）。勘验时发现机身电源灯仍亮，但墙面 RJ-11 电话水晶头已被人为拔离插座约 3 厘米，自然垂落于地毯上。机身滚筒内残存半截未撕净的热敏纸，末行记录时间 <code>21:55</code>。",
-              "三、幕墙窗与窗台痕检（重点）：东侧铝合金平推幕墙窗呈最大开启状态（外推开角 38 度，窗台距室内地面高 <code>0.90m</code>，绝对标高 <code>55.90m</code>）。室内深灰色化纤地毯与铝合金窗台上缘均极干净，<strong>未检出皮鞋踩踏、攀爬蹬踏或鞋底灰尘印痕</strong>——按常理，身高 174cm 的成年男性穿皮鞋翻越 90cm 窄窗台，必然会在窗台或窗框内侧留下明显踩痕与衣料挂丝。",
+              "三、幕墙窗与窗台痕检（重点）：东侧铝合金平推幕墙窗呈最大开启状态（外推开角 38 度，窗台距室内地面高 <code>0.90m</code>，绝对标高 <code>55.90m</code>）。室内深灰色化纤地毯与铝合金窗台上缘均干净，<strong>未检出皮鞋踩踏、蹬踏或鞋底灰尘痕迹</strong>，窗框内侧亦未见衣料挂丝。",
               "四、外墙异常刮擦：鉴识员探身观察窗外竖向铝框，在距窗台下沿 15cm 处发现两道新鲜的黑色硬质橡胶擦痕，间距约 1.4 米，形态与高层外墙擦窗吊篮两侧的防撞胶轮完全一致。当晚东海阵风七级，外墙检修早已于前日 16:00 书面叫停，为何会有吊篮胶轮新鲜擦痕，草表上被红色钢笔划去，旁注“与自杀无关，不必写入正式报告”。",
               "【复核补记】窗台及地毯未检出死者鞋底灰尘与衣料挂丝；磁锁断电复位期间门体可由外闭合，破门时室内无人。"
           ]
@@ -1419,7 +1418,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "关于妥善处置车成勋员工意外事件及防范舆情扩散的紧急函",
           "body": [
               "<div class='mono-block'>发件传真：0391-532-1808 (JISE-LEGAL-18F)\n收件单位：东海警察署署长室、刑事科\n抄    送：东海地方检察署 具泰成 次长检察官\n紧急程度：特急 / 限即阅办</div>",
-              "今晚 22:00 我国政府已正式宣布向 IMF 请求金融支援，国内金融市场及东海港进出口企业人心不安。本公司系东海市骨干纳税与基建企业，若内审主任车成勋因个人抑郁自杀一事被别有用心之媒体（尤其是曾于 1994 年刊发不实报道的《东海日报》）炒作发酵，势必引发合作银行抽贷与地方金融震荡。",
+              "今晚 22:00 我国政府已正式宣布向 IMF 请求金融支援，国内金融市场及东海港进出口企业人心不安。本公司系东海市骨干纳税与基建企业，若内审主任车成勋自杀一事遭个别媒体（尤其是曾于 1994 年刊发失实报道的《东海日报》）借题渲染，势必引发合作银行抽贷，波及地方金融稳定。",
               "特请贵署及检方从维护地方经济稳定的大局出发：一、尽快依据现有门禁与遗书证据按自杀结案，免于尸检，安抚家属；二、对大厦 12F 以上办公区及机房资料实施企业内部封存，谢绝外部记者入内采访；三、如发现《东海日报》或任何不明人士持有本公司内部失窃硬盘及文件，请立即依窃取商业秘密罪签发搜查与查封令。",
               "落款：济世实业株式会社常务理事 徐明泽（代印） ｜ 旁批手写字（具泰成）：同意。明晨 06:00 搜查令即可送达东海日报社，夜班盯紧排字房动向。"
           ]
@@ -1433,7 +1432,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "全体同仁及各驻楼合作单位：今晚 22 时 15 分，本公司内审部车成勋主任在东翼 17F 会议室不幸发生意外，公司管理层深感痛惜，已成立治丧小组并全力配合警方封闭 17F 现场。",
               "一、关于近期金融形势：韩国政府今晚已正式宣布向 IMF 请求紧急支援，但本公司主营港口工程与物业租赁业务稳健，员工薪资与福利不受影响，请勿轻信坊间关于资金链断裂的谣言。",
-              "二、关于大厦楼层编号的郑重说明：近日部分新入职员工及外包人员私下议论“东翼 12 层与 14 层之间另有未公开的隐蔽楼层”。总务部现说明如下：济世大厦系 1985 年经东海市正规程序购地兴建、1987 年竣工启用的甲级写字楼，建设伊始即依韩国商业楼宇惯例略去 4F 与 13F 标牌，故电梯面板上 12F 之上直接为 14F，根本不存在所谓“秘密楼层”。顶层 19F 仅为退台幕墙检修与机电层，公司办公注册地址与车队登记均为 18F。东翼各层门禁、货梯及 19F 天台铁门均运转正常，望全体员工专注本职，不信谣、不传谣。"
+              "二、关于大厦楼层编号的郑重说明：近日部分新入职员工及外包人员私下议论“东翼 12 层与 14 层之间另有未公开的隐蔽楼层”。总务部现说明如下：济世大厦系 1985 年经东海市正规程序购地兴建、1987 年竣工启用的甲级写字楼，建设伊始即依韩国商业楼宇惯例略去 4F 与 13F 标牌，故电梯面板上 12F 之上直接为 14F，根本不存在所谓“秘密楼层”。顶层 19F 仅为退台幕墙检修与机电层，公司办公注册地址与车队登记均为 18F。东翼各层门禁、货梯及 19F 天台铁门均运转正常，请各位员工安心本职，勿轻信外间传言。"
           ]
       },
       "js03": {
@@ -1456,7 +1455,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "一、冬季供暖与节能：自本周五（11 月 21 日）18:00 起，东翼锅炉房切入夜间保温模式；请各楼层下班前关闭会议室空调及电热壶电源。受近日外汇与油价波动影响，下月起各层走廊隔灯照明。",
               "二、B1 员工食堂换季通知：周五午餐供应明太鱼醒酒热汤和泡菜大酱锅（餐券 1,800 韩元），夜班加班盒饭请于 19:30 前向总务科登记。",
-              "三、强冷锋设施提示：接市气象台大风预警，东翼外墙擦窗作业已于今日 16:00 暂停，各层平推窗请务必扣紧插销。另据机电班报修：地下二层（B2）原旧冷库改建档案区之制冷压缩机温控阀近期偶发异常自启，且泄压阀老化，非持证维保人员请勿擅入或从外侧误锁厚钢门。"
+              "三、强冷锋设施提示：接市气象台大风预警，东翼外墙擦窗作业已于今日 16:00 暂停，各层平推窗请扣紧插销。另据机电班报修：地下二层（B2）旧冷库改建的档案间，制冷压缩机温控阀近来偶尔会自己启动，泄压阀也已老化；非值班维保人员不要进门，更不要从外面反锁钢门。"
           ]
       },
       "js05": {
@@ -1499,7 +1498,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "问：那今晚 19 楼上天台的铁门一直没人刷过卡，有人能开动天台上的擦窗吊篮吗？",
               "金永浩：“外行全被天台门禁骗了！86 年装擦窗机时，考虑到东海冬天海风大，怕工人在天台冻僵，19 楼幕墙检修间东墙里专门留了一个 <strong>380V 副控手动箱</strong>。不用上天台、不用刷 19F 天台门，在 19 楼推开检修窗就能把已经挂在导轨上的吊篮放下去。昨天下午四点因为七级海风停工，吊篮就悬在 19 楼外墙 <code>62.60m</code> 处没收上去，导轨主闸压根没拉。”",
               "问：吊篮升降一趟要多久？怎么判断篮子里站了几个活人？",
-              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。空篮上去吃 <code>11.5A</code>，站一个成年人上去是 <code>14.6A</code>，站两个人要蹿到 <code>18.2A</code>。你去配电房调 380V 电流记录，把副控箱通电那几分钟的电流和吊篮圈数对一对，上下差几个人，安培数对不上。”"
+              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。空篮上去吃 <code>11.5A</code>，站一个成年人上去是 <code>14.6A</code>，站两个人要蹿到 <code>18.2A</code>。你去配电房调 380V 电流记录，看副控箱通电那几分钟的电流表，上去跟下来差了一个人，安培数藏不住。”"
           ]
       },
       "js_kang_log": {
@@ -1561,7 +1560,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "【入账侧 · 源自龙山五海工艺（14 笔附言均为“灯塔”，与 1994 旧案卷宗 DOC-14 完全一致）】",
               "<div class='mono-block'>1985.11 — 1987.03  前期 10 笔汇总入账 ：  7.90 亿韩元\n1987.04 — 1987.07  后期  4 笔汇总入账 ：  4.10 亿韩元\n--------------------------------------------------------\n入账总计（14 笔）                     ： 12.00 亿韩元</div>",
               "【出账侧 · 银行借记通知存根分类（未标注科目）】",
-              "<div class='mono-block'>1985.11 — 1986.09  基建期对外付款借记通知 ： 3 笔（经三家过桥户转大韩东海土建）\n1987.02 — 1987.07  顾问与清算期借记通知   ： 3 笔（经法政/港务顾问通道）\n其余分录           ： 公对公结算、变更并账、零余额核销及 1988 年后跨期条目\n--------------------------------------------------------\n〔注：本摘要仅按时间归集存根张数，不代算各科目金额；请核查人依主表日期、金额与往来单位自行勾稽〕</div>",
+              "<div class='mono-block'>1985.11 — 1986.09  基建期对外付款借记通知 ： 3 笔（经三家过桥户转大韩东海土建）\n1987.02 — 1987.07  顾问与清算期借记通知   ： 3 笔（经法政/港务顾问通道）\n其余分录           ： 公对公结算、变更并账、零余额核销及 1988 年后跨期条目\n--------------------------------------------------------\n〔注：本摘要只按时间统计存根张数，不代算各科目金额；请对照主表上的日期、金额与往来单位逐笔核对〕</div>",
               "【账目说明】五海工艺吸纳的 17.00 亿元集资款中，内部职工集资 4.46 亿元、民间高息借贷 12.54 亿元。其中 12.00 亿元经 7749 匿名户分流，各科目金额须按主表逐笔核对。"
           ]
       },
@@ -1573,7 +1572,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "空壳通道公司与政法分红池工商底档",
           "body": [
               "一、基建期三家过桥壳公司（1985–1986）：<br>1. <strong>东海海工服务社</strong>：注册地址为东海港仓库区一间空平房，无在册工人，1987 年初注销。<br>2. <strong>韩兴建材代收户</strong>：系徐明泽妻兄挂名开设的临时往来户，资金过账 48 小时内即全额转付大韩东海土建。<br>3. <strong>东海设备租赁社</strong>：无任何吊车或施工器械资产，仅开具过“防波堤护岸续期”类发票。",
-              "二、政治庇护与暗股分红双通道（1987.02–07）：<br>1. <strong>东海法政咨询所</strong>：名义法定代表人为具泰成连襟，办公地点挂靠于东海地检署后街旧楼，无公开诉讼代理记录，实为向司法保护伞输送“法务合规费”的私密通道。<br>2. <strong>龙山港务顾问社</strong>：由时任东海市副市长赵奉吉的竞选后援会会计兼任监事，1987 年 5 月与 7 月有两笔大额资金往来（与五海后期入账时间接近），绝大部分经香港离岸壳公司 <code>LIGHTHOUSE-HK</code> 回流转为济世实业幕后暗股。"
+              "二、顾问与离岸往来通道（1987.02–07）：<br>1. <strong>东海法政咨询所</strong>：名义法定代表人为具泰成连襟，挂靠在东海地检署后街旧楼，查无公开诉讼代理记录，账面大额收支均以“法务合规费”名义入账。<br>2. <strong>龙山港务顾问社</strong>：由时任东海市副市长赵奉吉的竞选后援会会计兼任监事，1987 年 5 月与 7 月有两笔大额资金往来（与五海后期入账时间接近），绝大部分经香港离岸壳公司 <code>LIGHTHOUSE-HK</code> 回流转为济世实业幕后暗股。"
           ]
       },
       "att06": {
@@ -1584,7 +1583,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "副市长赵奉吉视察龙山民营出口示范厂",
           "body": [
               "<img class='ev-photo' src='../assets/images/ev_1986_zhao_visit_web.jpg' alt='1986年5月赵奉吉视察龙山五海工艺现场照片'>",
-              "【本报 1986 年 5 月 19 日讯】东海市副市长赵奉吉昨日在市府经贸局及龙山郡负责人的陪同下，专程赴龙山郡视察五海工艺木雕出口厂与附属慈爱院。赵副市长深入木雕车间查看出口日本与欧美之工艺品，高度评价该厂“以厂带院、帮扶孤残、创汇兴市”的经营模式，并现场指示建管与税务部门对相关配套用地、资金划转及出口审批予以“特事特办”。",
+              "【本报 1986 年 5 月 19 日讯】东海市副市长赵奉吉昨日在市府经贸局及龙山郡负责人的陪同下，专程赴龙山郡视察五海工艺木雕出口厂与附属慈爱院。赵副市长到木雕车间看了出口日本和欧美的工艺品，称赞该厂一边做木雕出口，一边收养院里孤残，并当场叮嘱建管和税务部门在用地、资金划转和出口审批上予以照顾。",
               "剪报背面铅笔字（吴美善）：那天我就在包装车间后排站着。徐理事陪着赵副市长走了半个钟头，临走前两人进了社长室关上门谈了很久。厂里后来出事，三十二条人命摆在阁楼里，市里和检方没人敢动，不是冲着五海，是冲着站在照片正中间那个人。"
           ]
       },
@@ -1689,7 +1688,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "牛皮纸箱寄件存根与笔迹/语体比对",
           "body": [
               "<div class='mono-block'>揽收时间 : 1997-11-21 22:55 KST（济世大厦东门侧巷路灯下）\n送达时间 : 23:30 东海日报社夜班前台（现付 12,000 韩元）\n寄件人栏 : KEEPER_0（骑手口述：穿深蓝外套的年轻女子，戴围巾遮住半张脸）\n寄件备注 : 件号 97-1121-01 / 附注-01: 只读介质，勿改原盘，凭 JS-0412 核验</div>",
-              "【夜班前台收货注记】寄件人栏只写了个 KEEPER_0，再多问骑手也说不出来。纸箱便签上的字横平竖直，通篇是件号、附注、勾稽那套财务写法；跟老姜以前寄回社里的潦草手稿不像一个人的笔迹。"
+              "【夜班前台收货注记】寄件人栏只写了个 KEEPER_0，再多问骑手也说不出来。纸箱便签上的字横平竖直，通篇按“件号”“附注-01”编着号，一看就是财务口子的习惯，跟老姜平时龙飞凤舞的手稿不是一个人。"
           ]
       },
       "g04": {
@@ -1714,7 +1713,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "title": "户籍改名档与旧铁茶罐（CE-8305）对照",
           "body": [
               "<div class='ev-id-row'><img src='../assets/images/ev_jung_soo_yeon_id_web.jpg' alt='郑秀妍工牌照'><div style='font-size:13px; line-height:1.65;'><strong>郑秀妍</strong>（原名：<strong>崔恩贞</strong>，1969 年生）<br>工号：<code>JS-0217</code> ｜ 济世实业 12F 财务审计科兼总务文员<br>亲属关联：1987 五海工艺遇难者 <code>OH-003 崔恩熙</code> 亲妹，1990-04-12 经家庭法院核准随母姓更名。</div></div>",
-              "一、户籍变更与入职轨迹：原名 <strong>崔恩贞</strong>，1987 年 8 月姐姐崔恩熙在龙山五海工艺阁楼遇难（西侧角落反绑机械性窒息组）。1990 年 4 月 12 日，崔恩贞经东海家庭法院许可、于户籍科办理随母姓更名为 <strong>郑秀妍</strong>，户籍迁入母方；1993 年以优异会计成绩考入济世实业财务审计科，入职审查时没查出她与五海遇难者家属的关系，此后常驻 12F，工号 <code>JS-0217</code>。",
+              "一、更名与入职经过：原名 <strong>崔恩贞</strong>，1987 年 8 月姐姐崔恩熙在龙山五海工艺阁楼遇难（西侧角落反绑机械性窒息组）。1990 年 4 月 12 日，崔恩贞经东海家庭法院许可、于户籍科办理随母姓更名为 <strong>郑秀妍</strong>，户籍迁入母方；1993 年凭会计科统考高分进了济世实业财务审计科，入职政审没查出她与五海遇难者的亲属关系，此后一直在 12F 任职，工号 <code>JS-0217</code>。",
               "<img class='ev-photo' src='../assets/images/ev_1990_registry_web.jpg' alt='1990年东海市户籍科更名微缩胶片影印件（红章核准）'>",
               "<img class='ev-photo' src='../assets/images/ev_tea_tin_web.jpg' alt='12F储物柜旧铁茶罐与油纸'>",
               "二、储物柜物证：12F 员工储物柜内检获一只 80 年代旧铁茶罐，罐底钢印刻号 <code>CE-8305</code>，罐底油纸下压着半张 1987 年蓝色复写纸断口（纸张断口与 <code>CARBON_BLUE_87.raw</code> 边缘齿孔一致）。"
@@ -1817,7 +1816,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     ending: null,            // null | "A" | "B" | "C"
     endingLines: null,       // { l1: bool, l2: bool } snapshot at execution
     achievedEndings: { A: false, B: false, C: false },
-    part1Import: null,       // null | "A" | "B" | "C" | "WIP"
     bootSeen: false,
     boardCards: [],
     boardLinks: [],
@@ -1838,7 +1836,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     crtOn: true
   };
 
-  function hydrate(raw, fallbackPart1 = null) {
+  function hydrate(raw) {
     const p = raw && typeof raw === "object" ? raw : {};
     const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
     const str = (v, fb = "", max = 200) => typeof v === "string" ? v.slice(0, max) : fb;
@@ -1881,7 +1879,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       s.achievedEndings = { A: !!p.achievedEndings.A, B: !!p.achievedEndings.B, C: !!p.achievedEndings.C };
     }
     if (s.ending) s.achievedEndings[s.ending] = true;
-    s.part1Import = (p.part1Import === "A" || p.part1Import === "B" || p.part1Import === "C" || p.part1Import === "WIP") ? p.part1Import : (p.part1Import === undefined ? fallbackPart1 : null);
     s.bootSeen = !!p.bootSeen;
     if (p.seen && typeof p.seen === "object") {
       Object.keys(p.seen).slice(0, 80).forEach((k) => { if (p.seen[k]) s.seen[str(k, "", 32)] = true; });
@@ -1934,20 +1931,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     return s;
   }
 
-  function detectSameOriginPart1() {
-    try {
-      const raw = localStorage.getItem(PART1_STORAGE_KEY);
-      if (!raw) return null;
-      const p = JSON.parse(raw);
-      if (!p || typeof p !== "object" || !p.unlocked) return null;
-      const ae = p.achievedEndings && typeof p.achievedEndings === "object" ? p.achievedEndings : {};
-      if (ae.C || p.achievedEnding === "C") return "C";
-      if (ae.A || p.achievedEnding === "A") return "A";
-      if (ae.B || p.achievedEnding === "B") return "B";
-      return "WIP";
-    } catch (e) { return null; }
-  }
-
   function loadEndingArchive() {
     try {
       const raw = localStorage.getItem(ENDING_ARCHIVE_KEY);
@@ -1972,16 +1955,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       const r = localStorage.getItem(STORAGE_KEY);
       const s = r ? hydrate(JSON.parse(r)) : JSON.parse(JSON.stringify(DEFAULT_STATE));
       s.achievedEndings = { A: !!(s.achievedEndings.A || arch.A), B: !!(s.achievedEndings.B || arch.B), C: !!(s.achievedEndings.C || arch.C) };
-      if (!s.part1Import) {
-        const autoP1 = detectSameOriginPart1();
-        if (autoP1) s.part1Import = autoP1;
-      }
       return s;
     } catch (e) {
       const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
       s.achievedEndings = arch;
-      const autoP1 = detectSameOriginPart1();
-      if (autoP1) s.part1Import = autoP1;
       return s;
     }
   }
@@ -2280,7 +2257,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           { id: "js04", name: "牛皮纸箱便签", ext: ".txt" },
           { id: "cast", name: "1994 东海旧案人名卡", ext: ".idx" },
           { id: "dossier", name: "记者手记草稿", ext: ".txt" },
-          ...(state.part1Import === "C" ? [{ id: "kang94", name: "老姜 1994 最后磁带整理稿", ext: ".txt" }] : [])
+          { id: "kang94", name: "老姜 1994 最后磁带整理稿", ext: ".txt" }
         ]
       },
       {
@@ -2500,7 +2477,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <span>设备：EAST_ACCESS_CTRL（无网络校时）</span>
           <span>时钟：${synced ? "已锁定 +11m (KST)" : "本地未校时"}</span>
         </div>
-        ${!synced ? `<div style="color:#e8b848; font-size:11.5px; margin:-4px 0 10px;">[WARN] 东翼子系统时钟未与 KT 电信网校时同步，请对照外部话单校准时间基准。</div>` : ""}
+        ${!synced ? `<div style="color:#e8b848; font-size:11.5px; margin:-4px 0 10px;">[WARN] 东翼本地时钟未接 KT 校时线，请拿外部话单核准时差。</div>` : ""}
         <div class="vt-cmdbar">
           <span>时钟偏移 = <strong style="color:${synced ? "#6be088" : "#e2b04a"};">${sign}m</strong></span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -3127,13 +3104,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           state.b2Attempts = (state.b2Attempts || 0) + 1;
           const wrongCnt = [okLockTime, okLockBy, okName, okDoor, okCode].filter((x) => !x).length;
           if (state.b2Attempts < 3) {
-            state.b2Err = `ERR: 核验未通过 — 5 项核心参数中共有 ${wrongCnt} 项不符（第 ${state.b2Attempts} 次提交）。先别急着再试，回去把原始日志和旁路公式核一遍。`;
+            state.b2Err = `ERR: 核验未通过 — 5 项里共有 ${wrongCnt} 项不符（第 ${state.b2Attempts} 次提交）。先别猜，回去把原始日志和旁路公式再核一遍。`;
           } else {
             const errs = [];
-            if (!okName) errs.push("KEEPER_0 身份未对准（请核 1987 蓝复写底联与 1990 改名档）");
-            if (!okDoor) errs.push("B2 门号有误（请对照摩斯电码表译出脉冲第二组）");
-            if (!okCode) errs.push("6 位旁路口令有误（请严格对照消防旁路公式，核对门号、当前已过零点的日期与最新冷库温感绝对值）");
-            if (!okLock) errs.push("假封锁尚未拆穿（请将 18F 独立终端慢表时间折算为 KST，并核对 02:38 备用卡取用记录）");
+            if (!okName) errs.push("KEEPER_0 身份没对上（回去看 1987 蓝复写底联和 1990 改名档）");
+            if (!okDoor) errs.push("B2 门号不对（对照摩斯电码表译出脉冲第二组）");
+            if (!okCode) errs.push("6 位旁路口令不对（再套一遍消防公式：门号、过零点后的日期、最新库温绝对值都别漏）");
+            if (!okLock) errs.push("假封锁尚未拆穿（把 18F 独立终端慢表折算成 KST，再看 02:38 备用卡谁取走的）");
             state.b2Fails = (state.b2Fails || 0) + 1;
             state.b2Err = "ERR: " + errs.join("；") + "。" + (state.b2Fails >= 3 ? "这些参数并非随机暗号，均可在大厦已挂载的日志、底联与维保手册中查到依据。" : "");
           }
@@ -3212,19 +3189,19 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     }));
     el.querySelector('[data-role="exec-dispatch"]').addEventListener("click", () => {
       if (!state.dispatchScope) {
-        state.dispatchErr = "终审驳回： 尚未选择【线① 报道公开口径】，请先明确勾选发稿口径后再执行。";
+        state.dispatchErr = "终审驳回：还没定【线① 报道口径】，先选好怎么发稿。";
         tone("err"); renderAll();
-        setStatus("终审拦截：未选择报道公开口径。", "err");
+        setStatus("终审拦回：还没选报道口径。", "err");
         return;
       }
       const l1 = state.unlocked.act2Verified && state.dispatchScope === "full" && state.dispatchWire;
       const l2 = state.unlocked.b2Solved && state.dispatchFire;
       if (!l1 && !l2) {
         state.dispatchErr = (state.dispatchScope === "full" && state.unlocked.act2Verified && !state.dispatchWire)
-          ? "终审驳回： 仅在本地发稿将被 06:00 查封令直接拦截！请勾选【外电抄送】确保顶层证据见报，或先完成 B2 营救报文。"
-          : "终审驳回： 顶层保护网公开（线①）与 B2 消防营救（线②）均未达标！请先返回完成至少一条完整证据链，禁止盲目发稿。";
+          ? "终审驳回：只在本地发稿会被 06:00 查封令压死，请把【外电抄送】勾上，或先办妥 B2 营救。"
+          : "终审驳回：发稿和 B2 营救两条线都没落定，先回去办妥至少一条。";
         tone("err"); renderAll();
-        setStatus("终审驳回：两条线都没达标，或全链公开漏了外电抄送。", "err");
+        setStatus("终审驳回：两条线都没落定，或全链公开漏了外电抄送。", "err");
         return;
       }
       state.dispatchErr = "";
@@ -3309,16 +3286,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       y += 42;
     });
 
-    if (state.part1Import) {
-      ctx.fillStyle = "#dfd7c2";
-      ctx.fillRect(48, 444, 864, 34);
-      ctx.strokeStyle = "#a39980";
-      ctx.strokeRect(48, 444, 864, 34);
-      ctx.fillStyle = "#3b3526";
-      ctx.font = "13px monospace";
-      ctx.fillText(`★ 已联动 1994《五海旧案》存档记录（${state.part1Import === "C" ? "结局 C《灯塔之下》" : state.part1Import === "WIP" ? "调查中旧档" : "分支结局 " + state.part1Import}）`, 62, 466);
-    }
-
     ctx.strokeStyle = "#9c9687";
     ctx.beginPath(); ctx.moveTo(48, 502); ctx.lineTo(912, 502); ctx.stroke();
     ctx.fillStyle = "#4c545c";
@@ -3366,19 +3333,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       }
     };
     const d = map[e] || map.C;
-    const p1Note = state.part1Import
-      ? `<div class="pencil-note"><strong>【1994《五海旧案》旧档联动记录】</strong><br>${
-          state.part1Import === "C"
-            ? "已读取 1994 年结局 C《灯塔之下》存档：老姜留在社会部抽屉里的磁带与 7749 剪报已并入本次核查。"
-            : state.part1Import === "A" || state.part1Import === "B"
-              ? `已读取 1994 年分支结局 ${esc(state.part1Import)} 存档：本次核查按《灯塔之下》见报后的卷宗继续。`
-              : "已识别 1994《五海旧案》调查中存档：五海旧卷的未尽之笔已同步挂入本夜手记。"
-        }</div>`
-      : "";
     const achList = [
       { ok: state.hintsUsed === 0 && e === "C", name: "未用提示完成归档", desc: "全程未打开提示弹窗，达成结案 C" },
       { ok: !!state.ledgerFirstTry, name: "7749 账目一次核平", desc: "首次提交即完成 7749 十二笔账目勾稽" },
-      { ok: state.part1Import === "C", name: "检出 1994 年磁带存档", desc: "读取《五海旧案》结局 C《灯塔之下》旧档" },
+      { ok: !!state.seen.kang94, name: "复核 1994 年旧档", desc: "调阅老姜 1994 年最后磁带整理稿" },
       { ok: !!(state.achievedEndings.A && state.achievedEndings.B && state.achievedEndings.C), name: "三种发稿处置均已留存", desc: "留存全部三条 06:00 终审分支记录" }
     ];
     const achHtml = `
@@ -3420,7 +3378,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">C《海面天亮》${state.achievedEndings.C ? " ✓" : ""}</span>
         </div>
         ${d.body.map((b) => (b.startsWith("<div") || b.startsWith("<img") ? b : `<p>${b}</p>`)).join("")}
-        ${p1Note}
         ${achHtml}
         ${chronicleHtml}
         <div style="margin-top:18px; padding-top:10px; border-top:1px solid #aba698; display:flex; gap:8px; flex-wrap:wrap;">
@@ -3459,9 +3416,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   }
 
   function renderCast(el) {
-    const p1Banner = state.part1Import
-      ? `<div class="pencil-note" style="margin-bottom:14px;">已联动 1994《五海旧案》旧档（${state.part1Import === "C" ? "结局 C《灯塔之下》" : state.part1Import === "WIP" ? "调查中旧档" : "分支结局 " + esc(state.part1Import) + " · 按《灯塔之下》见报后的卷宗继续"}）。</div>`
-      : "";
     el.innerHTML = `
       <article class="sheet">
         <div class="sheet-hdr">
@@ -3469,7 +3423,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <span>1994 归档</span>
         </div>
         <h1>1994 东海旧案序章与关联人名卡</h1>
-        ${p1Banner}
         <div class="mono-block">【1994 年 6 月旧案备忘（承接《灯塔之下》报道）】
 1994.06.14 清晨—午后：《灯塔之下》见报，7749、8804 与免责密约曝光；检方查封济世大厦 18F 走过场，未触及 12M。
 1994.06.15 01:42—清晨：老姜来电留话“天亮以后别一个人出门”，天亮后于东海港渡轮码头附近失联；你被调入地下资料室。
@@ -4059,17 +4012,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     document.getElementById("btnCRT").textContent = state.crtOn ? "[扫描:开]" : "[扫描:关]";
     document.body.classList.toggle("crt", !!state.crtOn);
     document.getElementById("bootOverlay").classList.toggle("hidden", !!state.bootSeen);
-    const bp1 = document.getElementById("bootP1Line");
-    if (bp1) {
-      if (state.part1Import) {
-        bp1.style.display = "block";
-        bp1.textContent = state.part1Import === "C"
-          ? "> 检出 1994 旧档：结局 C《灯塔之下》 — 老姜 1994 最后磁带已挂载！"
-          : `> 检出 1994 旧档：《五海旧案》存档（${state.part1Import === "WIP" ? "调查中" : "结局 " + state.part1Import}）已联动，本次核查仍按《灯塔之下》见报后的卷宗继续。`;
-      } else {
-        bp1.style.display = "none";
-      }
-    }
     updateNavButtons();
     syncHum();
   }
@@ -4177,16 +4119,16 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (!u.act2Verified) return {
       title: "第二幕 · 穿透 7749 十二亿黑账",
       steps: [
-        "对照车成勋残注：港务局未向民企收过防波堤保证金，故 BW- 系列并非真实工程保证金；而有正规中标书与信用证底单的 PT-8601、LC-8611 两笔公对公业务应从黑账中剔除。",
-        "跨表勾稽方法：按日期、金额与往来单位对照主表与基建/壳公司底档——1985.11–1986.09 经三家过桥户流向大韩东海土建的三笔为建设款；1987.02–07 经东海法政咨询所与龙山港务顾问社的三笔为政法庇护与暗股通道。ARC-12M 已并账、ADJ-88 零核销及 94/97 后期条目不占本金（1997 年 18.50 亿追保催缴正是当晚灭口导火索）。",
-        "精确标记：L-01/L-03/L-05 → [1 建楼]；L-07/L-08/L-09 → [2 庇护/暗股]；L-02/L-06 → [3 剔除合法]；L-04/L-10/L-11/L-12 非本金置空，然后点击 [F8 核验穿透]。"
+        "看车成勋的铅笔残注：港务局没向民企收过防波堤保证金，BW- 开头这 6 笔都不是正经保证金；有招标书和信用证底单的 PT-8601、LC-8611 两笔正规业务要剔出去。",
+        "按日期、金额和往来单位把主表跟基建单、壳公司底档对着看：85.11–86.09 经三家过桥户转给大韩东海土建的 3 笔是建楼款；87.02–07 走法政和港务顾问渠道的 3 笔是庇护和暗股。并账的 ARC-12M、零核销和 94/97 年条目都不占原始本金。",
+        "具体标法：L-01/L-03/L-05 标 [1 建楼]；L-07/L-08/L-09 标 [2 庇护/暗股]；L-02/L-06 标 [3 剔除合法]；L-04/L-10/L-11/L-12 留空，再点 [F8 核验穿透]。"
       ]
     };
     if (!u.act2Sealed) return {
       title: "第二幕 · 封存暗股结论",
       steps: [
         "12.00 亿已核平，\\05_18F_SHADOW 暗股总表已解封。",
-        "查看 18F 暗股总表：徐明泽 60% 为操盘控股与质押风险盘，赵奉吉 25% + 具泰成 15% 为不经手经营的政法保护干股。",
+        "18F 暗股总表里：徐明泽占 60%，扛经营和质押平仓的风险；赵奉吉 25% 和具泰成 15% 不管经营，按季分红。",
         "打开 [F5 手记]，在第二幕结论栏写下一句判断并点击 [F10 封存第二幕]。"
       ]
     };
@@ -4321,24 +4263,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       if (!raw || raw.length > 131072) throw new Error("len");
       const parsed = dec(raw);
       if (!parsed || typeof parsed !== "object" || !parsed.unlocked) throw new Error("bad");
-      const isPart1 = ("oh033" in parsed.unlocked) || ("achievedEnding" in parsed) || ("achievedEndings" in parsed);
       const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked);
-      if (isPart1 && !isPart2) {
-        const ae = parsed.achievedEndings && typeof parsed.achievedEndings === "object" ? parsed.achievedEndings : {};
-        const p1End = (ae.C || parsed.achievedEnding === "C") ? "C"
-          : (ae.A || parsed.achievedEnding === "A") ? "A"
-          : (ae.B || parsed.achievedEnding === "B") ? "B" : "WIP";
-      state.part1Import = p1End;
-      if (p1End === "C" && !state.boardCards.some((c) => c.docId === "kang94")) {
-        pinToBoard("kang94");
-      }
-        saveState(); saveModal.classList.remove("open");
-        tone("ok"); renderAll();
-        setStatus(`已导入 1994 年《五海旧案》旧档（${p1End === "WIP" ? "调查中" : "结局 " + p1End}），相关补注已并入 \\00_INBOX。`, "ok");
-        return;
-      }
       if (!isPart2) throw new Error("bad");
-      state = hydrate(parsed, state.part1Import); saveState(); saveModal.classList.remove("open");
+      state = hydrate(parsed); saveState(); saveModal.classList.remove("open");
       tone("ok"); renderAll(); setStatus("记录已恢复。", "ok");
     } catch (e) {
       tone("err"); document.getElementById("saveErr").textContent = e && e.message === "len" ? "记录串过长或为空，已拒绝读取。" : "记录串无法识别。";
@@ -4355,8 +4282,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
     state.achievedEndings = preserved;
-    const autoP1 = detectSameOriginPart1();
-    if (autoP1) state.part1Import = autoP1;
     resetModal.classList.remove("open"); renderAll();
     setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
   });

@@ -113,12 +113,12 @@
       "detail": ""
     },
     {
-      "name": "17_part1_save_import_unlocks_kang94_exclusive_doc",
+      "name": "17_kang94_available_standalone_without_part1_save",
       "pass": true,
       "detail": ""
     },
     {
-      "name": "18_legal_full_save_over_32kb_roundtrips_and_keeps_p1",
+      "name": "18_legal_full_save_over_32kb_roundtrips_standalone",
       "pass": true,
       "detail": ""
     },
@@ -188,7 +188,7 @@
       "detail": ""
     },
     {
-      "name": "25e_same_origin_part1_auto_detect_on_boot",
+      "name": "25e_no_cross_save_autodetect_and_p1_import_rejected",
       "pass": true,
       "detail": ""
     },

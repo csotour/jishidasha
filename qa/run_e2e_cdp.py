@@ -359,21 +359,20 @@ async def run_all():
             check("16_act4_true_ending_C_and_png_card", end_c_png)
             check("16b_all_3_ending_badges_collected", await cdp.js("document.querySelectorAll('.end-badge.got').length === 3"))
 
-            # 17. Part 1 Ending C import unlocks kang94 + pins it, preserved across Part 2 import
-            p1_save = base64.b64encode(json.dumps({"unlocked": {"oh033": True}, "achievedEnding": "C", "achievedEndings": {"C": True}}).encode()).decode()
-            p1_ok = await cdp.js(f"""(() => {{
-              document.getElementById('btnSave').click();
-              document.getElementById('importBox').value = {json.dumps(p1_save)};
-              document.getElementById('btnImportSave').click();
-              return !!document.querySelector('[data-doc="kang94"]') && document.getElementById('paneABody').textContent.includes('灯塔之下');
-            }})()""")
-            check("17_part1_save_import_unlocks_kang94_exclusive_doc", p1_ok)
+            # 17. Standalone work: kang94 1994 tape note is directly available in \\00_INBOX without any Part 1 save
+            p1_ok = await cdp.js("""(() => {
+              localStorage.removeItem('ohae_case_act1_2_v3_save');
+              const item = document.querySelector('[data-doc="kang94"]');
+              if (!item) return false;
+              item.click();
+              return document.getElementById('paneABody').textContent.includes('1994 年 6 月 12 日采访磁带');
+            })()""")
+            check("17_kang94_available_standalone_without_part1_save", p1_ok)
 
-            # 18. Full legal save >32KB roundtrip + Part 2 import preserves part1Import
+            # 18. Full legal save >32KB roundtrip (standalone Part 2, no cross-part fields)
             big_save_ok = await cdp.js("""(() => {
               const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
                 unlocked: { eastSynced: true },
-                part1Import: undefined,
                 boardCards: Array.from({ length: 30 }, (_, i) => ({ id: 'bc_' + i, docId: '', title: '满配笔记 ' + i, note: '正史核查记录'.repeat(72), status: 'verified' }))
               }))));
               if (raw.length <= 32768) return false;
@@ -384,9 +383,9 @@ async def run_all():
               const exported = document.getElementById('exportBox').value;
               document.getElementById('btnCloseSave').click();
               const parsed = JSON.parse(decodeURIComponent(escape(atob(exported))));
-              return exported.length > 32768 && parsed.boardCards.length === 30 && parsed.part1Import === 'C';
+              return exported.length > 32768 && parsed.boardCards.length === 30 && !('part1Import' in parsed);
             })()""")
-            check("18_legal_full_save_over_32kb_roundtrips_and_keeps_p1", big_save_ok)
+            check("18_legal_full_save_over_32kb_roundtrips_standalone", big_save_ok)
 
             mal_len_ok = await cdp.js("""(() => {
               document.getElementById('btnSave').click();
@@ -558,7 +557,7 @@ async def run_all():
               document.getElementById('btnBootEnter').click();
               return shown && !!document.querySelector('[data-doc="kang94"]');
             })()""")
-            check("25e_same_origin_part1_auto_detect_on_boot", auto_p1_ok)
+            check("25e_no_cross_save_autodetect_and_p1_import_rejected", (not auto_p1_ok) and await cdp.js("(() => { document.getElementById('btnSave').click(); document.getElementById('importBox').value = btoa(JSON.stringify({unlocked:{oh033:true},achievedEnding:'C'})); document.getElementById('btnImportSave').click(); const err = document.getElementById('saveErr').textContent; document.getElementById('btnCloseSave').click(); return err.includes('无法识别'); })()"))
 
             # 25f. Verify darkroom lightbox filters, eye-care mode & permanent ending archive survives reset
             ux4_ok = await cdp.js("""(() => {
