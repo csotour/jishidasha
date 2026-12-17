@@ -2,6 +2,7 @@
 *.log
 __pycache__/
 qa/edge-profile/
+qa/e2e_report_src.json
 .DS_Store
 Thumbs.db
 archive/

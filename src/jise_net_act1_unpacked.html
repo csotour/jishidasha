@@ -823,6 +823,8 @@
     margin-bottom: 8px;
   }
   .win-dlg-bar.alert { background: #8c0000; }
+  .win-dlg-bar .dlg-x { cursor: pointer; padding: 0 5px; user-select: none; line-height: 1.2; }
+  .win-dlg-bar .dlg-x:hover { background: rgba(255,255,255,0.24); }
   .win-dlg-body { padding: 4px 10px 10px; }
 
   .end-badges {
@@ -914,8 +916,11 @@
 .board-stage { position:relative; flex:1; min-height:380px; overflow:auto; background-color:#26302a; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:18px 18px; }
 .board-canvas { position:relative; width:1120px; height:720px; }
 .board-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.board-svg line, .board-svg g { pointer-events:auto; cursor:pointer; }
-.b-card { position:absolute; width:214px; background:#f7f2e4; color:#181818; border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:3px 3px 0 rgba(0,0,0,.45); font-size:11.5px; user-select:none; }
+.board-svg-lines { z-index:1; }
+.board-svg-tags { z-index:6; }
+.board-svg-tags g { pointer-events:auto; cursor:pointer; }
+.board-link-strip { display:flex; gap:4px; overflow-x:auto; white-space:nowrap; scrollbar-width:thin; }
+.b-card { position:absolute; z-index:5; width:214px; background:#f7f2e4; color:#181818; border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:3px 3px 0 rgba(0,0,0,.45); font-size:11.5px; user-select:none; }
 .b-card.sel { outline:2px solid #00a8ff; }
 .b-card.open { border-color:#8b1e1e; }
 .b-card.conflict { border-color:#a84b00; }
@@ -947,7 +952,7 @@ body.eye-care .sheet .mono-block { background: #cdc5b2 !important; color: #23201
 body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 /* Identity reveal impact overlay */
 .reveal-flash {
-  position: fixed; inset: 0; z-index: 260;
+  position: fixed; inset: 0; z-index: 980;
   background: #040506; color: #e8ecef;
   display: none; align-items: center; justify-content: center; flex-direction: column;
   text-align: center; padding: 24px; cursor: pointer;
@@ -1058,7 +1063,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
 <div class="modal-bg" id="saveModal" role="dialog" aria-modal="true">
   <div class="modal-box">
-    <div class="win-dlg-bar"><span>会话记录串 - JISE-NET v3.2</span><span>[×]</span></div>
+    <div class="win-dlg-bar"><span>会话记录串 - JISE-NET v3.2</span><span class="dlg-x" data-close="saveModal" role="button" title="关闭">[×]</span></div>
     <div class="win-dlg-body">
       <div style="display:flex; gap:6px; margin-bottom:10px;">
         <input type="text" id="exportBox" readonly style="flex:1; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000080; padding:3px 6px; font-family:var(--mono); font-size:12px;">
@@ -1076,7 +1081,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
 <div class="modal-bg" id="resetModal" role="dialog" aria-modal="true">
   <div class="modal-box">
-    <div class="win-dlg-bar"><span>清空本次会话</span><span>[×]</span></div>
+    <div class="win-dlg-bar"><span>清空本次会话</span><span class="dlg-x" data-close="resetModal" role="button" title="关闭">[×]</span></div>
     <div class="win-dlg-body">
       <p style="color:#000000; margin-bottom:12px;">请选择清空范围：仅重置本轮进度（保留已收集的永久结局印章），或彻底清空全部记录（含结局印章）？</p>
       <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
@@ -1114,7 +1119,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   <div class="modal-box" style="width:min(480px,92vw);">
     <div class="win-dlg-bar">
       <span id="hintTitle">调查提示</span>
-      <span id="hintStage" style="font-size:11px; color:#dce8ff; font-weight:400;"></span>
+      <span style="display:flex; align-items:center; gap:8px;">
+        <span id="hintStage" style="font-size:11px; color:#dce8ff; font-weight:400;"></span>
+        <span class="dlg-x" data-close="hintModal" role="button" title="关闭">[×]</span>
+      </span>
     </div>
     <div class="win-dlg-body">
       <div id="hintBody" style="font-size:12.5px; line-height:1.75; color:#000000; background:#ffffea; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; padding:10px 12px; margin-bottom:10px;"></div>
@@ -1235,6 +1243,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   function normWide(s) {
     return String(s == null ? "" : s)
       .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/：/g, ":")
+      .replace(/／/g, "/")
+      .replace(/．/g, ".")
       .replace(/[－—–‐‑]/g, "-")
       .toUpperCase();
   }
@@ -1320,7 +1331,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     { id: "RF", label: "RF 天台", h: "--", elev: "66.40m", rev: "--", y: 16, bh: 22, fill: "#121f29", note: "擦窗机顶部悬臂轨道。19F 上天台铁门接东翼门禁。" },
     { id: "19F", label: "19F 退台检修层", h: "3.80m", elev: "62.60m", rev: "31.30R", y: 42, bh: 26, fill: "#162a38", note: "退台幕墙检修/机电层，不计入 18F 办公注册楼层；东墙挂 380V 副控手动箱。" },
     { id: "18F", label: "18F 理事室", h: "4.00m", elev: "58.60m", rev: "29.30R", y: 72, bh: 26, fill: "#132330", note: "常务理事办公层，独立审计机在北间。" },
-    { id: "17F", label: "17F 灯塔会议室", h: "3.60m", elev: "55.00m", rev: "27.50R", y: 102, bh: 26, fill: "#2e1a1b", note: "东侧平推窗台高 0.90m（绝对标高 55.90m）。" },
+    { id: "17F", label: "17F 灯塔会议室", h: "3.60m", elev: "55.00m", rev: "27.50R", y: 102, bh: 26, fill: "#2e1a1b", note: "东侧水平推拉窗台高 0.90m（绝对标高 55.90m）。" },
     { id: "15F", label: "15F-16F 标准层", h: "3.60m", elev: "47.80m", rev: "23.90/25.70", y: 132, bh: 22, fill: "#101d26", note: "标准层高 3.60m（1.80 圈 / 36 脉冲）。" },
     { id: "14F", label: "14F 内审法务", h: "3.60m", elev: "44.20m", rev: "22.10R", y: 158, bh: 26, fill: "#162a38", note: "内审部所在楼层。" },
     { id: "12M", label: "12M 设备井", h: "3.20m", elev: "41.00m", rev: "20.50R", y: 188, bh: 28, fill: "#381818", note: "竣工图注记无窗设备井，井道高 3.20m（1.60 圈），轿厢面板无按钮。" },
@@ -1364,8 +1375,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "附注-01：22:40 把机房二号柜那块预置的 RAID 1 热备镜像盘硬拔出来了。拔盘那一刻面板红灯就亮了，机柜告警蜂鸣响了整整三声，18F 值班端子迟早会追到拔盘记录。天亮前他们一定会找借口封了报社，一旦封条落地，我就再也进不去机房，你手里的终端也会被封死。",
               "附注-02：盘拔出来之前我已经拨了硬件只读，千万别往原盘写文件。纸箱海绵底下压着一张 3.5 寸维保拨号盘，是济世大厦外置 56K 维护 MODEM 的脚本（东海旧电话线只能跑 33600/ARQ/PPP，连上别断）。拨通的是工程部维护线：本地盘里的旧档不会动，楼里新产生的门禁、告警会顺着这条线传过来。",
               "附注-03：内审部车成勋主任今晚 21:30 刚给老姜打过电话，约了十点后交旧胶卷和账册。可 18F 刚发下来的内部通报却说他 21:45 自己刷卡进 17 楼跳楼——约了十点交底的人，不会提前十五分钟反锁门自杀。",
-              "附注-04：箱底用透明胶带粘着一张旧的静态应急维保卡，编号 <code>JS-0412</code>（老姜 21:58 在 12M 见到碎表与拖痕后塞进机房暗格的工程备用卡；固定密钥静态应急卡，当年验收留存两张，不滚动密钥，刷卡会留痕）。我核对过最近两周的安防回传，东翼那套门禁和电梯的时间一直不对劲，你先拿西边大堂和电信局话单对准表，再去翻 12 楼和 14 楼中间那截图纸上没标楼层号的地方。",
-              "<div class='pencil-note'><strong>【塞在箱盖夹缝里的窄铅笔条 · 笔迹潦草急促】</strong><br>12M 下面不是实墙，是空的设备井。我九点四十分摸进东翼，九点五十五分在 12M 见到碎表和血痕，先把卡和这半句话塞进暗格。十点后我要是没回信，千万别往我呼机发字，也别报东海署，去 B2 旧冷库找。——姜（21:58 藏卡，22:20 补条）</div>"
+              "附注-04：箱底用透明胶带粘着一张旧的静态应急维保卡，编号 <code>JS-0412</code>（老姜 22:14 在 12M 见到碎表与拖痕后塞进 12M 暗格的工程备用卡；固定密钥静态应急卡，当年验收留存两张，不滚动密钥，刷卡会留痕）。我核对过最近两周的安防回传，东翼那套门禁和电梯的时间一直不对劲，你先拿西边大堂和电信局话单对准表，再去翻 12 楼和 14 楼中间那截图纸上没标楼层号的地方。",
+              "<div class='pencil-note'><strong>【塞在箱盖夹缝里的窄铅笔条 · 笔迹潦草急促】</strong><br>12M 下面不是实墙，是空的设备井。我九点四十分摸进东翼，在 14F 吊顶设备井口听见楼下保安正往 B1 封门，说上头吩咐清空 B2 旧冷库。趁凶手载遗体上 19F、正在外墙放吊篮，我 22:12 顺着检修爬梯进了 12M 西侧，见了碎表和拖血痕，22:14 把卡和这半句话塞进暗格。十点半后我要是没回信，千万别往我呼机发字，也别报东海署，去 B2 旧冷库找。——姜（22:12 进 12M，22:14 藏卡留条）</div>"
           ]
       },
       "js01": {
@@ -1378,7 +1389,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "<div class='ev-id-row'><img src='../assets/images/ev_che_sung_hoon_id_web.jpg' alt='车成勋工牌照'><div style='font-size:13px; line-height:1.65;'><strong>死者：车成勋</strong>（男，41 岁，汉城籍，居住于东海市中央区）<br>职务：济世实业株式会社内审部主任 ｜ 员工工号：<code>JS-0109</code><br>体貌与病史：身高 174cm，体重约 76kg；自 1994 年秋起在东海市立医院神经内科有长期失眠及神经衰弱就诊记录。</div></div>",
               "一、案发经过：1997 年 11 月 21 日 22 时 15 分许，济世大厦东翼裙楼外侧人行道巡逻保安听闻重物坠地声，随即发现死者车成勋倒卧于东侧花坛边缘，当场无生命体征。经 119 急救队员 22 时 24 分到场确认死亡。",
-              "二、现场与门禁初核：经查，死者系自东翼 17F“灯塔会议室”东侧幕墙平推窗坠落。调阅东翼电子门禁系统流水，死者工牌 <code>JS-0109</code> 于 21 时 45 分 00 秒（门禁本地表显）刷卡进入 17F 会议室；21 时 51 分 18 秒该电磁锁由 18F 配电继电器执行断电复位闭合。保安与警员破门进入时，门体无外力撬动痕迹，室内无打斗迹象，长桌中央整齐压放打印遗书一页（见附件 <code>SUICIDE_NOTE_17F.fax</code>）。",
+              "二、现场与门禁初核：经查，死者系自东翼 17F“灯塔会议室”东侧幕墙水平推拉窗坠落。调阅东翼电子门禁系统流水，死者工牌 <code>JS-0109</code> 于 21 时 45 分 00 秒（门禁本地表显）刷卡进入 17F 会议室；21 时 51 分 18 秒该电磁锁由 18F 配电继电器执行断电复位闭合。保安与警员破门进入时，门体无外力撬动痕迹，室内无打斗迹象，长桌中央整齐压放打印遗书一页（见附件 <code>SUICIDE_NOTE_17F.fax</code>）。",
               "三、周边排查：17F 走廊公共通道及 19F 通往天台之铁门当晚均无任何他人刷卡或开启记录。经走访济世实业总务部，近期因国家金融形势紧张，公司内部资金核算压力剧增，死者近两周情绪持续低落。",
               "四、检方意见：东海地方检察署次长检察官具泰成于 22 时 55 分听取汇报后批示：现场呈完整密室状态，遗书与病史相互印证，排除他杀嫌疑，拟按个人自杀归档结案，不再移送国立科学搜查研究所解剖，请各新闻单位配合大局，勿作不实揣测。"
           ]
@@ -1405,7 +1416,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "<img class='ev-photo' src='../assets/images/ev_jise_ext_web.jpg' alt='1997年11月21日寒夜济世大厦东翼外立面档案照片'>",
               "一、空间与门锁状态：17F 东侧“灯塔会议室”面积约 42 平方米，单一出入口装设东翼集中电磁门禁与闭门器。破门前内侧机械旋钮处于 UNLOCK 位，门缝无插片或细线牵引痕迹。调阅 18F 配电间继电器附表：东翼门禁本地表显 <code>21:51:18</code> 时该电磁锁曾执行一次断电 3 秒后复电复位（草表备注称“系楼宇配电常规自检”），虚掩门扇由闭门器自动闭合、斜舌入扣并重新上磁。鉴识班据此初判室内呈密室状态。",
               "二、传真与通讯线路：会议室南墙配有一台松下热敏传真机（专线号 <code>0391-532-1701</code>）。勘验时发现机身电源灯仍亮，但墙面 RJ-11 电话水晶头已被人为拔离插座约 3 厘米，自然垂落于地毯上。机身滚筒内残存半截未撕净的热敏纸，末行记录时间 <code>21:55</code>。",
-              "三、幕墙窗与窗台痕检（重点）：东侧铝合金平推幕墙窗呈最大开启状态（外推开角 38 度，窗台距室内地面高 <code>0.90m</code>，绝对标高 <code>55.90m</code>）。室内深灰色化纤地毯与铝合金窗台上缘均干净，<strong>未检出皮鞋踩踏、蹬踏或鞋底灰尘痕迹</strong>，窗框内侧亦未见衣料挂丝。",
+              "三、幕墙窗与窗台痕检（重点）：东侧铝合金水平推拉幕墙窗呈最大开启状态（活动窗扇已水平完全推至一侧，开启净宽 1.20m，窗台距室内地面高 <code>0.90m</code>，绝对标高 <code>55.90m</code>）。室内深灰色化纤地毯与铝合金窗台上缘均干净，<strong>未检出皮鞋踩踏、蹬踏或鞋底灰尘痕迹</strong>，窗框内侧亦未见衣料挂丝。",
               "四、外墙异常刮擦：鉴识员探身观察窗外竖向铝框，在距窗台下沿 15cm 处发现两道新鲜的黑色硬质橡胶擦痕，间距约 1.4 米，形态与高层外墙擦窗吊篮两侧的防撞胶轮完全一致。当晚东海阵风七级，外墙检修早已于前日 16:00 书面叫停，为何会有吊篮胶轮新鲜擦痕，草表上被红色钢笔划去，旁注“与自杀无关，不必写入正式报告”。",
               "【复核补记】窗台及地毯未检出死者鞋底灰尘与衣料挂丝；磁锁断电复位期间门体可由外闭合，破门时室内无人。"
           ]
@@ -1455,7 +1466,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "一、冬季供暖与节能：自本周五（11 月 21 日）18:00 起，东翼锅炉房切入夜间保温模式；请各楼层下班前关闭会议室空调及电热壶电源。受近日外汇与油价波动影响，下月起各层走廊隔灯照明。",
               "二、B1 员工食堂换季通知：周五午餐供应明太鱼醒酒热汤和泡菜大酱锅（餐券 1,800 韩元），夜班加班盒饭请于 19:30 前向总务科登记。",
-              "三、强冷锋设施提示：接市气象台大风预警，东翼外墙擦窗作业已于今日 16:00 暂停，各层平推窗请扣紧插销。另据机电班报修：地下二层（B2）旧冷库改建的档案间，制冷压缩机温控阀近来偶尔会自己启动，泄压阀也已老化；非值班维保人员不要进门，更不要从外面反锁钢门。"
+              "三、强冷锋设施提示：接市气象台大风预警，东翼外墙擦窗作业已于今日 16:00 暂停，各层推拉窗请扣紧插销。另据机电班报修：地下二层（B2）旧冷库改建的档案间，制冷压缩机温控阀近来偶尔会自己启动，泄压阀也已老化；非值班维保人员不要进门，更不要从外面反锁钢门。"
           ]
       },
       "js05": {
@@ -1498,7 +1509,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "问：那今晚 19 楼上天台的铁门一直没人刷过卡，有人能开动天台上的擦窗吊篮吗？",
               "金永浩：“外行全被天台门禁骗了！86 年装擦窗机时，考虑到东海冬天海风大，怕工人在天台冻僵，19 楼幕墙检修间东墙里专门留了一个 <strong>380V 副控手动箱</strong>。不用上天台、不用刷 19F 天台门，在 19 楼推开检修窗就能把已经挂在导轨上的吊篮放下去。昨天下午四点因为七级海风停工，吊篮就悬在 19 楼外墙 <code>62.60m</code> 处没收上去，导轨主闸压根没拉。”",
               "问：吊篮升降一趟要多久？怎么判断篮子里站了几个活人？",
-              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。空篮上去吃 <code>11.5A</code>，站一个成年人上去是 <code>14.6A</code>，站两个人要蹿到 <code>18.2A</code>。你去配电房调 380V 电流记录，看副控箱通电那几分钟的电流表，上去跟下来差了一个人，安培数藏不住。”"
+              "金永浩：“那台老电机是我带人装的，卷扬一分钟走 5.0 米。从 19 楼 <code>62.60m</code> 降到 17 楼窗台 <code>55.90m</code>，高差 6.70 米，正好 <strong>80 秒</strong>。空篮上去吃 <code>11.5A</code>，站一个成年人上去是 <code>14.6A</code>，站两个人要蹿到 <code>18.2A</code>。你去配电房调 380V 电流记录，看副控箱通电那几分钟的电流表，上去跟下来差了一个人，安培数藏不住。”",
+              "问：不刷货梯 C，还有别的路能进 12M 吗？",
+              "金永浩：“有。12M 西侧风管井里留着一架机械检修爬梯，直通 14F 吊顶上方的设备井，当年是给暖通和消防管线年检留的。后来封板做了暗门，外面看就是 14F 走廊尽头一块吊顶检修口。你要查老姜昨晚怎么进的 12M，去 14F 吊顶看看那块板。”"
           ]
       },
       "js_kang_log": {
@@ -1510,7 +1523,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "<img class='ev-photo' src='../assets/images/ev_b1_desk_web.jpg' alt='1997东海日报地下资料室夜班台与旧CRT终端'>",
               "【1994.06.17 · 东海港旧渔具仓】<br>没敢回家，也没敢再给报社那小子打电话。具泰成昨天签了中止侦查，我住的那条巷子口停了两晚黑车。那小子还年轻，留在地下资料室抄几年剪报反而安全。五海那十二亿不可能凭空蒸发，94 年检方查封 18 楼只是走过场，真正的底账一定藏在济世大厦里。",
-              "【1996.02.11 · 龙山旧镇邮局】<br>盯了一年半，终于摸到一条活线：从 1994 年 9 月起，每个月十五号都有两笔定额匿名现金汇款寄往龙山五海旧职工遗属家里，汇款单填的是东海站前邮局。我在邮局对面蹲了三个月，拍到寄件人的背影——济世实业内审主任车成勋。88 年帮徐明泽把五海呆账做平的人，晚上睡不着觉了。他后来从 94 年法务调卷名单里抄下了我当年登记的暗访转接号。",
+              "【1996.02.11 · 龙山旧镇邮局】<br>盯了一年半，终于摸到一条活线：从 1994 年 9 月起，每个月十五号都有一笔定额匿名现金汇款，在龙山五海旧职工遗属与旧城区两户人家间轮换寄出，汇款单填的是东海站前邮局。我在邮局对面蹲了三个月，拍到寄件人的背影——济世实业内审主任车成勋。88 年帮徐明泽把五海呆账做平的人，晚上睡不着觉了。他后来从 94 年法务调卷名单里抄下了我当年登记的暗访转接号。",
               "【1997.10.28 · 旧城区茶馆】<br>吴美善终于松口了。十年了，她第一次把压在箱底的 1986 年旧剪报拿出来给我看。照片正中间站着当年当副市长的赵奉吉，旁边陪笑的就是徐明泽。怪不得 87 年和 94 年检方都往死里压案，五海的钱根本不是徐明泽一个人吞的。",
               "【1997.11.21 21:35 · 东海站公用电话亭】<br>车成勋刚才用我 94 年留在法务调卷名单里的暗访转接号打来电话，声音发抖，说离岸暗股那边催缴 18.5 亿保证金，徐明泽今晚要烧掉 12M 夹层里的旧分红微缩胶卷。他约我十点在东翼货梯口碰头交原件。我现在就动身去济世大厦东翼。要是十点后我出岔子，我会把半句话塞进机房暗格留给楼里那位签 <code>KEEPER_0</code> 的内线（94 年经吴美善牵线、只单线递过纸条），请对方连盘带条寄回东海日报，让地下资料室那小子接棒。"
           ]
@@ -1667,7 +1680,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1997-11-22 02:41 KST",
           "title": "12F 审计工位离线记录与 18F 备用卡伪造实证",
           "body": [
-              "<div class='mono-block'>[22:40:12 KST] RAID1_BAY2_REMOVED  | 触发机柜拔盘告警（12F 机房侧门）\n[22:42:05 KST] WS-1204 (JS-0217 郑秀妍) -> SESSION_LOGOFF (此后整夜未再登录)\n[02:38:44 KST] 18F_SAFE_ACCESS     | 徐明泽开启总务备用卡柜，取用 JS-0217-B\n[02:41:00 KST] 18F-AUDIT-STANDALONE -> BROADCAST LOCKDOWN (设备本地表显 02:30:00)\n               AUTH_CARD: JS-0217-B (总务部留存备用卡，非本人随身主卡 JS-0217)</div>"
+              "<div class='mono-block'>[22:40:12 KST] RAID1_BAY2_REMOVED  | 触发机柜拔盘告警（12F 机房侧门）\n[22:42:05 KST] WS-1204 (JS-0217 郑秀妍) -> SESSION_LOGOFF (此后整夜未再登录)\n[23:12:40 KST] B2_ARCHIVE_MAGLOCK  | JS-0217-B 刷开 B2 旧冷库档案区；夜班保安依 18F 口头令反锁钢门并暂扣该卡\n[02:38:16 KST] 18F_SAFE_ACCESS     | 夜班保安送回暂扣的 JS-0217-B，登记入总务备用卡柜\n[02:38:44 KST] 18F_SAFE_ACCESS     | 徐明泽开启总务备用卡柜，取用 JS-0217-B\n[02:38:50 KST] B2_MAGLOG_READ      | 徐明泽回溯门磁记录，方得知 23:12:40 B2 旧冷库区曾被 JS-0217-B 刷开\n[02:41:00 KST] 18F-AUDIT-STANDALONE -> BROADCAST LOCKDOWN (设备本地表显 02:30:00)\n               AUTH_CARD: JS-0217-B (总务部留存备用卡，非本人随身主卡 JS-0217)</div>",
+              "【保安室口头令备查】18F 总务部此前向夜班保安下达口头令：“B2 档案室封闭，任何刷卡进入者一律反锁、暂扣工卡，待晨会统一处理、不得提前声张。”故保安 23:12 锁门时收走 <code>JS-0217-B</code>，直至 02:38 送回 18F 卡柜；徐明泽 02:38:44 取卡、02:38:50 查门磁回溯后才得知 B2 旧冷库区被刷开，随即于 02:39 下令剪断外线（B2 门禁总线仅报库区不细分冷库隔间门号，具体隔间号须由脉冲译出）。"
           ]
       },
       "g_18f_wire": {
@@ -1677,7 +1691,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1997-11-21..22",
           "title": "徐明泽 18F 办公室当夜外拨与告警通联单",
           "body": [
-              "<div class='mono-block'>分机号 : 1801 (常务理事 徐明泽办公室) ｜ 时钟源: KT 市话交换机 KST\n------------------------------------------------------------------------\n21:44:15 | OUT | 0391-521-XXXX (具泰成住宅专线)  | 01m 12s | TRK-02 市话出局\n22:02:30 | OUT | 02-788-XXXX   (赵奉吉汉城秘书室)| 02m 48s | TRK-07 长途出局\n22:18:05 | IN  | 东翼保安室分机                 | 00m 34s | 内线呼入\n22:43:10 | MSG | 机房自动寻呼告警               | RAID1_BAY2_PULL_ALERT（仅报柜号，未定位工位）\n22:46:20 | OUT | 0391-521-XXXX (具泰成住宅专线)  | 03m 05s | TRK-02 市话出局\n02:38:50 | SYS | B2-204 门磁回溯                | 23:12:40 曾被 JS-0217-B 刷开\n02:39:12 | INT | 18F 理事室 -> B2 保安值守点     | 00m 48s | 内部呼叫</div>"
+              "<div class='mono-block'>分机号 : 1801 (常务理事 徐明泽办公室) ｜ 时钟源: KT 市话交换机 KST\n------------------------------------------------------------------------\n21:44:15 | OUT | 0391-521-XXXX (具泰成住宅专线)  | 01m 12s | TRK-02 市话出局\n22:02:30 | OUT | 02-788-XXXX   (赵奉吉汉城秘书室)| 02m 48s | TRK-07 长途出局\n22:18:05 | IN  | 东翼保安室分机                 | 00m 34s | 内线呼入\n22:43:10 | MSG | 机房自动寻呼告警               | RAID1_BAY2_PULL_ALERT（仅报柜号，未定位工位）\n22:46:20 | OUT | 0391-521-XXXX (具泰成住宅专线)  | 03m 05s | TRK-02 市话出局\n02:38:50 | SYS | B2 旧冷库档案区门磁回溯        | 23:12:40 曾被 JS-0217-B 刷开\n02:39:12 | INT | 18F 理事室 -> B2 保安值守点     | 00m 48s | 内部呼叫</div>"
           ]
       },
       "g03": {
@@ -1728,8 +1742,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "body": [
               "【备忘 93-09-04】<br>入职第一周，分到 12F 财务审计科。电梯里每天都要经过 12F 和 14F 中间那段停顿，别人以为是跳过 13 楼，只有我算过钢缆秒数。姐留下的油纸上写着“灯塔”和 7749，这座楼 17 楼的会议室就叫“灯塔”，我没找错地方。",
               "【备忘 94-06-16】<br>东海日报那篇《灯塔之下》我剪下来压在茶罐底下。地检署今天把案子压下去了，但我记住了写稿的那个新人记者和失联的姜记者。这间大楼里的账本太厚，靠我一个人搬不出去，得等机房里那套新装的 RAID 1 热备镜像盘上线。",
-              "【备忘 97-11-21 22:35】<br>楼下警笛响了，车主任死了。他前天还托我复印过 1986 年的防波堤水单，我猜他今晚是要把东西交给老姜。我不能再等了。下楼前我把柜里的旧铁茶罐 <code>CE-8305</code> 和 1982 年残页备份塞进了 B2-204 的档案架。十分钟后等机房二号柜同步完，我把只读盘、拨号软盘、先前在 12M 暗格发现的老姜铅笔条和旧维保卡 <code>JS-0412</code>（老姜 21:58 所留）装进纸箱，叫摩的送去报社。",
-              "【补记 11-22 02:45 · B2-204】<br>22:43 机柜告警只报了柜号，没定位到我的工位。我 22:55 寄完件，用总务备用卡刷开 B2-204 想取茶罐，被保安从外面锁了进来，跟老姜关在一起。手指冻得握不住笔。老姜说他是 22:25 在 B1 被堵住的，徐明泽留着他，想等车成勋的案子定成自杀，再逼问出接头的线人；动手的是徐明泽带的安保组长，徐明泽自己早回了 18 楼。02:39 徐明泽查到 B2 门磁记录，把外线剪了，冷库也锁死了。好在老姜还能短接墙上旧传真机的测试回路敲脉冲。只要外面的人收到脉冲，茶罐和 1982 年的纸就烧不掉了。"
+              "【备忘 97-11-21 22:35】<br>楼下警笛响了，车主任死了。他前天还托我复印过 1986 年的防波堤水单，我猜他今晚是要把东西交给老姜。我不能再等了。下楼前我把柜里的旧铁茶罐 <code>CE-8305</code> 和 1982 年残页备份塞进了 B2 旧冷库档案区的铁架。十分钟后等机房二号柜同步完，我从 12M 暗格取出老姜铅笔条和旧维保卡 <code>JS-0412</code>（老姜 22:14 所留），连同只读盘、拨号软盘一起装进纸箱，叫摩的送去报社。寄完件我还得折回 B2 一趟，把茶罐亲手带出来——只要带出这栋楼，姐当年拼死抄下的底数就烧不掉了。"
           ]
       },
       "g07": {
@@ -1750,10 +1763,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "本地离线机械/电子旁路规程",
           "title": "B2 冷库外线中断时消防旁路破拆口令算法（附温感遥测）",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_b2_cold_door_web.jpg' alt='B2-204结霜不锈钢冷库门与红色消防旁路密码箱'>",
+              "<img class='ev-photo' src='../assets/images/ev_b2_cold_door_web.jpg' alt='B2旧冷库档案室结霜不锈钢冷库门与红色消防旁路密码箱'>",
               "一、离线应急原理：B2 层原为 1987 年餐厅冷库，1992 年改建为机密档案库，厚钢门配独立低温电磁闭锁。为防火灾或市话中断时联系不上 18F 主控室，东海消防署要求该门内置<strong>本地离线消防旁路算法</strong>，断网也能在门边直接算出口令开门。",
               "二、6 位消防旁路口令计算公式（供 119 破拆队现场输入或远程直报）：<br><div class='mono-block'>6 位旁路口令 = [3 位冷库门号] + [3 位本地校验码]\n本地校验码   = 门号数值 + 当前冷库温度绝对值(|TEMP|) + 当前月份(MM) + 当前日期(DD)\n示例（假设门号 105、温度 -4°C、11月21日）：\n校验码 = 105 + 4 + 11 + 21 = 141  -->  6 位口令为 105141</div>",
-              "三、B2 冷库温感探头最新遥测记录（标准时间 KST）：<br><div class='mono-block'>1997-11-21 23:50 KST  |  B2 制冷压缩机异常重启  |  库温:  -4°C\n1997-11-22 01:30 KST  |  冷库泄压阀被人为关闭  |  库温:  -8°C\n1997-11-22 04:15 KST  |  最新回传（临界失温线）|  库温: -11°C</div>"
+              "三、B2 冷库温感探头最新遥测记录（标准时间 KST）：<br><div class='mono-block'>1997-11-21 23:50 KST  |  B2 制冷压缩机异常重启  |  库温:  -4°C\n1997-11-22 01:30 KST  |  冷库泄压阀被人为关闭  |  库温:  -8°C\n1997-11-22 02:36 KST  |  最新回传（临界失温线）|  库温: -11°C</div>"
           ]
       },
       "kang94": {
@@ -1763,9 +1776,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "据 1994 年旧档整理",
           "title": "老姜 1994 最后磁带整理稿（关于 7749 与“灯塔”的补注）",
           "body": [
-              "（以下为 1994 年 6 月 12 日采访磁带的私人补注转写，据《五海旧案》结局 C《灯塔之下》存档挂载。）",
+              "（以下为 1994 年 6 月 12 日采访磁带的私人补注转写，据报社 1994 年旧档整理。）",
               "“如果你听到这盘带子的时候，我已经不在东海港了，别只顾着替我收尸。五海那 12 个亿只是开头，7749 把钱转进济世实业以后，肯定还有第二层做平的科目。”",
-              "“91 年我陪郑万秀在龙山小酒馆喝烧酒那晚，他除了说黑车 8804，还提过一句醉话：阁楼的钥匙是外面配好送进来的。当时谁也没当真。你去查 1986 年那批竣工验收时留下的静态维保卡。”",
+              "“91 年我陪郑万秀在龙山小酒馆喝烧酒那晚，他除了说黑车 8804，还提过一句醉话：阁楼的钥匙是外面配好送进来的。当时谁也没当真。”",
               "“还有具泰成，命案一天不并案起诉，他就一天不会倒。今晚不管 18F 怎么吓唬你，别在证据链上给他们留借口。”"
           ]
       }
@@ -1808,6 +1821,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     b2LockBy: "",
     b2Err: "",
     b2Attempts: 0,
+    b2Fails: 0,
     hintsUsed: 0,
     dispatchScope: null,     // null | "seo_only" | "full"
     dispatchFire: false,
@@ -1869,6 +1883,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     s.ledgerAttempted = !!p.ledgerAttempted || !!s.unlocked.act2Verified;
     s.ledgerFirstTry = !!p.ledgerFirstTry;
     s.b2Attempts = Number.isFinite(p.b2Attempts) ? Math.max(0, Math.min(99, Math.round(p.b2Attempts))) : 0;
+    s.b2Fails = Number.isFinite(p.b2Fails) ? Math.max(0, Math.min(99, Math.round(p.b2Fails))) : 0;
     s.hintsUsed = Number.isFinite(p.hintsUsed) ? Math.max(0, Math.min(99, Math.round(p.hintsUsed))) : 0;
     if (p.endingLines && typeof p.endingLines === "object") s.endingLines = { l1: !!p.endingLines.l1, l2: !!p.endingLines.l2 };
     s.dispatchScope = (p.dispatchScope === "seo_only" || p.dispatchScope === "full") ? p.dispatchScope : null;
@@ -1928,7 +1943,48 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     s.conclusionAct3 = str(p.conclusionAct3, "", 600);
     s.soundOn = p.soundOn === undefined ? true : !!p.soundOn;
     s.crtOn = p.crtOn === undefined ? true : !!p.crtOn;
+    convergeUnlocks(s);
     return s;
+  }
+
+  /* Enforce canonical unlock DAG so crafted/imported saves cannot skip clock sync or Act 1 */
+  function convergeUnlocks(s) {
+    const u = s.unlocked;
+    const keyPwr = s.clips.some((c) => c && (c.id === "pwr_4" || c.id === "pwr_5"));
+    const hasConclusion1 = (s.conclusionText || "").trim().length >= 10;
+    const hasConclusion2 = (s.conclusionAct2 || "").trim().length >= 10;
+    const hasConclusion3 = (s.conclusionAct3 || "").trim().length >= 10;
+    const ledgerExact = LEDGER_ROWS.every((r) => (s.ledgerTags[r.id] || "NONE") === r.truth);
+    if (!u.eastSynced) u.mounted12M = false;
+    if (!(u.eastSynced && u.mounted12M && (keyPwr || hasConclusion1))) u.act1Sealed = false;
+    if (!u.act1Sealed) u.act2Verified = false;
+    if (!(u.act1Sealed && u.act2Verified && (hasConclusion2 || ledgerExact))) u.act2Sealed = false;
+    if (!u.act2Sealed) u.b2Solved = false;
+    if (!(u.act2Sealed && u.b2Solved && hasConclusion3)) u.act3Sealed = false;
+    if (!u.act2Verified) s.ledgerFirstTry = false;
+    if (!u.act3Sealed) {
+      s.dispatchScope = null;
+      s.dispatchFire = false;
+      s.dispatchWire = false;
+      s.dispatchErr = "";
+      s.ending = null;
+      s.endingLines = null;
+      if (s.paneA === "dispatch" || s.paneA === "endingView") s.paneA = "js04";
+    }
+    if (s.paneA === "endingView" && !s.ending) s.paneA = "dispatch";
+    if (s.paneB === "dispatch" && !u.act3Sealed) s.paneB = null;
+  }
+
+  /* Detect Part 1 (《五海旧案》) or Part 3 (《归海零点》) save codes */
+  function hasForeignPartMarkers(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    if ("wuhai_part1" in obj || "vaultInput" in obj || "summaryForm" in obj || "vault2Input" in obj || "finalForm" in obj) return true;
+    if ("guihai" in obj || "interlockSlots" in obj || "briefcaseChecks" in obj || "collectedTokens" in obj || "odontogramPicked" in obj) return true;
+    if (obj.unlocked && typeof obj.unlocked === "object") {
+      const p1Keys = ["oh033", "contraLeeCall", "contraZheng", "contraZhengCar", "act3Clear", "finalVault", "sideYin", "easterBobby"];
+      if (p1Keys.some((k) => k in obj.unlocked)) return true;
+    }
+    return false;
   }
 
   function loadEndingArchive() {
@@ -1983,7 +2039,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     } catch (e) { return null; }
   }
 
+  const lastToneAt = {};
   function tone(kind) {
+    const nowMs = Date.now();
+    const minGap = ({ click: 45, err: 90, ok: 90, stamp: 120 })[kind] || 60;
+    if (lastToneAt[kind] && nowMs - lastToneAt[kind] < minGap) return;
+    lastToneAt[kind] = nowMs;
     const ctx = getAudio();
     if (!ctx) return;
     try {
@@ -2171,11 +2232,11 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         cls: "cut-scr",
         vid: REAL_MEDIA.b2_door,
         sfx: "b2_lock",
-        title: "B2-204 // 电磁旁路已就绪 [05:32 KST]",
+        title: "B2-204 // 电磁旁路已就绪 [04:30 KST]",
         lines: [
           "> 旁路口令 [204248] 校验通过 — 东海消防署破拆坐标已锁定",
           "> 目标：B2-204 冷库（实测 -11°C）｜ 受困人：老姜 与 崔恩贞（郑秀妍）",
-          "> 距离 06:00 查封令仅剩最后 28 分钟。请回 [F5 手记] 封存第三幕，再执行终审。"
+          "> 距离 06:00 查封令仅剩最后 90 分钟。请回 [F5 手记] 封存第三幕，再执行终审。"
         ]
       },
       act4_dispatch: {
@@ -2192,6 +2253,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     };
     const p = packs[kind];
     if (!p) return;
+    modal.dataset.kind = kind;
     bar.innerHTML = `<span>${esc(p.title)}</span><span>[!]</span>`;
     if (media) {
       media.innerHTML = p.vid ? `<video class="cut-vid" src="${p.vid}" autoplay muted loop playsinline></video>` : "";
@@ -2199,6 +2261,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     body.className = p.cls;
     body.innerHTML = p.lines.map((l) => `<div>${esc(l)}</div>`).join("");
     modal.classList.add("open");
+    noteOverlayOpen("cutsceneModal");
     if (state.soundOn) {
       if (!p.sfx || !playRealSfx(p.sfx)) tone("stamp");
     }
@@ -2207,8 +2270,17 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   function closeCutscene() {
     const modal = document.getElementById("cutsceneModal");
     const media = document.getElementById("cutMedia");
+    const closedKind = modal ? modal.dataset.kind : "";
     if (media) media.innerHTML = "";
-    if (modal) modal.classList.remove("open");
+    if (modal) { modal.classList.remove("open"); noteOverlayClose("cutsceneModal"); }
+    if (closedKind === "act3_b2") {
+      const rf = document.getElementById("revealFlash");
+      if (rf) {
+        clearTimeout(rf._t);
+        rf.classList.add("show");
+        noteOverlayOpen("revealFlash");
+      }
+    }
   }
 
   function playHandshake() {
@@ -2398,6 +2470,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     state.paneA = id;
     state.seen[id] = true;
     document.getElementById("dirPane").classList.remove("open");
+    noteOverlayClose("dirPane");
     saveState();
     renderAll();
   }
@@ -2608,7 +2681,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         e.preventDefault();
         const raw = normWide(state.plcCmd).trim();
         const hasCard = /(?:^|\s)JS-?0412(?:\s|$)/.test(raw);
-        const hasTarget = /(?:^|\s)(12M|20\.5|20\.50|41M|41\.0M|41\.0)(?:\s|$)/.test(raw);
+        const hasTarget = /(?:^|\s)(?:12M|20\.5(?:0)?R?|41(?:\.0(?:0)?)?M|41\.0(?:0)?)(?=\s|$)/.test(raw);
         if (hasCard && hasTarget) {
           state.unlocked.mounted12M = true; state.plcErr = "";
           document.body.classList.add("jitter");
@@ -2733,7 +2806,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     {
       ts: "1997-11-21 22:12:40 KST",
       tag: "抽帧 01 // 22:12:40",
-      cap: "17F 灯塔会议室东侧平推窗已外推开启，室内熄灯；两根钢缆阴影正自 19F 缓缓下放。"
+      cap: "17F 灯塔会议室东侧水平推拉窗已推至一侧开启，室内熄灯；两根钢缆阴影正自 19F 缓缓下放。"
     },
     {
       ts: "1997-11-21 22:14:52 KST",
@@ -2772,9 +2845,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     ctx.strokeStyle = gMid;
     ctx.lineWidth = 2;
     ctx.strokeRect(200, 88, 195, 104);
-    ctx.beginPath();
-    ctx.moveTo(395, 88); ctx.lineTo(426, 98); ctx.lineTo(426, 184); ctx.lineTo(395, 192);
-    ctx.strokeStyle = gHi; ctx.lineWidth = 1.6; ctx.stroke();
+    // Horizontal sliding sash pushed fully to the left track (no outward casement swing)
+    ctx.fillStyle = "rgba(6,18,10,0.72)";
+    ctx.fillRect(200, 88, 98, 104);
+    ctx.strokeStyle = gHi; ctx.lineWidth = 1.6;
+    ctx.strokeRect(200, 88, 98, 104);
+    ctx.beginPath(); ctx.moveTo(298, 88); ctx.lineTo(298, 192); ctx.stroke();
     ctx.strokeStyle = gHi;
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(155, 192); ctx.lineTo(445, 192); ctx.stroke();
@@ -2981,7 +3057,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       <div class="vt-screen">
         <div class="vt-banner">
           <span>B2_LOOP_PULSE.raw // 冷库外线物理中断 · 本地测试回路</span>
-          <span>1997-11-22 04:12 KST</span>
+          <span>1997-11-22 02:50 KST</span>
         </div>
         <div class="vt-cmdbar">
           <span>信号形态：手动短接测试键产生的周期性长短脉冲（非传真载波）</span>
@@ -3005,7 +3081,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     `;
     el.querySelector('[data-role="play-morse"]').addEventListener("click", playMorsePulse);
     el.querySelector('[data-role="clip-pulse"]').addEventListener("click", () => {
-      addClip("b2_pulse", "B2_LOOP_PULSE.raw", "脉冲: ---.. ..--- ---.. ..--- / ..--- ----- ....- (04:12 KST, B2 温感 -11°C)");
+      addClip("b2_pulse", "B2_LOOP_PULSE.raw", "脉冲: ---.. ..--- ---.. ..--- / ..--- ----- ....- (02:50 KST, B2 温感 -11°C)");
     });
   }
 
@@ -3078,12 +3154,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         const nm = normWide(state.b2Name).replace(/\s+/g, "");
         const dr = normWide(state.b2Door).replace(/\s+/g, "");
         const cd = normWide(state.b2Code).replace(/\s+/g, "");
-        const lt = normWide(state.b2LockTime).replace(/\s+/g, "").replace(/^0?2:4?1KST$/, "02:41");
+        const lt = normWide(state.b2LockTime).replace(/\s+/g, "").replace(/KST$/, "");
         const lb = normWide(state.b2LockBy).replace(/\s+/g, "");
         const okName = nm.includes("崔恩贞") || nm.includes("郑秀妍");
         const okDoor = dr === "204" || dr === "B2-204" || dr === "B2204";
         const okCode = cd === "204248";
-        const okLockTime = lt === "02:41" || lt === "241" || lt === "2:41";
+        const ltMatch = lt.match(/^(?:0?2:([0-5]\d)|2([0-5]\d))(?::([0-5]\d))?$/);
+        const okLockTime = !!ltMatch && (ltMatch[1] || ltMatch[2]) === "41" && (!ltMatch[3] || ltMatch[3] === "00");
         const okLockBy = lb.includes("徐明泽");
         const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {
@@ -3092,18 +3169,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();
           playCutscene("act3_b2");
-          const rf = document.getElementById("revealFlash");
-          if (rf) {
-            rf.classList.add("show");
-            const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            clearTimeout(rf._t);
-            rf._t = setTimeout(() => rf.classList.remove("show"), reduced ? 550 : 1200);
-          }
           setStatus("B2-204 坐标与旁路口令 204248 校验通过！请回 F5 封存第三幕后进入 06:00 终审。", "ok");
         } else {
           state.b2Attempts = (state.b2Attempts || 0) + 1;
+          state.b2Fails = (state.b2Fails || 0) + 1;
           const wrongCnt = [okLockTime, okLockBy, okName, okDoor, okCode].filter((x) => !x).length;
-          if (state.b2Attempts < 3) {
+          if (state.b2Fails < 3) {
             state.b2Err = `ERR: 核验未通过 — 5 项里共有 ${wrongCnt} 项不符（第 ${state.b2Attempts} 次提交）。先别猜，回去把原始日志和旁路公式再核一遍。`;
           } else {
             const errs = [];
@@ -3111,7 +3182,6 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
             if (!okDoor) errs.push("B2 门号不对（对照摩斯电码表译出脉冲第二组）");
             if (!okCode) errs.push("6 位旁路口令不对（再套一遍消防公式：门号、过零点后的日期、最新库温绝对值都别漏）");
             if (!okLock) errs.push("假封锁尚未拆穿（把 18F 独立终端慢表折算成 KST，再看 02:38 备用卡谁取走的）");
-            state.b2Fails = (state.b2Fails || 0) + 1;
             state.b2Err = "ERR: " + errs.join("；") + "。" + (state.b2Fails >= 3 ? "这些参数并非随机暗号，均可在大厦已挂载的日志、底联与维保手册中查到依据。" : "");
           }
           tone("err"); saveState(); renderAll();
@@ -3312,11 +3382,11 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       B: {
         tag: "结局 B · 假设分支（线①✓ / 线②✗）",
         title: "《烧毁的 12M》",
-        stamp: "头条见报 · B2 失火",
+        stamp: "头条见报 · 12M 焚毁",
         body: [
           "1997 年 11 月 22 日 06:00 整，赶在查封令送到、封条贴上排字房大门前两分钟，《东海日报》号外与汉城总社、外电驻韩分社同步发出 12.00 亿资金去向和 18F 暗股分红总表。当天上午，国会议员赵奉吉被迫宣布退出国会调查委员会，东海地检署次长具泰成被法务部停职立案。",
-          "但你没能在断线前把 <code>B2-204</code> 坐标与本地消防旁路口令送达消防署。凌晨 05:52，18F 留守人员在撤离前点燃 12M 胶卷焚毁炉，火苗顺着老旧的 B1/B2 通风道倒灌进地下二层冷库，浓烟迅速封死了地下全部通道。",
-          "天亮后，消防员在烧穿变形的 B2 铁门后只找到半截焦黑的松下传真测试线，和一只被火烤得变了形的旧铁茶罐。老姜与崔恩贞均因浓烟窒息死亡。本案尚未最终定稿。"
+          "但你没能在断线前把 <code>B2-204</code> 坐标与本地消防旁路口令送达消防署。凌晨 05:52，18F 留守人员在撤离前点燃 12M 胶卷焚毁炉灭证，同时拉断 B2 地下层电源并插死外侧机械锁闩。",
+          "天亮后，消防员扑灭 12M 浓烟再逐层排查、破开冰封变形的 B2-204 厚钢门时，冷库早已跌破临界低温，只余半截扯断的松下传真测试线和那只旧铁茶罐。老姜与崔恩贞均因重度失温遇难。本案尚未最终定稿。"
         ]
       },
       C: {
@@ -3325,10 +3395,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         stamp: "核查归档 · 1997",
         body: [
           "<img class='ev-photo' src='../assets/images/ev_dawn_harbor_web.jpg' alt='1997年11月22日东海港破晓海面'>",
-          "1997 年 11 月 22 日 05:44，东海消防破拆队按你传去的 <code>B2-204 / 204248</code> 冲开零下十一度的地下冷库，将手脚冻僵、怀里仍死死护着笔记本的老姜与裹着深蓝外套的崔恩贞（郑秀妍）一同抬出地面。05:49，崔恩贞用大楼内线把 <code>CE-8305</code> 旧茶罐与原始账册的去向通报给你；06:40，她带着物证赶到东海日报外电传真机前，与你第一次正式见面。",
-          "05:58，赶在具泰成签发的查封令生效前两分钟，17F 吊篮伪造自杀案复核、7749 十二亿资金穿透与 18F 暗股总表同步经汉城总社与外电发出。同一时刻，18F 留守者点燃 12M 胶卷焚毁炉企图灭证，被赶到的特警当场控制。清晨六点，东海日报社夜班印刷机重新开动，第一批早报被搬上了街头报刊亭。七点，特搜组在济世大厦地下车库截获正准备离境的徐明泽；具泰成同日被停职拘传，国会议员赵奉吉在汉城宣布辞去公职，接受特别检察。",
+          "1997 年 11 月 22 日 05:44，东海消防破拆队按你传去的 <code>B2-204 / 204248</code> 冲开零下十一度的地下冷库，将手脚冻僵、怀里仍死死护着笔记本的老姜与裹着深蓝外套的崔恩贞（郑秀妍）一同抬出地面。获救后二人才补齐冷库内幕：老姜 22:12 顺 14F 吊顶检修爬梯进 12M 藏卡后，22:25 在 B1 被保安堵住软禁进冷库（徐明泽欲先定调车案自杀再逼问线人名单，徐本人 14F 逼问后早回 18F，动手抛尸者系其随行安保组长）；崔恩贞 22:55 寄出纸箱后折返 B2 取茶罐，23:12 被保安反锁并暂扣 <code>JS-0217-B</code>，直至 02:39 徐明泽查门磁剪断外线，老姜只能短接墙上旧传真测试回路敲出脉冲求救。06:40，她带着 <code>CE-8305</code> 旧茶罐赶到东海日报外电传真机前，与你第一次正式见面。",
+          "05:58，赶在具泰成签发的查封令生效前两分钟，17F 吊篮伪造自杀案复核（伪遗书落笔“21 时 45 分”恰为东翼慢表读数，标准时 21:56，真死者无从预知凶手慢表，反成伪造铁证）、7749 十二亿资金穿透与 18F 暗股总表同步经汉城总社与外电发出。同一时刻，18F 留守者点燃 12M 胶卷焚毁炉企图灭证，被赶到的特警当场控制。清晨六点，东海日报社夜班印刷机重新开动，第一批早报被搬上了街头报刊亭。七点，特搜组在济世大厦地下车库截获正准备离境的徐明泽；具泰成同日被停职拘传，国会议员赵奉吉在汉城宣布辞去公职，接受特别检察。崔恩贞拼死护下的 <code>CE-8305</code> 旧茶罐与罐底油纸（记着 1987 年“灯塔”汇款原始底数），已作为车成勋案与金融犯罪的原始凭证移送检方入卷。",
           "【公诉范围与时效补记】1997 年检方提起公诉的范围<strong>仅包括车成勋遇害案及现行金融犯罪</strong>。1987 年龙山五海工艺三十二人命案因证据分属不同时期，被检方分案搁置，未一并起诉。按韩国《刑诉法》，普通公诉时效十五年自 1987.08.28 起算，届满日为 <strong>2002 年 8 月 27 日 24:00</strong>。",
-          "<div class='pencil-note'><strong>【12M 井道残灰中拾获的焦边残页（1982.08.27）】</strong><br><img class='ev-photo' src='../assets/images/ev_1982_land_deed_web.jpg' alt='12M残灰中拾获的1982焦边档案残页' style='margin:8px 0;'>消防员在 12M 焚毁炉底筛出一角未烧透的厚公文纸，右上角残留半枚褪色方印，抬头仅余半行宋体：<code>1982 年龙山沿海 00 号土地划拨令</code>。最底端经办人栏被火烧去姓氏，只剩一个墨印编号：<strong>00 号</strong>，前头还有三个被烟熏黑的宋体字：<strong>点灯人</strong>。</div>"
+          "<div class='pencil-note'><strong>【12M 井道残灰中拾获的焦边残页（1982.08.27）】</strong><br><img class='ev-photo' src='../assets/images/ev_1982_land_deed_web.jpg' alt='12M残灰中拾获的1982焦边档案残页' style='margin:8px 0;'>消防员在 12M 焚毁炉底筛出一角未烧透的厚公文纸，右上角残留半枚褪色方印，抬头仅余半行宋体：<code>1982 年龙山沿海 00 号土地划拨令</code>。最底端经办人栏被火烧去姓氏，只剩一个墨印编号：<strong>00 号</strong>，旁侧以朱红手写批注三个小字：<strong>点灯人</strong>。</div>"
         ]
       }
     };
@@ -3503,21 +3573,28 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     const verCnt = cards.filter((c) => c.status === "verified").length;
     const linkStart = state.boardLinkDraft;
 
-    const svgLines = links.map((l) => {
+    const svgLinePaths = [];
+    const svgLinkTags = [];
+    links.forEach((l) => {
       const a = cards.find((c) => c.id === l.from);
       const b = cards.find((c) => c.id === l.to);
-      if (!a || !b) return "";
+      if (!a || !b) return;
       const x1 = a.x + 107, y1 = a.y + 52, x2 = b.x + 107, y2 = b.y + 52;
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
       const stroke = l.kind === "conflict" ? "#e05a47" : "#4da6ff";
       const rw = Math.max(72, l.label.length * 11 + 14);
       const isEditing = state.boardEditLinkId === l.id;
-      return `<g data-link-id="${esc(l.id)}">
-        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isEditing ? "3.2" : "2.2"}" stroke-dasharray="${l.kind === "conflict" ? "6,4" : "none"}" />
+      svgLinePaths.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isEditing ? "3.2" : "2.2"}" stroke-dasharray="${l.kind === "conflict" ? "6,4" : "none"}" />`);
+      svgLinkTags.push(`<g data-link-id="${esc(l.id)}">
         <rect x="${mx - rw / 2}" y="${my - 10}" width="${rw}" height="18" fill="${isEditing ? "#000080" : "#18201b"}" stroke="${stroke}" stroke-width="1" />
-        <text x="${mx}" y="${my + 3}" fill="#f7f2e4" font-size="10" font-family="monospace" text-anchor="middle">${esc(l.label)}</text>
-      </g>`;
-    }).join("");
+        <text x="${mx}" y="${my + 3}" fill="#f7f2e4" font-size="10" font-family="monospace" text-anchor="middle" pointer-events="none">${esc(l.label)}</text>
+      </g>`);
+    });
+    const cardShort = (id) => {
+      const c = cards.find((x) => x.id === id);
+      const t = c ? c.title : "?";
+      return t.length > 10 ? t.slice(0, 10) + "…" : t;
+    };
 
     const cardsHtml = cards.map((c) => {
       const stLabel = c.status === "conflict" ? "[矛盾]" : c.status === "verified" ? "[已印证]" : "[待查]";
@@ -3571,15 +3648,28 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
             <div>[EVIDENCE_BOARD.wrk — 空白线索板] 尚未钉入卷宗，可按以下步骤操作：</div>
             <div>1) 打开任意真实卷宗或控制台，点击窗格右上角 <strong>[+ 钉入线索板]</strong>；</div>
             <div>2) 点击上方 <strong>[+ 新建待查疑点]</strong> 记下疑点（如「19F 天台无刷卡人是怎么出去的？」）；</div>
-            <div>3) 自由拖拽卡片位置，切换 [连线:印证/矛盾] 点击两张卡片自行建立关系（点击连线标签可删）。</div>
+            <div>3) 自由拖拽卡片位置，切换 [连线:印证/矛盾] 点击两张卡片自行建立关系（点击连线标签或下方批注条可编辑/删除）。</div>
           </div>` : ""}
           <div class="board-canvas" id="boardCanvas">
-            <svg class="board-svg" viewBox="0 0 1120 720">${svgLines}</svg>
+            <svg class="board-svg board-svg-lines" viewBox="0 0 1120 720">${svgLinePaths.join("")}</svg>
             ${cardsHtml}
+            <svg class="board-svg board-svg-tags" viewBox="0 0 1120 720">${svgLinkTags.join("")}</svg>
           </div>
         </div>
+        ${links.length ? `<div class="board-bar board-link-strip" aria-label="连线批注清单">
+          <span style="flex-shrink:0;">连线批注:</span>
+          ${links.map((l) => `<button type="button" class="fkey" data-link-jump="${esc(l.id)}" style="${state.boardEditLinkId === l.id ? "background:#000080;color:#fff;" : ""}">${esc(cardShort(l.from))} ↔ ${esc(cardShort(l.to))}［${esc(l.label)}］</button>`).join("")}
+        </div>` : ""}
       </div>
     `;
+
+    el.querySelectorAll("[data-link-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.boardEditLinkId = btn.dataset.linkJump;
+        tone("click"); renderAll();
+        setStatus("可在线索板工具栏修改该连线的关系文字或删除连线。");
+      });
+    });
 
     el.querySelector("#btnAddOpenCard").addEventListener("click", () => {
       const idx = state.boardCards.length;
@@ -3855,6 +3945,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         setTimeout(() => document.body.classList.remove("jitter"), 240);
         tone("err"); saveState(); renderAll();
         document.getElementById("hijackModal").classList.add("open");
+        noteOverlayOpen("hijackModal");
         playRealSfx("hijack");
         setStatus("警告：18F 发出 02:30(慢表) 权限封锁令！已挂载 \\06_ACT3_GHOST；请先完成第三幕核验并封存。", "err");
       });
@@ -3877,22 +3968,24 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   }
 
   function expandSearchTerms(raw) {
-    const up = raw.toUpperCase();
+    const up = normWide(raw);
     const terms = new Set([up]);
-    P2_CONCEPT_SYNONYMS.forEach((grp) => {
-      if (grp.some((w) => { const u = w.toUpperCase(); return up.includes(u) || u.includes(up); })) {
-        grp.forEach((w) => terms.add(w.toUpperCase()));
-      }
-    });
+    if (up.length >= 2) {
+      P2_CONCEPT_SYNONYMS.forEach((grp) => {
+        if (grp.some((w) => { const u = normWide(w); return up.includes(u) || u.includes(up); })) {
+          grp.forEach((w) => terms.add(normWide(w)));
+        }
+      });
+    }
     return [...terms];
   }
 
   function runFind(q) {
-    const raw = (q || "").trim();
+    const raw = normWide(q).trim();
     if (!raw) return;
     const terms = expandSearchTerms(raw);
     const matchAny = (txt) => {
-      const u = String(txt || "").toUpperCase();
+      const u = normWide(txt);
       return terms.some((t) => u.includes(t));
     };
     const avail = getAvailableIds();
@@ -3910,7 +4003,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (avail.has("cctv17") && matchAny(JSON.stringify(CCTV_FRAMES) + " 17F 监控 吊篮 窗台")) hits.push({ id: "cctv17", path: getPath("cctv17"), snippet: "命中 17F 东侧外景 CCTV 抽帧（人影与吊篮）。" });
     if (avail.has("js09") && matchAny(JSON.stringify(BP_LAYERS) + " 剖面图 夹层 设备井 12M 13F")) hits.push({ id: "js09", path: getPath("js09"), snippet: "命中东翼建筑剖面与楼层净高注记。" });
     if (avail.has("ledger") && matchAny(JSON.stringify(LEDGER_ROWS) + " 7749 12亿 防波堤 保证金 暗股 庇护")) hits.push({ id: "ledger", path: getPath("ledger"), snippet: "命中 7749 资金主表（12 条摘要）。" });
-    if (avail.has("g06") && matchAny("B2 冷库 脉冲 摩斯 短接 测试回路 04:12 -11")) hits.push({ id: "g06", path: getPath("g06"), snippet: "命中 B2 传真测试回路周期脉冲记录。" });
+    if (avail.has("g06") && matchAny("B2 冷库 脉冲 摩斯 短接 测试回路 02:50 -11")) hits.push({ id: "g06", path: getPath("g06"), snippet: "命中 B2 传真测试回路周期脉冲记录。" });
     if (CLIPPING_PROFILES.some((c) => matchAny(c.name + " " + c.meta + " " + c.text)) || matchAny("OH-019 文成哲 釜山住院 1994.06.14 1994.06.16 采购外勤 灯塔之下")) hits.push({ id: "cast", path: getPath("cast"), snippet: "命中 1994 东海旧案序章与关联人名卡。" });
 
     state.findQuery = raw; state.findHits = hits; state.paneA = "find";
@@ -3992,8 +4085,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     document.getElementById("tbTrace").style.display = state.unlocked.mounted12M ? "inline" : "none";
 
     const ft = state.ending ? "1997-11-22 06:00 KST"
-      : state.unlocked.b2Solved ? "1997-11-22 05:32 KST"
-      : state.unlocked.act2Sealed ? "1997-11-22 04:15 KST"
+      : state.unlocked.b2Solved ? "1997-11-22 04:30 KST"
+      : state.unlocked.act2Sealed ? "1997-11-22 02:45 KST"
       : state.unlocked.act1Sealed ? "1997-11-22 01:15 KST"
       : "1997-11-21 23:45 KST";
     document.getElementById("footTime").textContent = ft;
@@ -4022,7 +4115,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     e.preventDefault(); runFind(document.getElementById("findInput").value);
   });
   document.getElementById("btnMobDir").addEventListener("click", () => {
-    document.getElementById("dirPane").classList.toggle("open");
+    const dp = document.getElementById("dirPane");
+    dp.classList.toggle("open");
+    if (dp.classList.contains("open")) noteOverlayOpen("dirPane"); else noteOverlayClose("dirPane");
   });
   document.getElementById("btnSplit").addEventListener("click", () => {
     tone("click"); state.splitOpen = !state.splitOpen;
@@ -4075,7 +4170,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     setStatus(state.eyeCare ? "已开启暖色护眼模式。" : "已切回标准终端配色。");
   });
   document.getElementById("revealFlash")?.addEventListener("click", function () {
-    clearTimeout(this._t); this.classList.remove("show");
+    clearTimeout(this._t); this.classList.remove("show"); noteOverlayClose("revealFlash");
   });
   document.getElementById("btnHum").addEventListener("click", () => {
     if (!state.soundOn) { setStatus("当前已全局静音，请先开启 [音:开]。"); return; }
@@ -4085,7 +4180,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
   // Hijack modal close
   document.getElementById("btnHijackClose").addEventListener("click", () => {
-    tone("click"); document.getElementById("hijackModal").classList.remove("open");
+    tone("click"); document.getElementById("hijackModal").classList.remove("open"); noteOverlayClose("hijackModal");
   });
 
   // Progressive 3-Level Hint System
@@ -4112,7 +4207,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       title: "第一幕 · 核验吊篮并封存",
       steps: [
         "19F 天台门没人刷卡，但维保工头金永浩提到 19F 墙内有 380V 副控手动箱可直接放吊篮。",
-        "校时后注意：21:42 KST 碎表已在 12M 停摆，21:56 KST（慢表 21:45）的刷卡是凶手布置；22:02 KST 磁锁由 18F 远程断电复位闭合，共犯已提前离开 17F。",
+        "校时后注意：21:42 KST 碎表已在 12M 停摆，21:56 KST（慢表 21:45）的刷卡是凶手布置；22:02 KST 磁锁由 18F 远程断电复位闭合，共犯已提前离开 17F。伪遗书落笔“21 时 45 分”恰为东翼慢表读数（标准时 21:56）——真死者不可能预知凶手慢表，反成伪造铁证。",
         "打开 380V 吊篮电流，摘录 22:15:00 LOAD_DROP（或 22:15:10 单人回升 14.6A）一行，再回 [F5 手记] 写下判断并点击 [F9 封存第一幕]。"
       ]
     };
@@ -4168,12 +4263,13 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   document.getElementById("btnHint").addEventListener("click", () => {
     tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
     document.getElementById("hintModal").classList.add("open");
+    noteOverlayOpen("hintModal");
   });
   document.getElementById("btnHintNext").addEventListener("click", () => {
     tone("click"); hintLvl++; renderHint();
   });
   document.getElementById("btnHintClose").addEventListener("click", () => {
-    document.getElementById("hintModal").classList.remove("open");
+    document.getElementById("hintModal").classList.remove("open"); noteOverlayClose("hintModal");
   });
 
   // Image Zoom Lightbox (event delegation on panes + darkroom contrast/invert)
@@ -4198,24 +4294,93 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     document.getElementById("zoomCap").textContent = img.alt || "档案图片放大检视";
     setZoomMode("raw");
     zoomModal.classList.add("open");
+    noteOverlayOpen("imgZoomModal");
     tone("click");
   });
-  document.getElementById("btnZoomClose").addEventListener("click", () => zoomModal.classList.remove("open"));
-  zoomModal.addEventListener("click", (e) => { if (e.target === zoomModal) zoomModal.classList.remove("open"); });
+  document.getElementById("btnZoomClose").addEventListener("click", () => { zoomModal.classList.remove("open"); noteOverlayClose("imgZoomModal"); });
+  zoomModal.addEventListener("click", (e) => { if (e.target === zoomModal) { zoomModal.classList.remove("open"); noteOverlayClose("imgZoomModal"); } });
+
+  /* ── Topmost-only overlay stack (Esc / [×] / Enter) ── */
+  const OVERLAY_SELECTOR = ".modal-bg, .boot-overlay, .reveal-flash, .dir-pane";
+  const overlayStack = [];
+  function isOverlayVisible(el) {
+    if (!el) return false;
+    if (el.id === "revealFlash") return el.classList.contains("show");
+    if (el.id === "bootOverlay") return !el.classList.contains("hidden");
+    if (el.id === "dirPane") return el.classList.contains("open");
+    return el.classList.contains("open");
+  }
+  function syncOverlayStack() {
+    for (let i = overlayStack.length - 1; i >= 0; i--) {
+      if (!isOverlayVisible(document.getElementById(overlayStack[i]))) overlayStack.splice(i, 1);
+    }
+    document.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
+      if (isOverlayVisible(el) && !overlayStack.includes(el.id)) overlayStack.push(el.id);
+    });
+    overlayStack.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains("modal-bg")) el.style.zIndex = String(940 + idx);
+    });
+  }
+  function noteOverlayOpen(id) {
+    const idx = overlayStack.indexOf(id);
+    if (idx !== -1) overlayStack.splice(idx, 1);
+    overlayStack.push(id);
+    syncOverlayStack();
+  }
+  function noteOverlayClose(id) {
+    const idx = overlayStack.indexOf(id);
+    if (idx !== -1) overlayStack.splice(idx, 1);
+    syncOverlayStack();
+  }
+  function getTopOverlay() {
+    syncOverlayStack();
+    for (let i = overlayStack.length - 1; i >= 0; i--) {
+      const el = document.getElementById(overlayStack[i]);
+      if (isOverlayVisible(el)) return el;
+    }
+    return null;
+  }
+  function closeOverlayEl(el) {
+    if (!el) return false;
+    if (el.id === "cutsceneModal") closeCutscene();
+    else if (el.id === "revealFlash") { clearTimeout(el._t); el.classList.remove("show"); }
+    else el.classList.remove("open");
+    noteOverlayClose(el.id);
+    return true;
+  }
+  document.querySelectorAll(".win-dlg-bar .dlg-x[data-close]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tone("click");
+      closeOverlayEl(document.getElementById(btn.getAttribute("data-close")));
+    });
+  });
+  document.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
+    new MutationObserver(() => {
+      if (isOverlayVisible(el)) noteOverlayOpen(el.id);
+      else noteOverlayClose(el.id);
+    }).observe(el, { attributes: true, attributeFilter: ["class"] });
+  });
+
   document.addEventListener("keydown", (e) => {
     if (!state.bootSeen && !document.getElementById("bootOverlay").classList.contains("hidden")) {
       if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnBootEnter").click(); }
       return;
     }
     if (e.key === "Escape") {
-      zoomModal.classList.remove("open");
-      document.getElementById("revealFlash")?.classList.remove("show");
-      document.getElementById("hintModal").classList.remove("open");
-      document.getElementById("hijackModal").classList.remove("open");
-      document.getElementById("saveModal").classList.remove("open");
-      document.getElementById("resetModal").classList.remove("open");
-      document.getElementById("dirPane").classList.remove("open");
-      closeCutscene();
+      const top = getTopOverlay();
+      if (top) { e.preventDefault(); closeOverlayEl(top); }
+      return;
+    }
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const top = getTopOverlay();
+      if (top && top.id === "cutsceneModal") { e.preventDefault(); tone("click"); closeCutscene(); return; }
+      if (top && top.id === "revealFlash") { e.preventDefault(); closeOverlayEl(top); return; }
+    }
+    const topNow = getTopOverlay();
+    if (topNow && topNow.id === "revealFlash") {
+      if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); closeOverlayEl(topNow); }
       return;
     }
     if (e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector(".modal-bg.open")) {
@@ -4248,8 +4413,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     document.getElementById("importBox").value = "";
     document.getElementById("saveErr").textContent = "";
     saveModal.classList.add("open");
+    noteOverlayOpen("saveModal");
   });
-  document.getElementById("btnCloseSave").addEventListener("click", () => saveModal.classList.remove("open"));
+  document.getElementById("btnCloseSave").addEventListener("click", () => { saveModal.classList.remove("open"); noteOverlayClose("saveModal"); });
   document.getElementById("btnCopySave").addEventListener("click", () => {
     const b = document.getElementById("exportBox"); b.select();
     const fallback = () => { try { document.execCommand("copy"); setStatus("记录串已复制。"); } catch (e2) { setStatus("复制受限，请手动全选复制。", "err"); } };
@@ -4262,27 +4428,34 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       const raw = document.getElementById("importBox").value.replace(/\s+/g, "");
       if (!raw || raw.length > 131072) throw new Error("len");
       const parsed = dec(raw);
-      if (!parsed || typeof parsed !== "object" || !parsed.unlocked) throw new Error("bad");
-      const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked);
+      if (!parsed || typeof parsed !== "object") throw new Error("bad");
+      if (hasForeignPartMarkers(parsed)) throw new Error("cross_part");
+      if (!parsed.unlocked || typeof parsed.unlocked !== "object") throw new Error("bad");
+      const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked) || ("act2Sealed" in parsed.unlocked) || ("b2Solved" in parsed.unlocked);
       if (!isPart2) throw new Error("bad");
-      state = hydrate(parsed); saveState(); saveModal.classList.remove("open");
+      state = hydrate(parsed); saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
       tone("ok"); renderAll(); setStatus("记录已恢复。", "ok");
     } catch (e) {
-      tone("err"); document.getElementById("saveErr").textContent = e && e.message === "len" ? "记录串过长或为空，已拒绝读取。" : "记录串无法识别。";
+      tone("err");
+      document.getElementById("saveErr").textContent = e && e.message === "len"
+        ? "记录串过长或为空，已拒绝读取。"
+        : e && e.message === "cross_part"
+          ? "各部作品存档独立，此处仅支持本部《济世大厦》存档码。"
+          : "记录串无法识别。";
     }
   });
 
   // Reset
   const resetModal = document.getElementById("resetModal");
-  document.getElementById("btnReset").addEventListener("click", () => resetModal.classList.add("open"));
-  document.getElementById("btnResetNo").addEventListener("click", () => resetModal.classList.remove("open"));
+  document.getElementById("btnReset").addEventListener("click", () => { resetModal.classList.add("open"); noteOverlayOpen("resetModal"); });
+  document.getElementById("btnResetNo").addEventListener("click", () => { resetModal.classList.remove("open"); noteOverlayClose("resetModal"); });
   document.getElementById("btnResetYes").addEventListener("click", () => {
     const preserved = persistEndingArchive(state.achievedEndings);
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
     state.achievedEndings = preserved;
-    resetModal.classList.remove("open"); renderAll();
+    resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
     setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
   });
   document.getElementById("btnResetFull")?.addEventListener("click", () => {
@@ -4290,7 +4463,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
-    resetModal.classList.remove("open"); renderAll();
+    resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
     setStatus("已彻底清空全部进度与永久结局印章。");
   });
 

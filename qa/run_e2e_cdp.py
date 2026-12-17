@@ -1,13 +1,26 @@
-import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
+import asyncio, base64, json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 
 import websockets
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML_PATH = Path(os.environ.get("PART2_HTML", ROOT / "index.html")).resolve()
+_html_env = os.environ.get("PART2_HTML")
+HTML_PATH = (ROOT / _html_env).resolve() if _html_env and not Path(_html_env).is_absolute() else Path(_html_env or (ROOT / "index.html")).resolve()
 FILE_URL = HTML_PATH.as_uri()
-REPORT_PATH = ROOT / "qa" / "e2e_report.json"
-PORT = int(os.environ.get("PART2_CDP_PORT", "9223"))
+_default_report = "e2e_report.json" if HTML_PATH == (ROOT / "index.html").resolve() else "e2e_report_src.json"
+REPORT_PATH = Path(os.environ.get("PART2_REPORT", ROOT / "qa" / _default_report)).resolve()
+
+
+def pick_port():
+    env_port = os.environ.get("PART2_CDP_PORT")
+    if env_port:
+        return int(env_port)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+PORT = pick_port()
 
 
 def find_browser():
@@ -107,7 +120,7 @@ async def run_all():
 
     try:
         ws_url = None
-        for _ in range(40):
+        for _ in range(80):
             try:
                 data = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json").read().decode())
                 for t in data:
@@ -144,7 +157,8 @@ async def run_all():
             polish_ui_ok = await cdp.js("""(() => {
               const hasUnread = document.querySelectorAll('.dir-file.unread').length >= 5;
               document.querySelector('.ev-photo').click();
-              const zOpen = document.getElementById('imgZoomModal').classList.contains('open') && document.getElementById('zoomImg').src.startsWith('data:image/');
+              const zImg = document.getElementById('zoomImg');
+              const zOpen = document.getElementById('imgZoomModal').classList.contains('open') && zImg.complete && zImg.naturalWidth > 0 && (zImg.src.startsWith('data:image/') || zImg.src.startsWith('file:'));
               document.getElementById('btnZoomClose').click();
               document.getElementById('btnHint').click();
               const h1 = document.getElementById('hintStage').textContent.includes('1 / 3');
@@ -191,6 +205,33 @@ async def run_all():
               return !bad1 && !bad2 && good;
             })()""")
             check("03_act1_js0412_mount_12m_and_plc_boundary", plc_bound)
+
+            # 03b. Blueprint rev/elev formats (20.50R / 41.00M) & full-width PLC input accepted
+            plc_suffix = await cdp.js("""(() => {
+              const resetMount = () => {
+                const raw = btoa(unescape(encodeURIComponent(JSON.stringify({ unlocked: { eastSynced: true } }))));
+                document.getElementById('btnSave').click();
+                document.getElementById('importBox').value = raw;
+                document.getElementById('btnImportSave').click();
+                document.querySelector('[data-doc="js10"]').click();
+              };
+              const tryCmd = (v) => {
+                const form = document.querySelector('[data-role="plc-form"]');
+                if (!form || !form.querySelector('[data-plc-cmd]')) return false;
+                const inp = form.querySelector('[data-plc-cmd]');
+                inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true }));
+                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                return JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).unlocked.mounted12M === true;
+              };
+              resetMount();
+              const okR = tryCmd('JS-0412 20.50R');
+              resetMount();
+              const okM = tryCmd('JS-0412 41.00M');
+              resetMount();
+              const okWide = tryCmd('ＪＳ－０４１２ ２０．５０Ｒ');
+              return okR && okM && okWide;
+            })()""")
+            check("03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted", plc_suffix)
 
             cctv_ok = await cdp.js("""(() => {
               document.querySelector('[data-doc="cctv17"]').click();
@@ -259,13 +300,50 @@ async def run_all():
 
             # 07c. Dispatch cannot be bypassed before Act 3 seal
             gate_ok = await cdp.js("""(() => {
-              const raw = btoa(unescape(encodeURIComponent(JSON.stringify({ unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true }, paneA: 'dispatch' }))));
+              const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                paneA: 'dispatch'
+              }))));
               document.getElementById('btnSave').click();
               document.getElementById('importBox').value = raw;
               document.getElementById('btnImportSave').click();
               return !document.querySelector('[data-doc="dispatch"]') && !document.getElementById('paneABody').textContent.includes('执行 06:00');
             })()""")
             check("07c_act4_cannot_be_opened_before_act3_seal", gate_ok)
+
+            # 07d. Crafted skip-level / direct-ending-C save must be converged by unlock DAG
+            dag_ok = await cdp.js("""(() => {
+              const importObj = (obj) => {
+                document.getElementById('btnSave').click();
+                document.getElementById('importBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+                document.getElementById('btnImportSave').click();
+                return JSON.parse(localStorage.getItem('jise_net_v32_full_v6'));
+              };
+              // Case 1: no clock sync, no power clip, forged act3Sealed + ending C
+              const s1 = importObj({
+                unlocked: { eastSynced: false, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true, act3Sealed: true },
+                ending: 'C', paneA: 'endingView'
+              });
+              const c1 = !s1.unlocked.mounted12M && !s1.unlocked.act1Sealed && !s1.unlocked.act3Sealed && s1.ending === null
+                && !document.querySelector('[data-doc="dispatch"]') && !document.querySelector('[data-doc="endingView"]');
+              // Case 2: clock synced + mounted12M, but act1Sealed forged without key 380V clip
+              const s2 = importObj({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true, act3Sealed: true },
+                clips: [{ id: 'pwr_1', src: 'PWR_380V_RF.csv', text: 'non-key row' }],
+                ending: 'C', paneA: 'endingView'
+              });
+              const c2 = s2.unlocked.eastSynced && s2.unlocked.mounted12M && !s2.unlocked.act1Sealed && !s2.unlocked.act2Sealed && s2.ending === null;
+              // Restore valid Act 3 entry state for subsequent Act 3 tests
+              importObj({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金'
+              });
+              return c1 && c2;
+            })()""")
+            check("07d_import_skip_act1_and_direct_ending_C_converged_by_DAG", dag_ok)
 
             # 08-10. Act 3: wrong lockdown time rejected, Morse SVG 35 pulses, mute during playback, B2 solve & F11 seal
             morse_ok = await cdp.js("""(() => {
@@ -290,6 +368,17 @@ async def run_all():
             })()""")
             check("09_act3_b2_anti_bruteforce_aggregate_then_guided", b2_reject)
 
+            # 09b. Non-zero seconds (02:41:30) must NOT pass as 02:41:00
+            b2_sec_reject = await cdp.js("""(() => {
+              document.querySelector('[data-doc="b2tty"]').click();
+              const set = (k, v) => { const el = document.querySelector(`[data-b2="${k}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              set('lockTime', '02:41:30'); set('lockBy', '徐明泽');
+              set('name', '崔恩贞'); set('door', 'B2-204'); set('code', '204248');
+              document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              return !JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).unlocked.b2Solved;
+            })()""")
+            check("09b_act3_b2_nonzero_seconds_024130_rejected", b2_sec_reject)
+
             await cdp.js("document.getElementById('btnSound').click()")  # mute
             await cdp.js('document.querySelector(\'[data-doc="g06"]\').click()')
             mute_ok = await cdp.js("""(() => {
@@ -298,13 +387,51 @@ async def run_all():
             })()""")
             check("10_global_mute_strict_compliance", mute_ok)
 
-            b2_ok = await cdp.js("""(() => {
+            # 11a. Full-width ０２：４１ accepted; revealFlash waits for cutscene close, persists until clicked
+            b2_fw = await cdp.js("""(async () => {
               document.querySelector('[data-doc="b2tty"]').click();
               const set = (k, v) => { const el = document.querySelector(`[data-b2="${k}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
-              set('lockTime', '02:41'); set('lockBy', '徐明泽');
+              set('lockTime', '０２：４１'); set('lockBy', '徐明泽');
               set('name', '崔恩贞'); set('door', 'B2-204'); set('code', '204248');
               document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              const solved = JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).unlocked.b2Solved;
+              const cutOpen = document.getElementById('cutsceneModal').classList.contains('open');
+              const rfHiddenDuringCut = !document.getElementById('revealFlash').classList.contains('show');
               document.getElementById('btnCutClose').click();
+              const rfShownAfterCut = document.getElementById('revealFlash').classList.contains('show');
+              await new Promise(r => setTimeout(r, 1500));
+              const rfStillShown = document.getElementById('revealFlash').classList.contains('show');
+              document.getElementById('revealFlash').click();
+              const rfDismissed = !document.getElementById('revealFlash').classList.contains('show');
+              return solved && cutOpen && rfHiddenDuringCut && rfShownAfterCut && rfStillShown && rfDismissed;
+            })()""")
+            check("11a_act3_b2_fullwidth_0241_and_reveal_after_cutscene_click_dismiss", b2_fw)
+
+            # 11b. HH:MM:SS (02:41:00) also accepted
+            b2_hms = await cdp.js("""(() => {
+              const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金'
+              }))));
+              document.getElementById('btnSave').click();
+              document.getElementById('importBox').value = raw;
+              document.getElementById('btnImportSave').click();
+              document.querySelector('[data-doc="b2tty"]').click();
+              const set = (k, v) => { const el = document.querySelector(`[data-b2="${k}"]`); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              set('lockTime', '02:41:00'); set('lockBy', '徐明泽');
+              set('name', '郑秀妍'); set('door', '204'); set('code', '204248');
+              document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              const solved = JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).unlocked.b2Solved;
+              document.getElementById('btnCutClose').click();
+              document.getElementById('revealFlash').click();
+              return solved;
+            })()""")
+            check("11b_act3_b2_hhmmss_024100_accepted", b2_hms)
+
+            b2_ok = await cdp.js("""(() => {
+              document.querySelector('[data-doc="b2tty"]').click();
               const hasSealBtn = !!document.querySelector('[data-role="go-seal3"]');
               document.querySelector('[data-role="go-seal3"]').click();
               const box = document.getElementById('conclusionAct3Box');
@@ -431,7 +558,10 @@ async def run_all():
             f4_ok = await cdp.js("""(() => {
               const raw = btoa(unescape(encodeURIComponent(JSON.stringify({
                 bootSeen: true,
-                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true },
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '17F 坠亡系共犯盗卡并借吊篮伪造的密室自杀',
+                conclusionAct2: '济世大厦地皮与政治庇护均来自五海十二亿黑金',
                 boardCards: [
                   { id: 'dup', docId: 'js04', title: 'A' },
                   { id: 'dup', docId: 'js10', title: 'B' }
@@ -465,6 +595,67 @@ async def run_all():
             })()""")
             check("23_f4_dedupe_pin_core_logs_edit_title_and_export", f4_ok["dedup"] and f4_ok["pinnedAll"] and "19F 无刷卡如何运尸？" in f4_ok["cVal"], str(f4_ok))
 
+            # 23a. F4 link tag layer stays above occluding card (elementFromPoint) + bottom strip edit & delete
+            f4_occ = await cdp.js("""(() => {
+              document.getElementById('btnBoard').click();
+              const st = JSON.parse(localStorage.getItem('jise_net_v32_full_v6'));
+              const cs = st.boardCards;
+              if (cs.length < 3) return { ok: false, reason: 'need >=3 cards' };
+              const mx = (cs[0].x + 107 + cs[1].x + 107) / 2, my = (cs[0].y + 52 + cs[1].y + 52) / 2;
+              const mod = JSON.parse(JSON.stringify(st));
+              mod.boardCards[2].x = Math.max(0, mx - 100);
+              mod.boardCards[2].y = Math.max(0, my - 40);
+              mod.boardLinks = [{ id: 'lk_occ', from: cs[0].id, to: cs[1].id, kind: 'conflict', label: '互证关联' }];
+              document.getElementById('btnSave').click();
+              document.getElementById('importBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(mod))));
+              document.getElementById('btnImportSave').click();
+              const stage = document.getElementById('boardStage');
+              stage.scrollLeft = Math.max(0, mx - 300); stage.scrollTop = Math.max(0, my - 150);
+              const sr = document.getElementById('boardCanvas').getBoundingClientRect();
+              const hit = document.elementFromPoint(sr.left + mx, sr.top + my);
+              const hitTag = Boolean(hit && hit.closest('[data-link-id="lk_occ"]'));
+              const tagsZ = Number(getComputedStyle(document.querySelector('.board-svg-tags')).zIndex);
+              const cardZ = Number(getComputedStyle(document.querySelector('.b-card')).zIndex);
+              document.querySelector('[data-link-id="lk_occ"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              const editOpened = Boolean(document.getElementById('boardLinkLabelInput'));
+              if (editOpened) {
+                document.getElementById('boardLinkLabelInput').value = '时间冲突';
+                document.getElementById('btnSaveLinkLabel').click();
+              }
+              const afterEdit = JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).boardLinks[0]?.label;
+              document.querySelector('[data-link-jump="lk_occ"]')?.click();
+              const stripOpened = Boolean(document.getElementById('boardLinkLabelInput'));
+              document.getElementById('btnDeleteLink')?.click();
+              const deleted = JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).boardLinks.length === 0;
+              return { ok: tagsZ > cardZ && hitTag && editOpened && afterEdit === '时间冲突' && stripOpened && deleted, tagsZ, cardZ, hitTag, editOpened, afterEdit, stripOpened, deleted };
+            })()""")
+            check("23a_f4_occluded_link_tag_hit_test_and_strip_edit", f4_occ["ok"], str(f4_occ))
+
+            # 23b. F4 custom card title & note XSS escaping
+            f4_xss = await cdp.js("""(() => {
+              window.__XSS = 0;
+              document.getElementById('btnBoard').click();
+              document.getElementById('btnAddOpenCard').click();
+              const pickLast = () => { const cs = document.querySelectorAll('.b-card'); return cs[cs.length - 1]; };
+              const inp = pickLast().querySelector('.b-title-input');
+              inp.value = '<img src=x onerror=window.__XSS=11>';
+              inp.dispatchEvent(new Event('input', { bubbles: true }));
+              const ta = pickLast().querySelector('.b-note');
+              ta.value = '<script>window.__XSS=12</script>';
+              ta.dispatchEvent(new Event('input', { bubbles: true }));
+              document.getElementById('btnBoard').click();
+              const card = pickLast();
+              const titleInp = card.querySelector('.b-title-input');
+              const noteTa = card.querySelector('.b-note');
+              return window.__XSS === 0
+                && !!titleInp && !!noteTa
+                && titleInp.value === '<img src=x onerror=window.__XSS=11>'
+                && noteTa.value === '<script>window.__XSS=12</script>'
+                && !card.querySelector('img')
+                && !card.querySelector('script');
+            })()""")
+            check("23b_f4_custom_card_title_note_xss_escaped", f4_xss)
+
             media_ok = await cdp.js("""(() => {
               if (document.getElementById('btnSound').textContent === '[音:关]') document.getElementById('btnSound').click();
               document.querySelector('[data-doc="g06"]').click();
@@ -480,6 +671,34 @@ async def run_all():
               return { playing, stopped, escClosed, touchCss };
             })()""")
             check("24_mute_stops_morse_and_esc_closes_modal_and_touch_css", media_ok["playing"] and media_ok["stopped"] and media_ok["escClosed"] and media_ok["touchCss"] == "none", str(media_ok))
+
+            # 24b. Esc closes only topmost overlay, cutscene Esc clears video, titlebar [x] closes dialog
+            overlay_ok = await cdp.js("""(() => {
+              // Open cutscene via Act 1 seal flow simulation: use dispatch or directly click through save + hint
+              document.getElementById('btnHint').click();
+              document.getElementById('btnSave').click();
+              // Both hintModal and saveModal open; Esc must close ONLY saveModal (topmost)
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              const afterEsc1 = !document.getElementById('saveModal').classList.contains('open') && document.getElementById('hintModal').classList.contains('open');
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              const afterEsc2 = !document.getElementById('hintModal').classList.contains('open');
+              // Titlebar [x] close binding
+              document.getElementById('btnSave').click();
+              document.querySelector('#saveModal .dlg-x[data-close="saveModal"]').click();
+              const xSave = !document.getElementById('saveModal').classList.contains('open');
+              document.getElementById('btnReset').click();
+              document.querySelector('#resetModal .dlg-x[data-close="resetModal"]').click();
+              const xReset = !document.getElementById('resetModal').classList.contains('open');
+              // Cutscene video Esc clears #cutMedia
+              document.getElementById('btnCutClose').click();
+              const cut = document.getElementById('cutsceneModal');
+              cut.classList.add('open');
+              document.getElementById('cutMedia').innerHTML = '<video class="cut-vid" src="data:video/mp4;base64,AAAA" autoplay loop></video>';
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+              const cutEsc = !cut.classList.contains('open') && document.getElementById('cutMedia').innerHTML === '';
+              return afterEsc1 && afterEsc2 && xSave && xReset && cutEsc;
+            })()""")
+            check("24b_esc_topmost_only_cutscene_video_cleared_and_titlebar_x_close", overlay_ok)
 
             text_ok = await cdp.js("""(() => {
               const html = document.documentElement.innerHTML;
@@ -557,7 +776,23 @@ async def run_all():
               document.getElementById('btnBootEnter').click();
               return shown && !!document.querySelector('[data-doc="kang94"]');
             })()""")
-            check("25e_no_cross_save_autodetect_and_p1_import_rejected", (not auto_p1_ok) and await cdp.js("(() => { document.getElementById('btnSave').click(); document.getElementById('importBox').value = btoa(JSON.stringify({unlocked:{oh033:true},achievedEnding:'C'})); document.getElementById('btnImportSave').click(); const err = document.getElementById('saveErr').textContent; document.getElementById('btnCloseSave').click(); return err.includes('无法识别'); })()"))
+            check("25e_no_cross_save_autodetect_and_p1_import_rejected", (not auto_p1_ok) and await cdp.js("(() => { document.getElementById('btnSave').click(); document.getElementById('importBox').value = btoa(JSON.stringify({unlocked:{oh033:true},achievedEnding:'C'})); document.getElementById('btnImportSave').click(); const err = document.getElementById('saveErr').textContent; document.getElementById('btnCloseSave').click(); return err.includes('各部作品存档独立'); })()"))
+
+            # 25g. Part 1 (vaultInput/summaryForm) & Part 3 (interlockSlots/briefcaseChecks) explicit independence notice
+            cross_msg_ok = await cdp.js("""(() => {
+              const tryImport = (obj) => {
+                document.getElementById('btnSave').click();
+                document.getElementById('importBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+                document.getElementById('btnImportSave').click();
+                const err = document.getElementById('saveErr').textContent;
+                document.getElementById('btnCloseSave').click();
+                return err === '各部作品存档独立，此处仅支持本部《济世大厦》存档码。';
+              };
+              const p1 = tryImport({ wuhai_part1: true, unlocked: { oh033: true }, vaultInput: '051401', summaryForm: { q1a: 'doc07' } });
+              const p3 = tryImport({ guihai: true, node: 4, interlockSlots: { g1_s1: 'tok' }, briefcaseChecks: { el1: ['a'] } });
+              return p1 && p3;
+            })()""")
+            check("25g_part1_and_part3_save_codes_explicit_independence_notice", cross_msg_ok)
 
             # 25f. Verify darkroom lightbox filters, eye-care mode & permanent ending archive survives reset
             ux4_ok = await cdp.js("""(() => {
@@ -584,6 +819,24 @@ async def run_all():
             check("26_console_zero_errors", len(cdp.console_errors) == 0, str(cdp.console_errors))
             check("27_page_zero_exceptions", len(cdp.page_errors) == 0, str(cdp.page_errors))
             check("28_offline_zero_external_http", len(cdp.ext_requests) == 0, str(cdp.ext_requests))
+
+            # 29. Unpacked split source (src/jise_net_act1_unpacked.html) first-screen load
+            if HTML_PATH.name != "jise_net_act1_unpacked.html":
+                split_err_start = len(cdp.page_errors) + len(cdp.console_errors)
+                await cdp.send("Page.navigate", {"url": (ROOT / "src" / "jise_net_act1_unpacked.html").as_uri()})
+                await asyncio.sleep(0.9)
+                split_ok = await cdp.js("""(() => {
+                  const bootVis = !document.getElementById('bootOverlay').classList.contains('hidden');
+                  document.getElementById('btnBootEnter').click();
+                  const imgs = [...document.querySelectorAll('img')];
+                  const imgsOk = imgs.length >= 2 && imgs.every(i => i.complete && i.naturalWidth > 0);
+                  const txt = document.getElementById('paneABody').textContent;
+                  return bootVis && imgsOk && txt.includes('牛皮纸箱里的便签') && document.getElementById('paneAPath').textContent.includes('BOX_NOTE.txt');
+                })()""")
+                split_errs = (len(cdp.page_errors) + len(cdp.console_errors)) - split_err_start
+                check("29_split_src_unpacked_first_screen_loads", split_ok and split_errs == 0, f"errors={split_errs}")
+            else:
+                check("29_split_src_unpacked_first_screen_loads", True, "running directly on unpacked src")
 
     finally:
         proc.terminate()

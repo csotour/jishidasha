@@ -1,14 +1,17 @@
-"""Rebuild Part 2 archival evidence images, normalize filenames, and inline the single-file index.html.
+"""Rebuild Part 2 archival evidence images (optional) and inline the single-file index.html.
 
 Usage (from bundle root):
-    python tools/build_bundle.py
+    python tools/build_bundle.py            # inline src + assets into index.html (no image redraw)
+    python tools/build_bundle.py --images   # regenerate synthetic evidence images, then inline
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import base64
+import math
 import mimetypes
 import random
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 IMG_DIR = ROOT / "assets" / "images"
@@ -139,7 +142,8 @@ def draw_para(draw, x, y, text, font, width, fill=(28, 26, 22), lh=None):
 
 
 def mount_on_desk(doc, label, tilt=0.45):
-    dw, dh = 800, int(800 * doc.height / doc.width)
+    dw = 784
+    dh = max(1, int(round(dw * doc.height / doc.width)))
     doc = doc.resize((dw, dh), Image.LANCZOS)
     canvas = Image.new("RGB", (dw + 96, dh + 96), (34, 30, 26))
     # Subtle wood desk grain
@@ -161,9 +165,187 @@ def mount_on_desk(doc, label, tilt=0.45):
     canvas.paste(rot_doc, (ox, oy), rot_doc)
     canvas = canvas.convert("RGB")
     d = ImageDraw.Draw(canvas)
-    d.rectangle((42, 10, 42 + 290, 38), fill=(228, 222, 204), outline=(90, 82, 66))
-    d.text((50, 14), label, font=fnt(14), fill=(45, 40, 32))
+    tag_font = fnt(14)
+    tag_w = min(canvas.width - 24, max(180, int(d.textlength(label, font=tag_font)) + 18))
+    d.rectangle((12, 10, 12 + tag_w, 36), fill=(228, 222, 204), outline=(90, 82, 66))
+    d.text((20, 13), label, font=tag_font, fill=(45, 40, 32))
+    if canvas.width > 880:
+        canvas = canvas.resize((880, int(round(canvas.height * 880 / canvas.width))), Image.LANCZOS)
     return canvas
+
+
+def gen_1982_deed():
+    """1982 '00号土地划拨令' charred fragment on a brushed metal tray (zero textless burnt paper)."""
+    rng = random.Random(19820827)
+    W, H = 840, 680
+    canvas = Image.new("RGB", (W, H), (30, 34, 40))
+    d = ImageDraw.Draw(canvas)
+    for y in range(H):
+        shade = int(8 * (1 - abs(y - H * 0.45) / (H * 0.6)))
+        d.line((0, y, W, y), fill=(30 + shade // 2, 34 + shade // 2, 40 + shade // 2))
+
+    # Brushed steel evidence tray with rolled rim
+    tray_box = (28, 54, W - 28, H - 34)
+    tray = Image.new("RGB", (tray_box[2] - tray_box[0], tray_box[3] - tray_box[1]), (74, 78, 80))
+    tpx = tray.load()
+    for y in range(tray.height):
+        base = 66 + int(16 * (1 - abs(y - tray.height * 0.42) / (tray.height * 0.65)))
+        streak = rng.randint(-3, 3)
+        for x in range(tray.width):
+            n = max(-4, min(4, streak + rng.randint(-2, 2)))
+            tpx[x, y] = (base + n, base + 3 + n, base + 5 + n)
+    td = ImageDraw.Draw(tray)
+    for _ in range(26):
+        sx = rng.randint(18, tray.width - 18)
+        sy = rng.randint(18, tray.height - 18)
+        ln = rng.randint(20, 110)
+        td.line((sx, sy, min(tray.width - 10, sx + ln), sy + rng.randint(-2, 2)), fill=(96, 100, 102), width=1)
+    td.rounded_rectangle((0, 0, tray.width - 1, tray.height - 1), radius=18, outline=(118, 123, 126), width=5)
+    td.rounded_rectangle((9, 9, tray.width - 10, tray.height - 10), radius=13, outline=(44, 47, 49), width=3)
+    td.rounded_rectangle((13, 13, tray.width - 14, tray.height - 14), radius=11, outline=(92, 96, 98), width=1)
+    canvas.paste(tray, (tray_box[0], tray_box[1]))
+
+    # Loose ash & soot specks on tray
+    for _ in range(180):
+        ax = rng.randint(70, W - 70)
+        ay = rng.randint(95, H - 70)
+        r = rng.choice([1, 1, 2, 2, 3])
+        c = rng.choice([(28, 25, 23), (42, 38, 34), (55, 50, 44), (20, 18, 17)])
+        d.ellipse((ax - r, ay - r, ax + r, ay + r), fill=c)
+
+    # Surviving paper core (unburned interior, aligned with Part 3 ev_land_order_00_web.jpg)
+    pw, ph = 660, 450
+    paper = make_paper(pw, ph, rgb=(234, 224, 198), seed=82, fold=False)
+    pd = ImageDraw.Draw(paper)
+    ink = (30, 26, 22)
+    pd.text((76, 66), "1982 年龙山沿海 00 号土地划拨令", font=fnt(22), fill=ink)
+    pd.line((76, 104, 492, 104), fill=(62, 54, 42), width=1)
+    pd.text((66, 124), "……龙山沿海旧疗养院旧址及填海毗邻地块……", font=fnt(17), fill=(64, 54, 42))
+    pd.text((62, 160), "……准予设立木雕出口厂及配套慈爱院舍……", font=fnt(17), fill=(78, 66, 50))
+    # Soot-blackened handler line: surname before 点灯人 burned away
+    pd.text((252, 336), "点灯人  00 号", font=fnt(23), fill=(22, 19, 16))
+    pd.text((252, 374), "（1982.08.27 残存经办落款）", font=fnt(13), fill=(92, 76, 56))
+    # Residual square seal at top-right
+    seal_layer = Image.new("RGBA", paper.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(seal_layer)
+    sx0, sy0, sx1, sy1 = 490, 54, 602, 166
+    sd.rectangle((sx0, sy0, sx1, sy1), outline=(166, 38, 32, 175), width=4)
+    sd.rectangle((sx0 + 6, sy0 + 6, sx1 - 6, sy1 - 6), outline=(166, 38, 32, 130), width=1)
+    sd.multiline_text(((sx0 + sx1) // 2, (sy0 + sy1) // 2), "龙山郡\n土地核签", font=fnt(17), fill=(166, 38, 32, 165), anchor="mm", align="center", spacing=4)
+    for _ in range(420):
+        px_s, py_s = rng.randint(sx0 - 2, sx1 + 2), rng.randint(sy0 - 2, sy1 + 2)
+        sd.point((px_s, py_s), fill=(0, 0, 0, 0))
+    paper = Image.alpha_composite(paper.convert("RGBA"), seal_layer).convert("RGB")
+
+    def jagged_poly(inset, dy=0):
+        cx, cy = pw / 2, ph / 2 + dy
+        pts = []
+        n = 72
+        phases = [rng.uniform(0, 6.28) for _ in range(4)]
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            wob = (0.055 * math.sin(3 * a + phases[0])
+                   + 0.045 * math.sin(7 * a + phases[1])
+                   + 0.028 * math.sin(13 * a + phases[2])
+                   + rng.uniform(-0.018, 0.018))
+            rx = (pw / 2 - inset) * (0.95 + wob)
+            ry = (ph / 2 - inset) * (0.94 + wob * 1.15)
+            pts.append((cx + rx * math.cos(a), cy + ry * math.sin(a)))
+        return pts
+
+    def poly_mask(inset, blur, dy=0):
+        m = Image.new("L", (pw + 80, ph + 80), 0)
+        md = ImageDraw.Draw(m)
+        md.polygon([(x + 40, y + 40) for x, y in jagged_poly(inset, dy)], fill=255)
+        return m.filter(ImageFilter.GaussianBlur(blur))
+
+    m_outer = poly_mask(-22, 1.1, dy=4)
+    m_mid = poly_mask(6, 4.5, dy=18)
+    m_inner = poly_mask(14, 2.4, dy=26)
+    # Keep the surviving half-line header and upper-right seal crisp and fully legible
+    hdr_outer = Image.new("L", m_outer.size, 0)
+    ImageDraw.Draw(hdr_outer).rounded_rectangle((58, 52, 662, 196), radius=22, fill=255)
+    m_outer = ImageChops.lighter(m_outer, hdr_outer.filter(ImageFilter.GaussianBlur(1.1)))
+    hdr_mid = Image.new("L", m_mid.size, 0)
+    ImageDraw.Draw(hdr_mid).rounded_rectangle((76, 70, 644, 180), radius=18, fill=255)
+    m_mid = ImageChops.lighter(m_mid, hdr_mid.filter(ImageFilter.GaussianBlur(4)))
+    hdr_inner = Image.new("L", m_inner.size, 0)
+    ImageDraw.Draw(hdr_inner).rounded_rectangle((98, 94, 614, 156), radius=14, fill=255)
+    m_inner = ImageChops.lighter(m_inner, hdr_inner.filter(ImageFilter.GaussianBlur(2.4)))
+
+    # Crumbly ash pits along outer char rim
+    opx = m_outer.load()
+    for _ in range(900):
+        ex, ey = rng.randint(20, pw + 59), rng.randint(20, ph + 59)
+        if 60 < opx[ex, ey] < 250:
+            r = rng.choice([1, 2, 3])
+            ImageDraw.Draw(m_outer).ellipse((ex - r, ey - r, ex + r, ey + r), fill=rng.choice([0, 40, 180]))
+
+    char_tex = Image.new("RGB", (pw + 80, ph + 80), (24, 20, 18))
+    cpx = char_tex.load()
+    for y in range(char_tex.height):
+        for x in range(char_tex.width):
+            g = rng.randint(-6, 10)
+            cpx[x, y] = (max(0, 24 + g), max(0, 20 + g), max(0, 18 + g))
+
+    # Scorched brown ring retains faint ghost of paper fibers
+    brown_base = ImageChops.multiply(paper, Image.new("RGB", paper.size, (118, 78, 42)))
+    brown_tex = Image.new("RGB", (pw + 80, ph + 80), (58, 34, 20))
+    brown_tex.paste(brown_base, (40, 40))
+    brown_tex = ImageChops.multiply(brown_tex, Image.new("RGB", brown_tex.size, (168, 132, 92)))
+
+    paper_pad = Image.new("RGB", (pw + 80, ph + 80), (60, 36, 20))
+    paper_pad.paste(paper, (40, 40))
+
+    frag = Image.new("RGB", (pw + 80, ph + 80))
+    frag.paste(char_tex, (0, 0), m_outer)
+    frag.paste(brown_tex, (0, 0), m_mid)
+    frag.paste(paper_pad, (0, 0), m_inner)
+    frag.putalpha(m_outer)
+
+    # Smoke-blackened halo over handler surname area (left of 点灯人)
+    soot = Image.new("RGBA", frag.size, (0, 0, 0, 0))
+    sot_d = ImageDraw.Draw(soot)
+    sot_d.ellipse((128, 306, 258, 396), fill=(22, 17, 13, 165))
+    sot_d.ellipse((210, 312, 440, 386), fill=(30, 23, 17, 55))
+    soot = soot.filter(ImageFilter.GaussianBlur(11))
+    soot.putalpha(ImageChops.multiply(soot.split()[3], m_inner))
+    frag = Image.alpha_composite(frag.convert("RGBA"), soot)
+
+    # Burnt hole where the handler's surname used to be
+    hole = Image.new("L", frag.size, 0)
+    hd = ImageDraw.Draw(hole)
+    hole_pts = [
+        (206 + 34 * math.cos(2 * math.pi * i / 12) + rng.randint(-7, 7),
+         352 + 17 * math.sin(2 * math.pi * i / 12) + rng.randint(-5, 5))
+        for i in range(12)
+    ]
+    hd.polygon(hole_pts, fill=235)
+    hole = hole.filter(ImageFilter.GaussianBlur(1.8))
+    hole_rim = hole.filter(ImageFilter.MaxFilter(9))
+    rim_only = ImageChops.subtract(hole_rim, hole)
+    frag.paste((28, 17, 10), (0, 0), rim_only)
+    frag.putalpha(ImageChops.subtract(frag.split()[3], hole))
+
+    angle = -1.6
+    frag_rot = frag.rotate(angle, resample=Image.BICUBIC, expand=True, fillcolor=(0, 0, 0, 0))
+    fx = (W - frag_rot.width) // 2
+    fy = 66 + (H - 100 - frag_rot.height) // 2
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    sh_solid = Image.new("RGBA", frag_rot.size, (0, 0, 0, 175))
+    shadow.paste(sh_solid, (fx + 8, fy + 10), frag_rot.split()[3])
+    shadow = shadow.filter(ImageFilter.GaussianBlur(8))
+    out = Image.alpha_composite(canvas.convert("RGBA"), shadow)
+    out.alpha_composite(frag_rot, (fx, fy))
+
+    out = out.convert("RGB")
+    od = ImageDraw.Draw(out)
+    label = "EV-971121-D · 1982《00号土地划拨令》焦边残页"
+    tag_font = fnt(14)
+    tag_w = int(od.textlength(label, font=tag_font)) + 20
+    od.rectangle((26, 10, 26 + tag_w, 38), fill=(230, 224, 206), outline=(88, 82, 68))
+    od.text((36, 15), label, font=tag_font, fill=(36, 32, 26))
+    return out
 
 
 def gen_registry():
@@ -323,13 +505,20 @@ def build_images():
         if old_p.exists():
             im = Image.open(old_p).convert("RGB")
             if im.width > 880:
-                im = im.resize((880, round(im.height * 880 / im.width)), Image.LANCZOS)
+                im = im.resize((880, int(round(im.height * 880 / im.width))), Image.LANCZOS)
             im.save(new_p, quality=86, optimize=True)
             old_p.unlink()
     gen_registry().save(IMG_DIR / "ev_1990_registry_web.jpg", quality=87, optimize=True)
     gen_equity().save(IMG_DIR / "ev_1987_equity_fax_web.jpg", quality=87, optimize=True)
     gen_carbon().save(IMG_DIR / "ev_1987_carbon_letter_web.jpg", quality=87, optimize=True)
     gen_17f_note().save(IMG_DIR / "ev_17f_note_evidence_web.jpg", quality=87, optimize=True)
+    gen_1982_deed().save(IMG_DIR / "ev_1982_land_deed_web.jpg", quality=88, optimize=True)
+    for p in sorted(IMG_DIR.glob("*.jpg")):
+        with Image.open(p) as im:
+            if im.width > 880:
+                resized = im.convert("RGB").resize((880, int(round(im.height * 880 / im.width))), Image.LANCZOS)
+                resized.save(p, quality=87, optimize=True)
+                print(f"Normalized width <= 880px: {p.name}")
 
 
 def inline_bundle():
@@ -338,7 +527,6 @@ def inline_bundle():
         raise ValueError("Hangul detected in Part 2 source HTML; localize to Chinese before building.")
     for old, new in RENAME_MAP.items():
         html = html.replace(old, new)
-    SRC_HTML.write_text(html, encoding="utf-8")
 
     def repl(match):
         rel = match.group(0)
@@ -355,5 +543,6 @@ def inline_bundle():
 
 
 if __name__ == "__main__":
-    build_images()
+    if "--images" in sys.argv:
+        build_images()
     inline_bundle()

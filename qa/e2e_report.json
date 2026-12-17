@@ -1,6 +1,6 @@
 {
-  "passed": 42,
-  "total": 42,
+  "passed": 52,
+  "total": 52,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -24,6 +24,11 @@
     },
     {
       "name": "03_act1_js0412_mount_12m_and_plc_boundary",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted",
       "pass": true,
       "detail": ""
     },
@@ -63,6 +68,11 @@
       "detail": ""
     },
     {
+      "name": "07d_import_skip_act1_and_direct_ending_C_converged_by_DAG",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "08_morse_svg_waveform_has_35_pulses",
       "pass": true,
       "detail": ""
@@ -73,7 +83,22 @@
       "detail": ""
     },
     {
+      "name": "09b_act3_b2_nonzero_seconds_024130_rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "10_global_mute_strict_compliance",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "11a_act3_b2_fullwidth_0241_and_reveal_after_cutscene_click_dismiss",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "11b_act3_b2_hhmmss_024100_accepted",
       "pass": true,
       "detail": ""
     },
@@ -163,9 +188,24 @@
       "detail": "{'dedup': True, 'pinnedAll': True, 'cVal': '[已印证] 19F 无刷卡如何运尸？'}"
     },
     {
+      "name": "23a_f4_occluded_link_tag_hit_test_and_strip_edit",
+      "pass": true,
+      "detail": "{'ok': True, 'tagsZ': 6, 'cardZ': 5, 'hitTag': True, 'editOpened': True, 'afterEdit': '时间冲突', 'stripOpened': True, 'deleted': True}"
+    },
+    {
+      "name": "23b_f4_custom_card_title_note_xss_escaped",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "24_mute_stops_morse_and_esc_closes_modal_and_touch_css",
       "pass": true,
       "detail": "{'playing': True, 'stopped': True, 'escClosed': True, 'touchCss': 'none'}"
+    },
+    {
+      "name": "24b_esc_topmost_only_cutscene_video_cleared_and_titlebar_x_close",
+      "pass": true,
+      "detail": ""
     },
     {
       "name": "25_park_id_age_consistent_and_spoiler_notes_removed",
@@ -193,6 +233,11 @@
       "detail": ""
     },
     {
+      "name": "25g_part1_and_part3_save_codes_explicit_independence_notice",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "25f_darkroom_lightbox_eyecare_and_ending_archive_survives_reset",
       "pass": true,
       "detail": ""
@@ -211,6 +256,11 @@
       "name": "28_offline_zero_external_http",
       "pass": true,
       "detail": "[]"
+    },
+    {
+      "name": "29_split_src_unpacked_first_screen_loads",
+      "pass": true,
+      "detail": "errors=0"
     }
   ]
 }
