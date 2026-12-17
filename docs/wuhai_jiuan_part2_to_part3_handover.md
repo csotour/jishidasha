@@ -2,7 +2,7 @@
 
 > **用途**：本文件用于将第二部《济世大厦》（`JISE-NET v3.2`）的最终封板成果、剧情定稿事实、存档数据结构与工程基线，完整交接给第三部《归海零点》（2002）开发团队。
 >
-> **正史优先级**：`三部曲总纲.md` 与 `https://github.com/csotour/guihai/blob/main/docs/第三部设计书_归海零点.md` 为主纲，本文件记录第二部已落地的全部锁定事实与工程基线。
+> **正史优先级**：`三部曲总纲.md` 与 `https://github.com/csotour/guihailingdian/blob/main/docs/第三部设计书_归海零点.md` 为主纲，本文件记录第二部已落地的全部锁定事实与工程基线。
 
 ## 1. 第二部封板交付基线
 
@@ -91,7 +91,7 @@
 
    * E2E 防线：任何新版本必须跑通全结局、恶意超长存档、XSS 转义与 4 档视口无溢出校验。
 
-2. **第三部编码前必须先定稿的 5 张表**（承接 `https://github.com/csotour/guihai/blob/main/docs/第三部设计书_归海零点.md`，已定稿于 `https://github.com/csotour/guihai/blob/main/docs/第三部数值与身份定稿表.md`）：
+2. **第三部编码前必须先定稿的 5 张表**（承接 `https://github.com/csotour/guihailingdian/blob/main/docs/第三部设计书_归海零点.md`，已定稿于 `https://github.com/csotour/guihailingdian/blob/main/docs/第三部数值与身份定稿表.md`）：
 
    * OH-023 新旧身份、年龄、体态、牙冠/根管特征及两份 X 光一一对应表；
 

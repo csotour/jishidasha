@@ -10,7 +10,7 @@
 - `qa/run_e2e_cdp.py` + `qa/e2e_report.json`：跨平台无头浏览器 E2E 自动化测试与最新实测报告。
 - `docs/第二部剧本_v1.md`：第二部剧本与分幕设计。
 - `docs/wuhai_jiuan_part2_to_part3_handover.md`：第二部定稿事实、人物状态与独立作品存档边界。
-- 第三部专属文档（设计书、UI 规范、数值定稿表、开工提示词）已统一收至 `https://github.com/csotour/guihai/blob/main/docs/`；系列总纲见 `三部曲总纲.md`。
+- 第三部专属文档（设计书、UI 规范、数值定稿表、开工提示词）已统一收至 `https://github.com/csotour/guihailingdian/blob/main/docs/`；系列总纲见 `三部曲总纲.md`。
 
 ## 本次全量修复要点
 
@@ -35,3 +35,5 @@ python qa/run_e2e_cdp.py
 ```
 
 修改前基线已备份至 `../archive/pre_part2_full_fix/`。
+
+> **系列总纲**：三部曲统一正史与总设计存放于第一部仓库 [docs/三部曲总纲.md](https://github.com/csotour/wuhaijiuan/blob/main/docs/%E4%B8%89%E9%83%A8%E6%9B%B2%E6%80%BB%E7%BA%B2.md)；本仓库仅维护本部内容，三部存档互不通用。
