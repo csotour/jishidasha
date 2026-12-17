@@ -39,6 +39,9 @@ node tools/static_check.js
 # 运行浏览器回归（自动探测 Edge / Chrome / Chromium，可用 BROWSER_PATH 指定）
 python -m pip install -r qa/requirements.txt
 python qa/run_e2e_cdp.py
+
+# 仅在明确发布时运行：校验同步并在本目录生成 jishidasha-qiandao-v3.3.0.zip + 官方自检
+python tools/build_release.py
 ```
 
 修改前基线已备份至 `../archive/pre_part2_full_fix/`。
