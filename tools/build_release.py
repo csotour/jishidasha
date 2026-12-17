@@ -2,7 +2,7 @@
 
 Run ONLY when a release package is explicitly requested:
 1. Runs tools/static_check.js to verify index.html is in sync with src/ and assets/.
-2. Packages ONLY index.html at the zip root as jishidasha-qiandao-v3.3.0.zip in this project dir.
+2. Packages ONLY index.html at the zip root as jishidasha-qiandao-v3.3.1.zip in this project dir.
 3. Extracts to a temp dir and runs the official selfcheck.py (PYTHONIOENCODING=utf-8).
 """
 from pathlib import Path
@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC_CHECK = ROOT / "tools" / "static_check.js"
-OUT = ROOT / "jishidasha-qiandao-v3.3.0.zip"
+OUT = ROOT / "jishidasha-qiandao-v3.3.1.zip"
 SELFCHECK = Path(r"D:\Desktop\千岛提交指南-开发者版\千岛提交指南-开发者版\selfcheck.py")
 
 

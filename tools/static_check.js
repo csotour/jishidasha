@@ -132,7 +132,7 @@ const requiredCanon = [
   'CE-8305',
   '2002 年 8 月 27 日 24:00',
   '据报社 1994 年旧档整理',
-  '真死者无从预知凶手慢表',
+  '21:42 已遇害的人不可能在 21:56',
   '水平推拉幕墙窗',
   '港口工程局公开招投标中标及结汇底档',
   '中心机房会话与总务备用卡柜夜间流水',
@@ -161,7 +161,9 @@ const forbiddenCanon = [
   '政治庇护干股',
   '专项封口款',
   '离岸质押暗股追加保证金',
-  '设备本地表显 02:30:00'
+  '设备本地表显 02:30:00',
+  '不含关键剧透',
+  '放心保存分享'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));
