@@ -1,0 +1,7 @@
+*.zip
+*.log
+__pycache__/
+qa/edge-profile/
+.DS_Store
+Thumbs.db
+archive/
