@@ -538,7 +538,7 @@ def inline_bundle():
         return f"data:{mime};base64,{b64}"
 
     inlined = re.sub(r"\.\./assets/(?:images|media)/[A-Za-z0-9_.-]+", repl, html)
-    OUT_HTML.write_text(inlined, encoding="utf-8")
+    OUT_HTML.write_text(inlined, encoding="utf-8", newline="\n")
     print(f"Images: {len(list(IMG_DIR.glob('*.jpg')))} | index.html: {OUT_HTML.stat().st_size:,} bytes")
 
 

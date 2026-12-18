@@ -171,8 +171,8 @@ if (missingCanon.length) errors.push(`Missing canon anchors: ${missingCanon.join
 if (foundForbidden.length) errors.push(`Found superseded phrases: ${foundForbidden.join(', ')}`);
 
 // 6. index.html sync with src + assets
-const expectedBundle = inlineFromSource(srcHtml);
-const inSync = expectedBundle === html;
+const expectedBundle = inlineFromSource(srcHtml).replace(/\r\n/g, '\n');
+const inSync = expectedBundle === html.replace(/\r\n/g, '\n');
 if (!inSync) errors.push('index.html is out of sync with src + assets; run: python tools/build_bundle.py');
 
 const report = {
