@@ -486,12 +486,16 @@
   }
   .sheet.fax {
     background-color: var(--fax);
-    background-image: repeating-linear-gradient(
-      to bottom,
-      rgba(22,33,41,0) 0px,
-      rgba(22,33,41,0) 3px,
-      rgba(22,33,41,0.03) 4px
-    );
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(22,33,41,0) 0px,
+        rgba(22,33,41,0) 3px,
+        rgba(22,33,41,0.03) 4px
+      ),
+      linear-gradient(rgba(223, 229, 232, 0.72), rgba(223, 229, 232, 0.72)),
+      url("../assets/images/tex_fax_thermal_1997.jpg");
+    background-blend-mode: normal, multiply, multiply;
     color: var(--fax-ink);
     border: 1px solid #4d5a63;
     border-top: 4px double #38464f;
@@ -603,6 +607,7 @@
 
   /* Embedded 1997 HyperTerminal / VT100 CRT Console */
   .vt-screen {
+    position: relative;
     max-width: 850px;
     margin: 0 auto;
     background: var(--vt-bg);
@@ -617,6 +622,16 @@
     font-size: 12.5px;
     line-height: 1.65;
   }
+  .vt-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("../assets/images/tex_crt_phosphor.png");
+    background-repeat: repeat;
+    opacity: 0.10;
+  }
+  body.eye-care .vt-screen::after { opacity: 0.05; }
   .vt-banner {
     border-bottom: 1px solid #23422e;
     padding-bottom: 8px;
@@ -1287,7 +1302,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     {
       name: "徐明泽",
       meta: "济世实业常务理事 ｜ 18F",
-      img: "../assets/images/ev_xu_29.jpg",
+      img: "../assets/images/id_xu_1997.jpg",
       text: "94 年《灯塔之下》点名其签批 8804 派车单及 7749 账户往来。见报后董事会对外宣布其‘暂停签字权、留职配合调查’，三个月后复职，办公室仍在济世大厦 18 楼。"
     },
     {

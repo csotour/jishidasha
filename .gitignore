@@ -1,4 +1,5 @@
 *.zip
+!jishidasha-qiandao-v*.zip
 *.log
 __pycache__/
 qa/edge-profile/
