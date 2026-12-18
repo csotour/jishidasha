@@ -799,8 +799,8 @@
     font-size: 12.5px;
     line-height: 1.65;
   }
-  .modal-box { width: 100%; max-width: 460px; }
-  .hijack-box { width: min(520px, 94vw); }
+  .modal-box { width: 100%; max-width: 460px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .hijack-box { width: min(520px, 94vw); max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow-y: auto; }
   .zoom-box {
     max-width: min(860px, 94vw); max-height: 90vh;
     display: flex; flex-direction: column; gap: 6px; padding: 6px;
@@ -825,7 +825,7 @@
   .win-dlg-bar.alert { background: #8c0000; }
   .win-dlg-bar .dlg-x { cursor: pointer; padding: 0 5px; user-select: none; line-height: 1.2; }
   .win-dlg-bar .dlg-x:hover { background: rgba(255,255,255,0.24); }
-  .win-dlg-body { padding: 4px 10px 10px; }
+  .win-dlg-body { padding: 4px 10px 10px; overflow-y: auto; min-height: 0; }
 
   .end-badges {
     display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; font-family: var(--mono); font-size: 11.5px;
@@ -833,7 +833,7 @@
   .end-badge {
     padding: 2px 8px; border: 1px solid #3b5944; color: #7fa38a; background: #09140d;
   }
-  .end-badge.got { border-color: #55ff55; color: #55ff55; background: #0d2b16; }
+  .end-badge.got { border-color: #d6b981; color: #f5d278; background: #1d221b; }
 
   .clipping-item img {
     width: 72px; height: 92px; object-fit: cover;
@@ -944,7 +944,7 @@
 .b-pill { font-family:var(--mono); font-size:10px; padding:1px 5px; border:1px solid #666; background:#e8e3d3; color:#111; cursor:pointer; }
 .b-mini { font-family:var(--mono); font-size:10px; padding:1px 5px; border:1px solid #808080; background:var(--win-face); color:#000; cursor:pointer; }
 .b-mini:hover, .b-pill:hover { background:#fff; }
-.cut-box { width:min(540px, 94vw); background:var(--win-face); border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:6px 6px 0 rgba(0,0,0,.6); }
+.cut-box { width:min(540px, 94vw); max-height:92vh; max-height:92dvh; overflow-y:auto; background:var(--win-face); border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:6px 6px 0 rgba(0,0,0,.6); }
 .cut-scr { background:#060c08; color:#9df2ae; font-family:var(--mono); font-size:12px; line-height:1.7; padding:12px 14px; border:2px inset #808080; margin-bottom:10px; }
 .cut-scr.warn { background:#140707; color:#f6b4aa; }
 .cut-vid { width:100%; max-height:240px; object-fit:cover; display:block; margin-bottom:10px; border:2px inset #808080; background:#000; }
@@ -1012,6 +1012,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     <button type="button" class="fkey" id="btnHint">[F1 提示]</button>
     <button type="button" class="fkey" id="btnFont">[大字]</button>
     <button type="button" class="fkey hide-sm" id="btnEye" title="柔和暖灰护眼模式">[护眼]</button>
+    <button type="button" class="fkey hide-sm" id="btnStrict" title="严格核查：关闭检索同义词联想，锁定第 3 级答案提示">[核查:标准]</button>
     <button type="button" class="fkey hide-sm" id="btnHum">[低鸣:关]</button>
     <button type="button" class="fkey" id="btnSound">[音:开]</button>
     <button type="button" class="fkey hide-sm" id="btnCRT">[扫描:开]</button>
@@ -1775,6 +1776,21 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
               "三、B2 冷库温感探头最新遥测记录（标准时间 KST）：<br><div class='mono-block'>1997-11-21 23:50 KST  |  B2 制冷压缩机异常重启  |  库温:  -4°C\n1997-11-22 01:30 KST  |  冷库泄压阀被人为关闭  |  库温:  -8°C\n1997-11-22 02:36 KST  |  最新回传（临界失温线）|  库温: -11°C</div>"
           ]
       },
+      "maint_log": {
+          "path": "\\\\JISE-NET\\SYS\\MAINTAINER.LOG",
+          "cls": "note",
+          "metaL": "JISE-NET v3.2 维护终端 ｜ 管理员：Bobby",
+          "metaR": "1997-11 例行巡检记录",
+          "title": "JISE-NET 终端维护日志（管理员：Bobby）",
+          "body": [
+              "本机为东海日报社地下资料室调用的 JISE-NET v3.2 远程取证终端。以下为巡检中确认可正常调用的终端功能与旧档索引，供夜班同事备查：",
+              "① 旧档挂载：\\\\LOCAL\\1994_ARCHIVE\\KANG_1994_TAPE.txt（老姜 1994 年最后磁带整理稿，独立挂载于本机，无需外部存档）。",
+              "② 线索板：[F4 线索板] 支持「+ 新建待查疑点」自建卡片、拖拽排布与印证/矛盾连线，可在下方批注条逐条修改。",
+              "③ 证物灯箱：点击卷宗内证物照片可放大检视，支持原图 / 高对比 / 反色显影三档切换。",
+              "④ 核查口径：顶栏 [核查:标准] 可切换为 [核查:严格]，关闭检索同义词联想并锁定第 3 级答案提示。",
+              "—— 维护员 Bobby"
+          ]
+      },
       "kang94": {
           "path": "\\\\LOCAL\\1994_ARCHIVE\\KANG_1994_TAPE.txt",
           "cls": "note",
@@ -1846,6 +1862,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     largeFont: false,
     eyeCare: false,
     humOn: false,
+    strictMode: false,
+    maintFound: false,
     clips: [],
     conclusionText: "",
     conclusionAct2: "",
@@ -1912,6 +1930,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     s.largeFont = !!p.largeFont;
     s.eyeCare = !!p.eyeCare;
     s.humOn = !!p.humOn;
+    s.strictMode = !!p.strictMode;
+    s.maintFound = !!p.maintFound;
     s.clips = Array.isArray(p.clips)
       ? p.clips.filter((c) => c && typeof c.text === "string").slice(0, 36).map((c) => ({
           id: str(c.id, "", 40), src: str(c.src, "", 40), text: str(c.text, "", 180)
@@ -2362,7 +2382,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           { id: "js04", name: "牛皮纸箱便签", ext: ".txt" },
           { id: "cast", name: "1994 东海档案人名卡", ext: ".idx" },
           { id: "dossier", name: "记者手记草稿", ext: ".txt" },
-          { id: "kang94", name: "老姜 1994 最后磁带整理稿", ext: ".txt" }
+          { id: "kang94", name: "老姜 1994 最后磁带整理稿", ext: ".txt" },
+          ...(state.maintFound ? [{ id: "maint_log", name: "JISE-NET 终端维护日志", ext: ".log" }] : [])
         ]
       },
       {
@@ -3421,7 +3442,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       ["第二幕 · 7749 资金穿透", "12 笔往来账目分类核平 ✓ ｜ 18F 加密分区解封 ✓"],
       ["第三幕 · 内网与 B2 营救", state.unlocked.b2Solved ? "封锁令溯源核验 ✓ ｜ 寄件人身份确认 ✓ ｜ B2 离线旁路解算 ✓" : "未完成 B2 冷库本地消防旁路解算"],
       ["第四幕 · 06:00 双线终审", `线① 顶层公开与外电：${l1 ? "✓ 达标" : "✗ 未达标"}   ｜   线② B2 消防破拆：${l2 ? "✓ 达标" : "✗ 未达标"}`],
-      ["核查记录统计", `已摘录原始证据 ${state.clips.length} 条 ｜ ` + (eKey === "C" ? "全链核查已归档" : "分支核查已归档")]
+      ["核查记录统计", `核查口径：${state.strictMode ? "严格核查" : "标准核查"} ｜ 摘录 ${state.clips.length} 条 ｜ ` + (eKey === "C" ? "全链已归档" : "分支已归档")]
     ];
     let y = 232;
     rows.forEach(([k, v]) => {
@@ -3489,7 +3510,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     ];
     const achHtml = `
       <div style="margin-top:14px; padding:10px 12px; border:1px solid #b5afa0; background:#f3efe3;">
-        <div style="font-size:12px; font-weight:700; color:#3d372b; margin-bottom:8px;">【本次核查附记】</div>
+        <div style="font-size:12px; font-weight:700; color:#3d372b; margin-bottom:8px;">【本次核查附记 · ${state.strictMode ? "严格核查" : "标准核查"}】</div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:6px;">
           ${achList.map((a) => `<div style="padding:6px 8px; border:1px solid ${a.ok ? "#2d6b43" : "#c5bfb0"}; background:${a.ok ? "#e7f3ea" : "#ebe7dc"}; font-size:11.5px; color:${a.ok ? "#1a4a2c" : "#7c7669"};">
             <strong>${a.ok ? "[已录]" : "[未录]"} ${esc(a.name)}</strong><div style="font-size:10.5px; margin-top:2px;">${esc(a.desc)}</div>
@@ -4084,6 +4105,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
   function expandSearchTerms(raw) {
     const up = normWide(raw);
+    if (state.strictMode) return [up];
     const terms = new Set([up]);
     if (up.length >= 2) {
       P2_CONCEPT_SYNONYMS.forEach((grp) => {
@@ -4098,6 +4120,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   function runFind(q) {
     const raw = normWide(q).trim();
     if (!raw) return;
+    const lowRaw = raw.toLowerCase();
+    if (["bobby", "作者", "制作人", "维护日志"].includes(lowRaw) && !state.maintFound) {
+      state.maintFound = true;
+      saveState();
+      setStatus("命中 1 份 JISE-NET 终端维护日志（管理员：Bobby）。", "ok");
+    }
     const terms = expandSearchTerms(raw);
     const matchAny = (txt) => {
       const u = normWide(txt);
@@ -4105,6 +4133,9 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     };
     const avail = getAvailableIds();
     const hits = [];
+    if (avail.has("maint_log") && (["bobby", "作者", "制作人", "维护日志"].includes(lowRaw) || matchAny(STATIC_DOCS.maint_log.title + " " + STATIC_DOCS.maint_log.body.join(" ")))) {
+      hits.push({ id: "maint_log", path: getPath("maint_log"), snippet: "JISE-NET 终端维护日志（管理员：Bobby）· 隐藏交互与旧档索引" });
+    }
 
     Object.entries(STATIC_DOCS).forEach(([id, d]) => {
       if (!avail.has(id)) return;
@@ -4216,6 +4247,11 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       btnEye.textContent = state.eyeCare ? "[护眼:开]" : "[护眼]";
     }
     document.body.classList.toggle("eye-care", !!state.eyeCare);
+    const btnStrict = document.getElementById("btnStrict");
+    if (btnStrict) {
+      btnStrict.classList.toggle("on", !!state.strictMode);
+      btnStrict.textContent = state.strictMode ? "[核查:严格]" : "[核查:标准]";
+    }
     document.getElementById("btnCRT").textContent = state.crtOn ? "[扫描:开]" : "[扫描:关]";
     document.body.classList.toggle("crt", !!state.crtOn);
     document.getElementById("bootOverlay").classList.toggle("hidden", !!state.bootSeen);
@@ -4282,6 +4318,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   document.getElementById("btnEye")?.addEventListener("click", () => {
     tone("click"); state.eyeCare = !state.eyeCare; saveState(); renderPanes();
     setStatus(state.eyeCare ? "已开启暖色护眼模式。" : "已切回标准终端配色。");
+  });
+  document.getElementById("btnStrict")?.addEventListener("click", () => {
+    tone("click"); state.strictMode = !state.strictMode; saveState(); renderPanes();
+    setStatus(state.strictMode ? "已切换为严格核查：检索不再联想同义词，3 级答案提示已锁定。" : "已切回标准核查口径。");
   });
   document.getElementById("revealFlash")?.addEventListener("click", function () {
     clearTimeout(this._t); this.classList.remove("show"); noteOverlayClose("revealFlash");
@@ -4368,11 +4408,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   }
   function renderHint() {
     const pk = getHintPack();
-    const idx = Math.min(hintLvl, pk.steps.length - 1);
+    const maxLvl = state.strictMode ? Math.min(1, pk.steps.length - 1) : pk.steps.length - 1;
+    const idx = Math.min(hintLvl, maxLvl);
     document.getElementById("hintTitle").textContent = pk.title;
-    document.getElementById("hintStage").textContent = `提示 ${idx + 1} / ${pk.steps.length}`;
-    document.getElementById("hintBody").textContent = pk.steps[idx];
-    document.getElementById("btnHintNext").disabled = idx >= pk.steps.length - 1;
+    document.getElementById("hintStage").textContent = `提示 ${idx + 1} / ${maxLvl + 1}${state.strictMode ? "（严格核查）" : ""}`;
+    document.getElementById("hintBody").textContent = pk.steps[idx] + (state.strictMode && idx === maxLvl ? "\n\n〔严格核查口径：已锁定第 3 级答案提示，请依据 1–2 级方向自行推导。〕" : "");
+    document.getElementById("btnHintNext").disabled = idx >= maxLvl;
   }
   document.getElementById("btnHint").addEventListener("click", () => {
     tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
@@ -4564,6 +4605,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   document.getElementById("btnReset").addEventListener("click", () => { resetModal.classList.add("open"); noteOverlayOpen("resetModal"); });
   document.getElementById("btnResetNo").addEventListener("click", () => { resetModal.classList.remove("open"); noteOverlayClose("resetModal"); });
   document.getElementById("btnResetYes").addEventListener("click", () => {
+    stopAllAudio(); closeCutscene();
     const preserved = persistEndingArchive(state.achievedEndings);
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -4573,6 +4615,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
   });
   document.getElementById("btnResetFull")?.addEventListener("click", () => {
+    stopAllAudio(); closeCutscene();
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));

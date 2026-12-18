@@ -1,6 +1,6 @@
 {
-  "passed": 56,
-  "total": 56,
+  "passed": 57,
+  "total": 57,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -151,6 +151,11 @@
       "name": "16b_all_3_ending_badges_collected",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "16c_qiming_strict_maintlog_landscape_modal_reset_audio",
+      "pass": true,
+      "detail": "maint=True/True, strict=True, land=True, audio=True"
     },
     {
       "name": "17_kang94_available_standalone_without_part1_save",

@@ -565,6 +565,52 @@ async def run_all():
             check("16_act4_true_ending_C_and_png_card", end_c_png)
             check("16b_all_3_ending_badges_collected", await cdp.js("document.querySelectorAll('.end-badge.got').length === 3"))
 
+            # 16c. Qiming-inspired UX: Bobby maint_log discovery, strict mode (no synonyms, L3 hint locked), landscape modal cap, reset stops audio
+            maint_hidden = await cdp.js("!document.querySelector('[data-doc=\"maint_log\"]')")
+            maint_found = await cdp.js("""(() => {
+              document.getElementById('findInput').value = 'Bobby';
+              document.getElementById('findForm').dispatchEvent(new Event('submit', {cancelable: true}));
+              const item = document.querySelector('[data-doc="maint_log"]');
+              if (!item) return false;
+              item.click();
+              return document.getElementById('paneABody').textContent.includes('管理员：Bobby');
+            })()""")
+            strict_ok = await cdp.js("""(() => {
+              const find = (q) => {
+                document.getElementById('findInput').value = q;
+                document.getElementById('findForm').dispatchEvent(new Event('submit', {cancelable: true}));
+                return document.getElementById('statusMsg').textContent;
+              };
+              const stdMsg = find('快慢');
+              document.getElementById('btnStrict').click();
+              const strictMsg = find('快慢');
+              const noSyn = stdMsg.includes('已扩展同义概念') && !strictMsg.includes('已扩展同义概念') && document.getElementById('paneABody').textContent.includes('未找到');
+              document.getElementById('btnHint').click();
+              document.getElementById('btnHintNext').click();
+              const capped = document.getElementById('btnHintNext').disabled && document.getElementById('hintStage').textContent.includes('严格核查');
+              document.getElementById('btnHintClose').click();
+              const labelOk = document.getElementById('btnStrict').textContent.includes('严格');
+              document.getElementById('btnStrict').click();
+              return noSyn && capped && labelOk;
+            })()""")
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 844, "height": 390, "deviceScaleFactor": 1, "mobile": True})
+            await asyncio.sleep(0.1)
+            land_ok = await cdp.js("""(() => {
+              document.getElementById('btnSave').click();
+              const r = document.getElementById('saveModal').querySelector('.modal-box').getBoundingClientRect();
+              document.querySelector('[data-close="saveModal"]').click();
+              return r.height <= window.innerHeight * 0.93 && r.top >= 0;
+            })()""")
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
+            reset_audio = await cdp.js("""(() => {
+              document.getElementById('btnReset').click();
+              document.getElementById('btnResetYes').click();
+              const vidsPaused = [...document.querySelectorAll('video')].every(v => v.paused);
+              return vidsPaused && !document.getElementById('cutsceneModal').classList.contains('open') && document.getElementById('paneABody').textContent.length > 0;
+            })()""")
+            check("16c_qiming_strict_maintlog_landscape_modal_reset_audio", maint_hidden and maint_found and strict_ok and land_ok and reset_audio,
+                  f"maint={maint_hidden}/{maint_found}, strict={strict_ok}, land={land_ok}, audio={reset_audio}")
+
             # 17. Standalone work: kang94 1994 tape note is directly available in \\00_INBOX without any Part 1 save
             p1_ok = await cdp.js("""(() => {
               localStorage.removeItem('ohae_case_act1_2_v3_save');
