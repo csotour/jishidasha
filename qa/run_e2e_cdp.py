@@ -290,13 +290,22 @@ async def run_all():
               const blackIdx = [0, 2, 4, 6, 7, 8];
               const noBreakwater = !txt.includes('防波堤');
               const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
+              // 06a. Desktop quick-compare attachment opens in paneB; wrong tag triggers conflict-anchor hint without revealing answer
+              document.querySelector('[data-cmp-att="att01"]').click();
+              const cmpOk = !!document.getElementById('paneB') && !document.getElementById('paneB').classList.contains('hidden')
+                && document.getElementById('paneBPath').textContent.includes('att01') || document.getElementById('paneBPath').textContent.length > 0;
+              document.querySelector('[data-lidx="0"]').click();
+              document.querySelector('[data-set-tag="LEGIT"]').click();
+              document.querySelector('[data-role="verify-ledger"]').click();
+              const errTxt = document.getElementById('paneABody').textContent;
+              const anchorOk = errTxt.includes('1985-11-18') && errTxt.includes('att02') && !errTxt.includes('已对') && !errTxt.includes('应标');
               const plan = { 0:'BUILD', 1:'LEGIT', 2:'BUILD', 4:'BUILD', 5:'LEGIT', 6:'BRIBE', 7:'BRIBE', 8:'BRIBE' };
               Object.entries(plan).forEach(([idx, tag]) => {
                 document.querySelector(`[data-lidx="${idx}"]`).click();
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
               document.querySelector('[data-role="verify-ledger"]').click();
-              return allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && !!document.querySelector('[data-doc="eq18f"]');
+              return allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
             })()""")
             check("06_act2_all_attachments_hardcore_ledger_12b_verify", ledger_ok)
 
