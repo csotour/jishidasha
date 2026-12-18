@@ -6,3 +6,5 @@ qa/e2e_report_src.json
 .DS_Store
 Thumbs.db
 archive/
+tools/fonts_out/
+tools/fonts/

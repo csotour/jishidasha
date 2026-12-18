@@ -43,7 +43,8 @@ const MIME = {
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
-  '.mp4': 'video/mp4'
+  '.mp4': 'video/mp4',
+  '.woff2': 'font/woff2'
 };
 
 function inlineFromSource(srcHtml) {
@@ -51,7 +52,7 @@ function inlineFromSource(srcHtml) {
   for (const [oldName, newName] of Object.entries(RENAME_MAP)) {
     html = html.split(oldName).join(newName);
   }
-  return html.replace(/\.\.\/assets\/(?:images|media)\/[A-Za-z0-9_.-]+/g, (rel) => {
+  return html.replace(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g, (rel) => {
     const fp = path.resolve(root, 'src', rel);
     if (!fs.existsSync(fp)) throw new Error(`Missing asset during inline: ${rel}`);
     const mime = MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream';
@@ -87,9 +88,9 @@ inlineScripts.forEach((code, i) => new vm.Script(code, { filename: `index-inline
 srcInlineScripts.forEach((code, i) => new vm.Script(code, { filename: `src-inline-${i}.js` }));
 
 // 2. Resource references
-const srcAssetRefs = [...new Set([...srcHtml.matchAll(/\.\.\/assets\/(?:images|media)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
+const srcAssetRefs = [...new Set([...srcHtml.matchAll(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
 const missingAssets = srcAssetRefs.filter((rel) => !fs.existsSync(path.resolve(root, 'src', rel)));
-const leftoverInBundle = html.match(/\.\.\/assets\/(?:images|media)\/[A-Za-z0-9_.-]+/g) || [];
+const leftoverInBundle = html.match(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g) || [];
 const watermarked = [html, srcHtml].join('\n').match(/watermarked_img_[0-9]+_web\.jpg/g) || [];
 if (missingAssets.length) errors.push(`Missing src assets: ${missingAssets.join(', ')}`);
 if (leftoverInBundle.length) errors.push(`Unresolved asset paths in index.html: ${leftoverInBundle.length}`);
@@ -175,6 +176,23 @@ const expectedBundle = inlineFromSource(srcHtml).replace(/\r\n/g, '\n');
 const inSync = expectedBundle === html.replace(/\r\n/g, '\n');
 if (!inSync) errors.push('index.html is out of sync with src + assets; run: python tools/build_bundle.py');
 
+// 7. Font subset coverage guard (only active once assets/fonts/serif.woff2 is installed)
+const fontErrors = [];
+if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
+  const csPath = path.join(root, 'assets/fonts/charset.txt');
+  if (!fs.existsSync(csPath)) {
+    fontErrors.push('Missing assets/fonts/charset.txt; run: python tools/build_fonts.py --install');
+  } else {
+    const covered = new Set(fs.readFileSync(csPath, 'utf8'));
+    const missingGlyphs = [...new Set([...srcHtml].filter((ch) => {
+      const o = ch.codePointAt(0);
+      return ((o >= 0x3400 && o <= 0x9FFF) || (o >= 0x3000 && o <= 0x303F) || (o >= 0xFF00 && o <= 0xFFEF)) && !covered.has(ch);
+    }))];
+    if (missingGlyphs.length) fontErrors.push(`Font subset missing ${missingGlyphs.length} chars (${missingGlyphs.slice(0, 8).join('')}); run: python tools/build_fonts.py --install`);
+  }
+}
+errors.push(...fontErrors);
+
 const report = {
   htmlLines: html.split(/\r?\n/).length,
   srcLines: srcHtml.split(/\r?\n/).length,
@@ -192,6 +210,7 @@ const report = {
   externalUrls: extUrls,
   networkApis: netApis,
   inSync,
+  fontErrors,
   errors
 };
 console.log(JSON.stringify(report, null, 2));

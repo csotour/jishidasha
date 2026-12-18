@@ -11,6 +11,7 @@ import math
 import mimetypes
 import random
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -522,6 +523,9 @@ def build_images():
 
 
 def inline_bundle():
+    font_script = ROOT / "tools" / "build_fonts.py"
+    if font_script.is_file():
+        subprocess.run([sys.executable, str(font_script), "--install", "--if-installed"], check=True)
     html = SRC_HTML.read_text(encoding="utf-8")
     if HANGUL_RE.search(html):
         raise ValueError("Hangul detected in Part 2 source HTML; localize to Chinese before building.")
@@ -533,11 +537,11 @@ def inline_bundle():
         p = (SRC_HTML.parent / rel).resolve()
         if not p.exists():
             raise FileNotFoundError(p)
-        mime = mimetypes.guess_type(str(p))[0] or "application/octet-stream"
+        mime = {".woff2": "font/woff2"}.get(p.suffix.lower()) or mimetypes.guess_type(str(p))[0] or "application/octet-stream"
         b64 = base64.b64encode(p.read_bytes()).decode("ascii")
         return f"data:{mime};base64,{b64}"
 
-    inlined = re.sub(r"\.\./assets/(?:images|media)/[A-Za-z0-9_.-]+", repl, html)
+    inlined = re.sub(r"\.\./assets/(?:images|media|fonts)/[A-Za-z0-9_.-]+", repl, html)
     OUT_HTML.write_text(inlined, encoding="utf-8", newline="\n")
     print(f"Images: {len(list(IMG_DIR.glob('*.jpg')))} | index.html: {OUT_HTML.stat().st_size:,} bytes")
 
