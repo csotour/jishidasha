@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="海报_竖.jpeg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3.5.5">
+<link rel="stylesheet" href="css/style.css?v=3.5.6">
 </head>
 </head>
 <body class="crt">
@@ -115,7 +115,8 @@
       </div>
       <textarea id="importBox" rows="2" placeholder="粘贴本部《济世大厦》会话记录串..." style="width:100%; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000000; padding:4px 6px; font-family:var(--mono); font-size:12px; margin-bottom:8px;"></textarea>
       <div id="saveErr" style="font-size:12px; color:#a80000; margin-bottom:8px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px;">
+        <span style="font-size:11px; color:#444; margin-right:auto;">东海档案 Ⅱ《济世大厦》 · Bobby</span>
         <button type="button" class="vt-btn" id="btnCloseSave">关闭</button>
         <button type="button" class="vt-btn ok" id="btnImportSave">读取</button>
       </div>
@@ -155,6 +156,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:11px; color:#6b8773; line-height:1.7;">
         <div>※ 虚构声明：本作品地名、人物与事件均系艺术虚构。</div>
+        <div>策划与制作：Bobby ｜ 东海档案 Ⅱ《济世大厦》</div>
         <div>〔 系列前卷：Ⅰ《五海旧案》（1994）｜ 在当前平台检索「Bobby」或「五海旧案」可调阅 〕</div>
       </div>
       <button type="button" class="vt-btn ok" id="btnBootEnter">[ENTER 接入 JISE-NET v3.2]</button>
@@ -175,6 +177,7 @@
       <div id="hintBody" style="font-size:12.5px; line-height:1.75; color:#000000; background:#ffffea; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; padding:10px 12px; margin-bottom:10px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <button type="button" class="vt-btn amb" id="btnHintNext">[下一级提示]</button>
+        <span style="font-size:11px; color:#555;">东海档案 Ⅱ · Bobby 制作</span>
         <button type="button" class="vt-btn" id="btnHintClose">关闭</button>
       </div>
     </div>
@@ -186,7 +189,8 @@
     <div class="win-dlg-bar"><span id="auditTitle">《济世大厦》核查留档</span><span>[档]</span></div>
     <div class="win-dlg-body">
       <div id="auditBody" style="max-height:68vh; overflow-y:auto;"></div>
-      <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+      <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px;">
+        <span style="font-size:11px; color:#444; margin-right:auto;">《济世大厦》 · 东海档案 Ⅱ ｜ 策划与制作：Bobby</span>
         <button type="button" class="win-btn" id="btnAuditClose">关闭</button>
       </div>
     </div>
@@ -248,15 +252,15 @@
   <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙 亲妹 · 潜伏济世大厦 12F 四年</div>
 </div>
 
-<script src="js/01-constants-data.js?v=3.5.5"></script>
-<script src="js/02-state-save.js?v=3.5.5"></script>
-<script src="js/03-audio.js?v=3.5.5"></script>
-<script src="js/04-filesystem.js?v=3.5.5"></script>
-<script src="js/05-act1-renderers.js?v=3.5.5"></script>
-<script src="js/06-act2-ledger.js?v=3.5.5"></script>
-<script src="js/07-act3-b2.js?v=3.5.5"></script>
-<script src="js/08-dispatch-endings.js?v=3.5.5"></script>
-<script src="js/09-shell-wiring.js?v=3.5.5"></script>
-<script src="js/10-boot.js?v=3.5.5"></script>
+<script src="js/01-constants-data.js?v=3.5.6"></script>
+<script src="js/02-state-save.js?v=3.5.6"></script>
+<script src="js/03-audio.js?v=3.5.6"></script>
+<script src="js/04-filesystem.js?v=3.5.6"></script>
+<script src="js/05-act1-renderers.js?v=3.5.6"></script>
+<script src="js/06-act2-ledger.js?v=3.5.6"></script>
+<script src="js/07-act3-b2.js?v=3.5.6"></script>
+<script src="js/08-dispatch-endings.js?v=3.5.6"></script>
+<script src="js/09-shell-wiring.js?v=3.5.6"></script>
+<script src="js/10-boot.js?v=3.5.6"></script>
 </body>
 </html>
