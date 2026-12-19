@@ -14,9 +14,9 @@
 
 * **发布形态与体量**：
 
-  * **多文件离线工程**（`index.html` + `css/style.css` + `js/app.js` + `assets/`）：零外网依赖、零 CDN，100% 纯前端运行，全中文化显示（BP 机暗语采用 520/521/530/1314/886，报时台 117，已按《启明书院》规范完成全文去 AI 味润色，并补齐全半角输入容错与连错 3 次方向兜底；构建与 E2E 均含韩文谚文与韩式暗语拦截）；
+  * **多文件离线工程**（`index.html` + `css/style.css` + `js/01-*.js … 10-boot.js` + `assets/{images,audio,video}/`，与第一部结构一致）：零外网依赖、零 CDN，100% 纯前端运行，全中文化显示（BP 机暗语采用 520/521/530/1314/886，报时台 117，已按《启明书院》规范完成全文去 AI 味润色，并补齐全半角输入容错与连错 3 次方向兜底；构建与 E2E 均含韩文谚文与韩式暗语拦截）；
 
-  * **拆分工程包**：包含可读未内联源码（`src/jise_net_act1_unpacked.html`）、`24` 张档案摄影/合成证物图（`assets/images/`，全部重命名为语义化 `ev_*_web.jpg` 且宽 ≤ 880px）、`6` 条实录音频 + `3` 段实拍过场视频（`assets/media/`）、一键重建脚本（`tools/build_bundle.py`，日常内联只读 `src`，加 `--images` 才重绘图片）、静态校验脚本（`tools/static_check.js`）及跨平台 E2E 测试套件（`qa/`）。
+  * **工程文件**：包含 10 个有序经典脚本（`js/01-*.js … 10-boot.js`）、26 张档案摄影/合成证物图（`assets/images/`，语义化 `ev_*_web.jpg` 且宽 ≤ 880px）、6 条实录音频（`assets/audio/`）+ 3 段实拍过场视频（`assets/video/`）、合成证物图生成脚本（`tools/gen_assets.py`）、多文件出包脚本（`tools/build_release.py`）、静态校验脚本（`tools/static_check.js`）及跨平台 E2E 测试套件（`qa/`）。
 
 * **质量验证基线**：`node tools/static_check.js` 静态校验全部通过（语法、资源完整性、24 图宽 ≤ 880px、0 韩文、0 外网请求、正史锚点与去剧透禁词、`index.html` 与 `src` 内联同步）；`python qa/run_e2e_cdp.py` 无头浏览器 CDP 全流程实测 **`56/56 PASSED`**（`index.html` 与 `src/jise_net_act1_unpacked.html` 双形态均通过）；三部曲独立存档检查（仓库根目录脚本）`python ../qa/test_standalone_saves.py` **`6/6 PASSED`**（覆盖四幕通关、A/B/C 三结局、存档导入 DAG 收敛防跳关与伪造结局徽章拦截、第三幕封存前第四幕硬门禁、四幕“≥10 字判断 + 2 项关键要素”封存门禁、B2 假封锁全半角/秒级时间校验与连错 3 次兜底、35 脉冲摩斯波形、`[F4 线索板]` 空批注钉入/去重/改标题/仅导出玩家亲手批注/自建卡 XSS 转义、开局与第三幕前无坐标/B2 温度剧透、账本去关键词盲分、同义词不互译人名、顶层浮层单独 Esc 与过场视频清空、拒绝跨部存档导入并明示独立提示、>32KB 满配合法存档回导、>128KB 与 XSS 拦截、`390/820/960/1440px` 四档视口无横向溢出、播放中全局静音、控制台 0 报错）。
 

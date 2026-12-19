@@ -1,5 +1,6 @@
-/* Static verifier for Part 2 《济世大厦》 multi-file app (index.html + css/style.css + js/app.js + assets/).
- * No single-file Base64 bundling: runtime assets are real files under assets/.
+/* Static verifier for Part 2 《济世大厦》 multi-file app (aligned with Part 1 & Part 3).
+ * Layout: index.html + css/style.css + js/01-*.js … 10-boot.js + assets/{images,audio,video}/.
+ * No single-file Base64 bundling; ordered classic scripts share top-level lexical scope.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,24 +28,35 @@ function jpegSize(file) {
 const errors = [];
 const html = read('index.html');
 const css = read('css/style.css');
-const js = read('js/app.js');
-const combined = html + '\n' + css + '\n' + js;
 const stripQuery = (p) => p.split('?')[0];
 
-// 1. External module refs & syntax
+// 1. External module refs & syntax (per-module + merged lexical scope)
 const cssRefs = [...html.matchAll(/<link[^>]+href="(css\/[^"?]+)(?:\?[^"]*)?"/g)].map((m) => m[1]);
 const jsRefs = [...html.matchAll(/<script[^>]+src="(js\/[^"?]+)(?:\?[^"]*)?"><\/script>/g)].map((m) => m[1]);
-if (!cssRefs.includes('css/style.css') || !jsRefs.includes('js/app.js')) {
-  errors.push(`Expected css/style.css and js/app.js refs, got css=${cssRefs} js=${jsRefs}`);
+const expectedModules = [
+  'js/01-constants-data.js', 'js/02-state-save.js', 'js/03-audio.js', 'js/04-filesystem.js',
+  'js/05-act1-renderers.js', 'js/06-act2-ledger.js', 'js/07-act3-b2.js', 'js/08-dispatch-endings.js',
+  'js/09-shell-wiring.js', 'js/10-boot.js'
+];
+if (!cssRefs.includes('css/style.css') || JSON.stringify(jsRefs) !== JSON.stringify(expectedModules)) {
+  errors.push(`Module layout mismatch: css=${cssRefs} js=${jsRefs}`);
 }
-try { new vm.Script(js, { filename: 'js/app.js' }); } catch (e) { errors.push(`js/app.js syntax: ${e.message}`); }
+const missingModules = jsRefs.filter((p) => !fs.existsSync(path.join(root, p)));
+if (missingModules.length) errors.push(`Missing JS modules: ${missingModules.join(', ')}`);
+const jsSources = jsRefs.filter((p) => fs.existsSync(path.join(root, p))).map((p) => ({ p, code: read(p) }));
+jsSources.forEach(({ p, code }) => {
+  try { new vm.Script(code, { filename: p }); } catch (e) { errors.push(`${p} syntax: ${e.message}`); }
+});
+const js = jsSources.map(({ code }) => code).join('\n');
+try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
+const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.5.0');
+  .map((m) => m[1]).filter((v) => v !== '3.5.1');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 
 // 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)
-const appAssetRefs = [...new Set([...combined.matchAll(/(?<!\.\.\/)assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
-const cssAssetRefs = [...new Set([...css.matchAll(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
+const appAssetRefs = [...new Set([...combined.matchAll(/(?<!\.\.\/)assets\/(?:images|audio|video|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
+const cssAssetRefs = [...new Set([...css.matchAll(/\.\.\/assets\/(?:images|audio|video|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
 const missingAssets = [
   ...appAssetRefs.filter((r) => !fs.existsSync(path.join(root, r))),
   ...cssAssetRefs.filter((r) => !fs.existsSync(path.resolve(root, 'css', r)))
@@ -53,7 +65,7 @@ const badParentRefs = (html + '\n' + js).match(/\.\.\/assets\//g) || [];
 const base64Media = (html + '\n' + js + '\n' + css).match(/data:(?:image|audio|video|font)\/[a-z0-9.+-]+;base64,/gi) || [];
 const watermarked = combined.match(/watermarked_img_[0-9]+_web\.jpg/g) || [];
 if (missingAssets.length) errors.push(`Missing assets: ${missingAssets.join(', ')}`);
-if (badParentRefs.length) errors.push(`../assets/ used in index.html or js/app.js: ${badParentRefs.length}`);
+if (badParentRefs.length) errors.push(`../assets/ used in index.html or js/: ${badParentRefs.length}`);
 if (base64Media.length) errors.push(`Base64 media/font URIs found (single-file style forbidden): ${base64Media.length}`);
 if (watermarked.length) errors.push(`Legacy watermarked filenames referenced: ${watermarked.length}`);
 
@@ -148,7 +160,7 @@ if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
     fontErrors.push('Missing assets/fonts/charset.txt; run: python tools/build_fonts.py --install');
   } else {
     const covered = new Set(fs.readFileSync(csPath, 'utf8'));
-    const missingGlyphs = [...new Set([...combined].filter((ch) => {
+      const missingGlyphs = [...new Set([...combined].filter((ch) => {
       const o = ch.codePointAt(0);
       return ((o >= 0x3400 && o <= 0x9FFF) || (o >= 0x3000 && o <= 0x303F) || (o >= 0xFF00 && o <= 0xFFEF)) && !covered.has(ch);
     }))];
@@ -170,6 +182,7 @@ if (!js.includes('inputmode="numeric"') || !js.includes('autocapitalize="charact
 const report = {
   htmlLines: html.split(/\r?\n/).length,
   cssLines: css.split(/\r?\n/).length,
+  jsModules: jsRefs.length,
   jsLines: js.split(/\r?\n/).length,
   cssRefs,
   jsRefs,

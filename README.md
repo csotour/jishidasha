@@ -2,18 +2,28 @@
 
 ## 目录结构（与第一部一致的多文件静态结构，无单文件内嵌版）
 
-- `index.html`：多文件入口（`?v=3.5.0` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
+- `index.html`：多文件入口（`?v=3.5.1` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
 - `css/style.css`：全部 Win95/NT4 浮雕窗口、VT100 绿磷光终端、纸质卷宗与移动端双页签样式。
-- `js/app.js`：本部全部卷宗数据、门禁 DAG、四幕解谜、共犯时基校准与外电凭证配发逻辑。
+- `js/`：10 个有序经典脚本（与第一部一致，顶层 `"use strict"` 共享全局词法作用域）：
+  - `01-constants-data.js`：常量、检索同义词、四幕静态卷宗与日志数据；
+  - `02-state-save.js`：默认状态、白名单清洗、门禁 DAG 收敛、跨部存档识别与导入导出；
+  - `03-audio.js`：WebAudio 音效、摩斯脉冲、环境低鸣、全局静音与切后台防打扰；
+  - `04-filesystem.js`：四幕目录树与路径映射；
+  - `05-act1-renderers.js`：卷宗分发与第一幕（对时、PLC、CCTV、剖面图、380V）；
+  - `06-act2-ledger.js`：第二幕 12 行账本与冲突锚点诊断；
+  - `07-act3-b2.js`：第三幕摩斯示波器与 B2 营救核验控制台；
+  - `08-dispatch-endings.js`：第四幕共犯时基校准、外电凭证配发、结局卡 PNG 与年表；
+  - `09-shell-wiring.js`：目录树、双栏/移动页签、F4 线索板、弹窗、快捷键与划词摘录；
+  - `10-boot.js`：启动引导与总装入口。
 - `assets/images/`：26 张档案摄影与排版合成证物图（统一语义化 `ev_*_web.jpg` 命名，宽度 ≤ 880px）。
-- `assets/media/`：6 条实录 MP3 音效/环境底噪 + 3 段实拍 MP4 过场视频。
+- `assets/audio/`：6 条实录 MP3 音效/环境底噪；`assets/video/`：3 段实拍 MP4 过场视频。
 - `tools/gen_assets.py`：5 张程序排版合成证物图（1990 更名抄件、18F 股东名册、蓝复写底联、17F 遗书、1982 焦边残页）生成与宽度规范化脚本。
-- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.5.0.zip` 并跑官方 `selfcheck.py`。
+- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.5.1.zip` 并跑官方 `selfcheck.py`。
 - `tools/static_check.js`：静态校验脚本（模块语法、`?v=` 同步、资源完整性、0 Base64 媒体内嵌、图片宽度 ≤ 880px、0 韩文、0 外网请求、核心正史锚点、悬空 ID）。
 - `qa/run_e2e_cdp.py` + `qa/e2e_report.json`：跨平台无头浏览器 E2E 自动化测试与最新实测报告。
 - `docs/第二部剧本_v1.md`：第二部剧本与分幕设计。
 - `docs/wuhai_jiuan_part2_to_part3_handover.md`：第二部定稿事实、人物状态与独立作品存档边界。
-- 第三部专属文档（设计书、UI 规范、数值定稿表、开工提示词）已统一收至 `https://github.com/csotour/guihailingdian/blob/main/docs/`；系列总纲见 `三部曲总纲.md`。
+- 第三部专属文档（设计书、UI 规范、数值定稿表、开工提示词）已统一收至 `../guihai/docs/`；系列总纲见 `../docs/01_三部曲总纲与一二部交接圣经.md`。
 
 ## 本次硬核化改造要点（跨源互证 · 系统不代劳 · 提示不越界）
 
@@ -41,7 +51,7 @@
 ## 重建与测试
 
 ```powershell
-# 1. 直接修改 index.html / css/style.css / js/app.js 后，运行静态校验
+# 1. 直接修改 index.html / css/style.css / js/01–10 模块后，运行静态校验
 node tools/static_check.js
 
 # 2. 运行浏览器回归（自动探测 Edge / Chrome / Chromium，可用 BROWSER_PATH 指定）
@@ -51,7 +61,7 @@ python qa/run_e2e_cdp.py
 # 3. 需要重新生成 5 张程序合成证物图时运行（日常改文案无需运行）
 python tools/gen_assets.py
 
-# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.5.0.zip + 官方自检
+# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.5.1.zip + 官方自检
 python tools/build_release.py
 ```
 

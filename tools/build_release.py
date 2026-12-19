@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = "jishidasha"
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 OUT = ROOT / f"{SLUG}-qiandao-v{VERSION}.zip"
 SELFCHECK = Path(r"D:\Desktop\千岛提交指南-开发者版\千岛提交指南-开发者版\selfcheck.py")
 RUNTIME_FILES = ["index.html", "海报_竖.jpeg"]
@@ -42,7 +42,7 @@ def verify():
         with ZipFile(OUT) as z:
             names = z.namelist()
             assert "index.html" in names, "index.html must be at zip root"
-            assert "css/style.css" in names and "js/app.js" in names, "Multi-file css/js must be present"
+            assert "css/style.css" in names and "js/01-constants-data.js" in names and "js/10-boot.js" in names, "Multi-file css/js modules must be present"
             assert all("\\" not in n for n in names), "Backslash in zip entry"
             assert not any(n.endswith((".md", ".txt", ".py", ".pyc")) for n in names), "Doc/script leaked"
             z.extractall(tmp)

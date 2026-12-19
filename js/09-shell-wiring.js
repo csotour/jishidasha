@@ -1,0 +1,524 @@
+"use strict";
+
+  /* =========================================================
+     SHELL RENDER & WIRING
+     ========================================================= */
+  function renderTree() {
+    const box = document.getElementById("treeBox");
+    box.innerHTML = getCatalog().map((g) => `
+      <div class="dir-hdr">${esc(g.dir)}</div>
+      ${g.items.map((it) => {
+        const act = state.paneA === it.id;
+        const pin = state.splitOpen && state.paneB === it.id;
+        const unread = !state.seen[it.id] && !act && !pin;
+        return `
+          <button type="button" class="dir-file ${act ? "active" : ""} ${pin ? "pinned" : ""} ${unread ? "unread" : ""}" data-doc="${it.id}">
+            <span>${esc(it.name)}</span>
+            <span class="ext">${esc(it.ext)}</span>
+          </button>
+        `;
+      }).join("")}
+    `).join("");
+
+    box.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => openDoc(b.getAttribute("data-doc"))));
+    document.getElementById("clipCount").textContent = String(state.clips.length);
+  }
+
+  function renderPanes() {
+    const avail = getAvailableIds();
+    if (!avail.has(state.paneA)) state.paneA = "js04";
+    if (state.paneB && !avail.has(state.paneB)) state.paneB = null;
+
+    document.getElementById("paneAPath").textContent = getPath(state.paneA);
+    renderContent(document.getElementById("paneABody"), state.paneA);
+
+    const pb = document.getElementById("paneB");
+    const isNarrow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+    const hasB = !!(state.splitOpen && state.paneB);
+    const showB = hasB && !isNarrow;
+    pb.classList.toggle("hidden", !showB);
+    if (hasB) {
+      document.getElementById("paneBPath").textContent = getPath(state.paneB);
+      renderContent(document.getElementById("paneBBody"), state.paneB);
+    }
+    // Mobile (<=960px) dual-pane tabs: keep both panes mounted, switch visibility without losing scroll/inputs
+    const tabsEl = document.getElementById("mobilePaneTabs");
+    const stageEl = document.getElementById("stagePanes");
+    if (!hasB) mobilePaneTab = "a";
+    if (tabsEl && stageEl) {
+      tabsEl.hidden = !hasB;
+      stageEl.classList.toggle("mobile-show-b", hasB && mobilePaneTab === "b");
+      const shortName = (id) => {
+        const it = getCatalog().flatMap((g) => g.items).find((x) => x.id === id);
+        return String((it && it.name) || id || "").slice(0, 9);
+      };
+      const ta = document.getElementById("mptTabA");
+      const tb = document.getElementById("mptTabB");
+      if (ta) { ta.textContent = "主栏 · " + shortName(state.paneA); ta.classList.toggle("on", mobilePaneTab === "a"); }
+      if (tb) { tb.textContent = "对照 · " + shortName(state.paneB); tb.classList.toggle("on", mobilePaneTab === "b"); }
+    }
+    const pinRightBtn = document.getElementById("btnPinRight");
+    if (pinRightBtn) pinRightBtn.textContent = isNarrow ? "[放到对照栏]" : "[放到右栏]";
+
+    const tbClk = document.getElementById("tbClock");
+    tbClk.textContent = state.unlocked.eastSynced ? "东翼:+11m" : "东翼:原始";
+    tbClk.className = "tui-sig" + (state.unlocked.eastSynced ? " ok" : "");
+
+    document.getElementById("tbLedger").style.display = state.unlocked.act2Verified ? "inline" : "none";
+    const tbTemp = document.getElementById("tbTemp");
+    if (state.unlocked.act2Sealed) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-11℃"; }
+    else if (state.seen.g08) { tbTemp.style.display = "inline"; tbTemp.textContent = "| B2:-4℃"; }
+    else { tbTemp.style.display = "none"; tbTemp.textContent = ""; }
+    document.getElementById("tbTrace").style.display = state.unlocked.mounted12M ? "inline" : "none";
+
+    const ft = state.ending ? "1997-11-22 06:00 KST"
+      : state.unlocked.b2Solved ? "1997-11-22 04:30 KST"
+      : state.unlocked.act2Sealed ? "1997-11-22 02:45 KST"
+      : state.unlocked.act1Sealed ? "1997-11-22 01:15 KST"
+      : "1997-11-21 23:45 KST";
+    document.getElementById("footTime").textContent = ft;
+
+    document.getElementById("btnSplit").classList.toggle("on", !!state.splitOpen);
+    document.getElementById("btnSound").textContent = state.soundOn ? "[音:开]" : "[音:关]";
+    document.getElementById("btnHum").textContent = (state.humOn && state.soundOn) ? "[低鸣:开]" : "[低鸣:关]";
+    document.getElementById("btnFont").classList.toggle("on", !!state.largeFont);
+    document.body.classList.toggle("large-font", !!state.largeFont);
+    const btnEye = document.getElementById("btnEye");
+    if (btnEye) {
+      btnEye.classList.toggle("on", !!state.eyeCare);
+      btnEye.textContent = state.eyeCare ? "[护眼:开]" : "[护眼]";
+    }
+    document.body.classList.toggle("eye-care", !!state.eyeCare);
+    const btnStrict = document.getElementById("btnStrict");
+    if (btnStrict) {
+      btnStrict.classList.toggle("on", !!state.strictMode);
+      btnStrict.textContent = state.strictMode ? "[核查:严格]" : "[核查:标准]";
+    }
+    document.getElementById("btnCRT").textContent = state.crtOn ? "[扫描:开]" : "[扫描:关]";
+    document.body.classList.toggle("crt", !!state.crtOn);
+    document.getElementById("bootOverlay").classList.toggle("hidden", !!state.bootSeen);
+    updateNavButtons();
+    syncHum();
+  }
+
+  function renderAll() { renderTree(); renderPanes(); }
+
+  document.getElementById("findForm").addEventListener("submit", (e) => {
+    e.preventDefault(); runFind(document.getElementById("findInput").value);
+  });
+  document.getElementById("btnMobDir").addEventListener("click", () => {
+    const dp = document.getElementById("dirPane");
+    dp.classList.toggle("open");
+    if (dp.classList.contains("open")) noteOverlayOpen("dirPane"); else noteOverlayClose("dirPane");
+  });
+  document.getElementById("btnSplit").addEventListener("click", () => {
+    tone("click"); state.splitOpen = !state.splitOpen;
+    if (state.splitOpen && !state.paneB) state.paneB = state.paneA === "js01" ? "js04" : "js01";
+    saveState(); renderPanes();
+  });
+  document.getElementById("btnPinRight").addEventListener("click", () => {
+    tone("click"); state.paneB = state.paneA; state.splitOpen = true;
+    const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+    mobilePaneTab = narrow ? "b" : "a";
+    saveState(); renderAll();
+    setStatus(narrow ? "已放到「对照」页签，点顶部「主栏」页签即可切回。" : "已放到右栏对照。");
+  });
+  const swapPanes = () => {
+    if (!state.paneB) return;
+    tone("click"); const t = state.paneA; state.paneA = state.paneB; state.paneB = t;
+    saveState(); renderAll();
+  };
+  document.getElementById("btnSwap").addEventListener("click", swapPanes);
+  document.getElementById("mptSwap")?.addEventListener("click", swapPanes);
+  document.getElementById("mptTabA")?.addEventListener("click", () => { tone("click"); mobilePaneTab = "a"; renderPanes(); });
+  document.getElementById("mptTabB")?.addEventListener("click", () => { tone("click"); mobilePaneTab = "b"; renderPanes(); });
+  document.getElementById("btnCloseB").addEventListener("click", () => {
+    tone("click"); mobilePaneTab = "a"; state.splitOpen = false; saveState(); renderPanes();
+  });
+  document.getElementById("btnNavBack").addEventListener("click", () => navGo(-1));
+  document.getElementById("btnNavFwd").addEventListener("click", () => navGo(1));
+  document.getElementById("btnBoard").addEventListener("click", () => openDoc("board"));
+  document.getElementById("btnPinBoard").addEventListener("click", () => pinToBoard(state.paneA));
+  document.getElementById("btnCutClose").addEventListener("click", () => { tone("click"); closeCutscene(); });
+  document.getElementById("btnNote").addEventListener("click", () => openDoc("dossier"));
+  document.getElementById("btnFootNote").addEventListener("click", () => openDoc("dossier"));
+  document.getElementById("btnSound").addEventListener("click", () => {
+    state.soundOn = !state.soundOn; saveState(); renderPanes();
+    setStatus(state.soundOn ? "蜂鸣音已开。" : "已静音。");
+  });
+  document.getElementById("btnCRT").addEventListener("click", () => {
+    tone("click"); state.crtOn = !state.crtOn; saveState(); renderPanes();
+  });
+
+
+  // Boot overlay
+  document.getElementById("btnBootEnter").addEventListener("click", () => {
+    state.bootSeen = true;
+    playHandshake();
+    saveState();
+    renderAll();
+    setStatus("已接入 JISE-NET v3.2（RAID 1 只读镜像挂载完成）。", "ok");
+  });
+
+  // Font & Ambient Hum
+  document.getElementById("btnFont").addEventListener("click", () => {
+    tone("click"); state.largeFont = !state.largeFont; saveState(); renderPanes();
+  });
+  document.getElementById("btnEye")?.addEventListener("click", () => {
+    tone("click"); state.eyeCare = !state.eyeCare; saveState(); renderPanes();
+    setStatus(state.eyeCare ? "已开启暖色护眼模式。" : "已切回标准终端配色。");
+  });
+  document.getElementById("btnStrict")?.addEventListener("click", () => {
+    tone("click"); state.strictMode = !state.strictMode; saveState(); renderPanes();
+    setStatus(state.strictMode ? "已切换为严格核查：检索不再联想同义词，3 级答案提示已锁定。" : "已切回标准核查口径。");
+  });
+  document.getElementById("revealFlash")?.addEventListener("click", function () {
+    clearTimeout(this._t); this.classList.remove("show"); noteOverlayClose("revealFlash");
+  });
+  document.getElementById("btnHum").addEventListener("click", () => {
+    if (!state.soundOn) { setStatus("当前已全局静音，请先开启 [音:开]。"); return; }
+    state.humOn = !state.humOn; saveState(); renderPanes();
+    setStatus(state.humOn ? "机房环境音已开启。" : "机房环境音已关闭。");
+  });
+
+  // Hijack modal close
+  document.getElementById("btnHijackClose").addEventListener("click", () => {
+    tone("click"); document.getElementById("hijackModal").classList.remove("open"); noteOverlayClose("hijackModal");
+  });
+
+  // Progressive 3-Level Hint System
+  let hintLvl = 0;
+  function getHintPack() {
+    const u = state.unlocked;
+    if (!u.eastSynced) return {
+      title: "第一幕 · 校准东翼时钟",
+      steps: [
+        "警方通报车成勋 21:45 刷卡进入 17F，但 17F 传真机在局端标准时 21:55 仍在收件、21:57 才断线；保安班长自述的巡岗时间也与东翼流水对不上。",
+        "对照 \\02_WITNESS\\PARK_SUNGIL.txt 的口述与 \\03_RAW_LOGS\\ACCESS_EAST.log 里朴成日两次刷东翼侧门的原始表显。",
+        "东翼门禁比标准时慢 11 分钟（20:01:12 - 19:50:12）。在 ACCESS_EAST.log 将偏移量拨到 +11m 并按 F2 写入基准。"
+      ]
+    };
+    if (!u.mounted12M) return {
+      title: "第一幕 · 定位隐藏夹层",
+      steps: [
+        "12F 与 14F 之间多出 3.20m 高差，货梯 C 在 20.50 圈出现过未登记停靠；总务部通告却坚称 12F 之上直接是 14F。",
+        "对照 \\03_RAW_LOGS\\JS-1986-ARC-07.dwg 的楼层标高/圈数与 \\03_RAW_LOGS\\ELEV_C_PLC.log 的未登记停靠行，并检索牛皮纸箱里的 JS-0412 卡号。",
+        "中间无按钮设备井编号为 12M（20.50R / 41.00m）。在货梯 C 的 PLC-CMD> 输入 JS-0412 12M 并回车执行。"
+      ]
+    };
+    if (!u.act1Sealed) return {
+      title: "第一幕 · 核验吊篮并封存",
+      steps: [
+        "19F 上天台的铁门整晚无人刷卡，17F 外墙却有新鲜吊篮胶轮擦痕；12M 碎表停在 21:42，之后却还有死者工牌刷开 17F 的记录。",
+        "对照校准后的 ACCESS_EAST.log（慢表 21:45 刷卡行）、PWR_380V_RF.csv 与 CAM_12M_DUMP.raw，并参看 KIM_YONGHO.txt 的 19F 墙内副控箱说明。",
+        "21:42 已遇害的人不可能在 21:56（慢表 21:45）自己刷卡。摘录 22:15:00 LOAD_DROP（或 22:15:10 回升行），回 [F5 手记] 写下判断、填齐 21:42 与 21:56 两项要素后按 F9 封存。"
+      ]
+    };
+    if (!u.act2Verified) return {
+      title: "第二幕 · 穿透 7749 十二亿黑账",
+      steps: [
+        "多笔摘要都使用“南港疏浚保函、沉箱预付款、法务/市政咨询费”等正规财务科目，仅凭科目名称无法区分去向；12 笔往来也不全是原始本金。",
+        "把 LEDGER_7749_8587.csv 与 att01（港务局回函）、att02（购地土建付款）、att03（公开招投标底档）及 att05（壳公司工商底档）交叉比对。",
+        "经三家过桥户转付大韩东海土建的 L-01/L-03/L-05 标 [1 建楼]；走法政与港务顾问通道的 L-07/L-08/L-09 标 [2 庇护/暗股]；有公开招投标与信用证底档的 L-02/L-06 标 [3 剔除合法]；其余 4 笔留空，再点 [F8 核验穿透]。"
+      ]
+    };
+    if (!u.act2Sealed) return {
+      title: "第二幕 · 封存暗股结论",
+      steps: [
+        "12.00 亿已核平，但 18F 解封名册上三名股东的签字权限与分红方式并不相同，1994 年还另有一笔 0.48 亿续约费。",
+        "对照 \\05_18F_SHADOW\\18F_EQUITY_15PCT.raw 的持股比例与签署权限，以及 att05、att07 中的顾问通道和调账备忘。",
+        "在 [F5 手记] 第二幕写下判断，填上穿透总额 12.00 与离岸平台 LIGHTHOUSE-HK，点击 [F10 封存第二幕]。"
+      ]
+    };
+    if (!u.b2Solved) return {
+      title: "第三幕 · 识破假封锁与 B2 营救",
+      steps: [
+        "02:30 封锁广播署名 KEEPER_0，但 12F 工位早已离线；B2 冷库门当夜被刷开后卡被暂扣，凌晨又有人从 18F 卡柜取走了它。外线断开后，B2 传真回路仍在发周期脉冲。",
+        "对照 g01（广播本地表显）与 g02（会话/备用卡柜流水），以及 g04（蓝复写底联）、g05（更名抄件）和 g06/g07/g08（脉冲、摩斯表、旁路算法）。",
+        "慢表 02:30 即标准时 02:41，取备用卡的是徐明泽；寄件人是崔恩贞（郑秀妍）。脉冲译出 8282 / 204，按 11月22日、-11°C 算得 204248，填入 B2 控制台。"
+      ]
+    };
+    if (!u.act3Sealed) return {
+      title: "第三幕 · 封存核验结论",
+      steps: [
+        "B2 营救参数已就绪，但 06:00 终审台仍锁着，手记里第三幕的结论与关键要素还没填齐。",
+        "回查 g05 的更名登记与 g06 的脉冲门号，核对你写在第三幕结论里的姓名与门牌是否一致。",
+        "在 [F5 手记] 第三幕写下判断（或从 F4 导出亲手批注），填上寄件人（崔恩贞或郑秀妍）与被困门牌（B2-204 或 204），点击 [F11 封存第三幕]。"
+      ]
+    };
+    return {
+      title: "第四幕 · 06:00 双线终审",
+      steps: [
+        "06:00 查封令生效前，报道口径、外电抄送与消防破拆三项指令需要同时落定；任何一项缺失都会被终审台驳回。",
+        "全链公开前还须完成终审台内的时基校准与凭证配发：对照 \\02_WITNESS\\PARK_SUNGIL.txt 巡岗口述与 \\01_OFFICIAL\\KT_FAX_17F.fax 局端记录，核查本地设备时钟与 KT 交换机的固定时差；配发文本时只认文本内可独立复核的原始字段，不认概括转述。",
+        "东翼门禁、货梯 C 与 18F 本地机均慢 11 分钟（六行依次填 21:36、21:44、21:54、21:56、22:09、22:15），最少执行者 2 人；外电三段依次配发“逐名股东持股比例与分红权限段”“22:15 380V 载荷消失与单人回升段”“02:38 徐明泽取卡至 02:41 广播段”。"
+      ]
+    };
+  }
+  function renderHint() {
+    const pk = getHintPack();
+    const maxLvl = state.strictMode ? Math.min(1, pk.steps.length - 1) : pk.steps.length - 1;
+    const idx = Math.min(hintLvl, maxLvl);
+    document.getElementById("hintTitle").textContent = pk.title;
+    document.getElementById("hintStage").textContent = `提示 ${idx + 1} / ${maxLvl + 1}${state.strictMode ? "（严格核查）" : ""}`;
+    document.getElementById("hintBody").textContent = pk.steps[idx] + (state.strictMode && idx === maxLvl ? "\n\n〔严格核查口径：已锁定第 3 级答案提示，请依据 1–2 级方向自行推导。〕" : "");
+    document.getElementById("btnHintNext").disabled = idx >= maxLvl;
+  }
+  document.getElementById("btnHint").addEventListener("click", () => {
+    tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
+    document.getElementById("hintModal").classList.add("open");
+    noteOverlayOpen("hintModal");
+  });
+  document.getElementById("btnHintNext").addEventListener("click", () => {
+    tone("click"); hintLvl++; renderHint();
+  });
+  document.getElementById("btnHintClose").addEventListener("click", () => {
+    document.getElementById("hintModal").classList.remove("open"); noteOverlayClose("hintModal");
+  });
+
+  // Image Zoom Lightbox (event delegation on panes + darkroom contrast/invert)
+  const zoomModal = document.getElementById("imgZoomModal");
+  const zoomImg = document.getElementById("zoomImg");
+  function setZoomMode(mode) {
+    if (!zoomImg) return;
+    zoomImg.classList.remove("z-contrast", "z-invert");
+    if (mode === "contrast") zoomImg.classList.add("z-contrast");
+    else if (mode === "invert") zoomImg.classList.add("z-invert");
+    zoomModal.querySelectorAll("[data-zmode]").forEach((b) => {
+      b.classList.toggle("ok", b.getAttribute("data-zmode") === mode);
+    });
+  }
+  zoomModal.querySelectorAll("[data-zmode]").forEach((b) => {
+    b.addEventListener("click", () => { tone("click"); setZoomMode(b.getAttribute("data-zmode")); });
+  });
+  document.addEventListener("click", (e) => {
+    const img = e.target.closest(".ev-photo, .ev-id-row img, .clipping-item img, [data-role='png-preview'] img");
+    if (!img) return;
+    zoomImg.src = img.src;
+    document.getElementById("zoomCap").textContent = img.alt || "档案图片放大检视";
+    setZoomMode("raw");
+    zoomModal.classList.add("open");
+    noteOverlayOpen("imgZoomModal");
+    tone("click");
+  });
+  document.getElementById("btnZoomClose").addEventListener("click", () => { zoomModal.classList.remove("open"); noteOverlayClose("imgZoomModal"); });
+  zoomModal.addEventListener("click", (e) => { if (e.target === zoomModal) { zoomModal.classList.remove("open"); noteOverlayClose("imgZoomModal"); } });
+
+  /* ── Topmost-only overlay stack (Esc / [×] / Enter) ── */
+  const OVERLAY_SELECTOR = ".modal-bg, .boot-overlay, .reveal-flash, .dir-pane";
+  const overlayStack = [];
+  function isOverlayVisible(el) {
+    if (!el) return false;
+    if (el.id === "revealFlash") return el.classList.contains("show");
+    if (el.id === "bootOverlay") return !el.classList.contains("hidden");
+    if (el.id === "dirPane") return el.classList.contains("open");
+    return el.classList.contains("open");
+  }
+  function syncOverlayStack() {
+    for (let i = overlayStack.length - 1; i >= 0; i--) {
+      if (!isOverlayVisible(document.getElementById(overlayStack[i]))) overlayStack.splice(i, 1);
+    }
+    document.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
+      if (isOverlayVisible(el) && !overlayStack.includes(el.id)) overlayStack.push(el.id);
+    });
+    overlayStack.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains("modal-bg")) el.style.zIndex = String(940 + idx);
+    });
+  }
+  function noteOverlayOpen(id) {
+    const idx = overlayStack.indexOf(id);
+    if (idx !== -1) overlayStack.splice(idx, 1);
+    overlayStack.push(id);
+    syncOverlayStack();
+  }
+  function noteOverlayClose(id) {
+    const idx = overlayStack.indexOf(id);
+    if (idx !== -1) overlayStack.splice(idx, 1);
+    syncOverlayStack();
+  }
+  function getTopOverlay() {
+    syncOverlayStack();
+    for (let i = overlayStack.length - 1; i >= 0; i--) {
+      const el = document.getElementById(overlayStack[i]);
+      if (isOverlayVisible(el)) return el;
+    }
+    return null;
+  }
+  function closeOverlayEl(el) {
+    if (!el) return false;
+    if (el.id === "cutsceneModal") closeCutscene();
+    else if (el.id === "revealFlash") { clearTimeout(el._t); el.classList.remove("show"); }
+    else el.classList.remove("open");
+    noteOverlayClose(el.id);
+    return true;
+  }
+  document.querySelectorAll(".win-dlg-bar .dlg-x[data-close]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tone("click");
+      closeOverlayEl(document.getElementById(btn.getAttribute("data-close")));
+    });
+  });
+  document.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
+    new MutationObserver(() => {
+      if (isOverlayVisible(el)) noteOverlayOpen(el.id);
+      else noteOverlayClose(el.id);
+    }).observe(el, { attributes: true, attributeFilter: ["class"] });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!state.bootSeen && !document.getElementById("bootOverlay").classList.contains("hidden")) {
+      if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnBootEnter").click(); }
+      return;
+    }
+    if (e.key === "Escape") {
+      const top = getTopOverlay();
+      if (top) { e.preventDefault(); closeOverlayEl(top); }
+      return;
+    }
+    if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const top = getTopOverlay();
+      if (top && top.id === "cutsceneModal") { e.preventDefault(); tone("click"); closeCutscene(); return; }
+      if (top && top.id === "revealFlash") { e.preventDefault(); closeOverlayEl(top); return; }
+    }
+    const topNow = getTopOverlay();
+    if (topNow && topNow.id === "revealFlash") {
+      if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); closeOverlayEl(topNow); }
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector(".modal-bg.open")) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); navGo(-1); return; }
+      if (e.key === "ArrowRight") { e.preventDefault(); navGo(1); return; }
+    }
+    const tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector(".modal-bg.open")) return;
+    const u = state.unlocked;
+    if (e.key === "F1") { e.preventDefault(); document.getElementById("btnHint").click(); }
+    else if (e.key === "F2" && state.paneA === "js07" && !u.eastSynced) { e.preventDefault(); const b = document.querySelector('[data-role="apply-clk"]'); if (b) b.click(); }
+    else if (e.key === "F4") { e.preventDefault(); openDoc("board"); }
+    else if (e.key === "F5") { e.preventDefault(); openDoc("dossier"); }
+    else if (e.key === "F8") {
+      const b = document.querySelector('[data-role="verify-ledger"], [data-role="b2-form"] button[type="submit"]');
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (e.key === "F9") { const b = document.getElementById("btnSeal1"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+    else if (e.key === "F10") { const b = document.getElementById("btnSeal2"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+    else if (e.key === "F11") { const b = document.getElementById("btnSeal3"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+    else if (e.key === "F12") { const b = document.querySelector('[data-role="exec-dispatch"]'); if (b) { e.preventDefault(); b.click(); } }
+  });
+
+  // Save / Load
+  const saveModal = document.getElementById("saveModal");
+  const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+  document.getElementById("btnSave").addEventListener("click", () => {
+    document.getElementById("exportBox").value = enc(state);
+    document.getElementById("importBox").value = "";
+    document.getElementById("saveErr").textContent = "";
+    saveModal.classList.add("open");
+    noteOverlayOpen("saveModal");
+  });
+  document.getElementById("btnCloseSave").addEventListener("click", () => { saveModal.classList.remove("open"); noteOverlayClose("saveModal"); });
+  document.getElementById("btnCopySave").addEventListener("click", () => {
+    const b = document.getElementById("exportBox"); b.select();
+    const fallback = () => { try { document.execCommand("copy"); setStatus("记录串已复制。"); } catch (e2) { setStatus("复制受限，请手动全选复制。", "err"); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(b.value).then(() => setStatus("记录串已复制。")).catch(fallback);
+    } else fallback();
+  });
+  document.getElementById("btnImportSave").addEventListener("click", () => {
+    try {
+      const raw = document.getElementById("importBox").value.replace(/\s+/g, "");
+      if (!raw || raw.length > 131072) throw new Error("len");
+      const parsed = dec(raw);
+      if (!parsed || typeof parsed !== "object") throw new Error("bad");
+      if (hasForeignPartMarkers(parsed)) throw new Error("cross_part");
+      if (!parsed.unlocked || typeof parsed.unlocked !== "object") throw new Error("bad");
+      const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked) || ("act2Sealed" in parsed.unlocked) || ("b2Solved" in parsed.unlocked);
+      if (!isPart2) throw new Error("bad");
+      state = hydrate(parsed); saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
+      tone("ok"); renderAll(); setStatus("记录已恢复。", "ok");
+    } catch (e) {
+      tone("err");
+      document.getElementById("saveErr").textContent = e && e.message === "len"
+        ? "记录串过长或为空，已拒绝读取。"
+        : e && e.message === "cross_part"
+          ? "各部作品存档独立，此处仅支持本部《济世大厦》存档码。"
+          : "记录串无法识别。";
+    }
+  });
+
+  // Pause ambient hum / Morse pulse / cutscene video when tab is backgrounded (anti-disturbance)
+  let mobilePaneTab = "a";
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopAllAudio();
+      document.querySelectorAll("video").forEach((v) => { try { if (!v.paused) v.pause(); } catch (e) {} });
+    } else if (state.soundOn && state.humOn) {
+      syncHum();
+    }
+  });
+
+  // Reset
+  const resetModal = document.getElementById("resetModal");
+  document.getElementById("btnReset").addEventListener("click", () => { resetModal.classList.add("open"); noteOverlayOpen("resetModal"); });
+  document.getElementById("btnResetNo").addEventListener("click", () => { resetModal.classList.remove("open"); noteOverlayClose("resetModal"); });
+  document.getElementById("btnResetYes").addEventListener("click", () => {
+    stopAllAudio(); closeCutscene();
+    const preserved = persistEndingArchive(state.achievedEndings);
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    state.bootSeen = true;
+    state.achievedEndings = preserved;
+    resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
+    setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
+  });
+  document.getElementById("btnResetFull")?.addEventListener("click", () => {
+    stopAllAudio(); closeCutscene();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    state.bootSeen = true;
+    resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
+    setStatus("已彻底清空全部进度与永久结局印章。");
+  });
+
+  // Text selection (mouse + touch)
+  (function initSel() {
+    const bar = document.getElementById("selBar");
+    let txt = "", selTimer = null, lastAct = 0;
+    function hide() { bar.classList.remove("show"); }
+    function updateSel(e) {
+      if (e && e.target && e.target.closest && (e.target.closest("#selBar") || e.target.closest("input,textarea,button"))) return;
+      const sel = window.getSelection();
+      const anchorEl = sel && sel.anchorNode ? sel.anchorNode.parentElement : null;
+      const inPane = (e && e.target && e.target.closest && e.target.closest(".pane-body")) || (anchorEl && anchorEl.closest(".pane-body"));
+      if (!inPane) { hide(); return; }
+      setTimeout(() => {
+        const s = window.getSelection();
+        const t = s ? s.toString().replace(/\s+/g, " ").trim() : "";
+        if (!t || t.length > 52 || !s.rangeCount) { hide(); return; }
+        const r = s.getRangeAt(0).getBoundingClientRect();
+        if (!r || (!r.width && !r.height)) { hide(); return; }
+        txt = t; bar.classList.add("show");
+        bar.style.left = Math.max(8, Math.min(window.innerWidth - 170, r.left)) + "px";
+        bar.style.top = (r.top > 110 ? r.top - 36 : r.bottom + 10) + "px";
+      }, 10);
+    }
+    document.addEventListener("mouseup", updateSel);
+    document.addEventListener("touchend", (e) => setTimeout(() => updateSel(e), 60), { passive: true });
+    document.addEventListener("selectionchange", (e) => { if (selTimer) clearTimeout(selTimer); selTimer = setTimeout(() => updateSel(e), 140); });
+    document.addEventListener("scroll", hide, { capture: true, passive: true });
+    document.addEventListener("mousedown", (e) => { if (!e.target.closest("#selBar")) hide(); });
+    const act = (fn) => (e) => {
+      if (e) e.preventDefault();
+      const now = Date.now(); if (now - lastAct < 120) return; lastAct = now; fn();
+    };
+    const doClip = () => { hide(); if (!txt) return; addClip("sel_" + Date.now(), state.paneA.toUpperCase(), txt); };
+    const doFind = () => { hide(); if (!txt) return; document.getElementById("findInput").value = txt; runFind(txt); };
+    ["pointerdown", "click"].forEach((ev) => {
+      document.getElementById("btnSelClip").addEventListener(ev, act(doClip));
+      document.getElementById("btnSelFind").addEventListener(ev, act(doFind));
+    });
+  })();
