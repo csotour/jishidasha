@@ -164,7 +164,8 @@ const forbiddenCanon = [
   '离岸质押暗股追加保证金',
   '设备本地表显 02:30:00',
   '不含关键剧透',
-  '放心保存分享'
+  '放心保存分享',
+  '1987.08.28  龙山五海阁楼三十二人遇难；东海地检署次长'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));
