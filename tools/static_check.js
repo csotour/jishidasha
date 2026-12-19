@@ -51,7 +51,7 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.5.3');
+  .map((m) => m[1]).filter((v) => v !== '3.5.4');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 
 // 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)

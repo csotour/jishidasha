@@ -310,7 +310,7 @@
         if (document.getElementById("auditModal")?.classList.contains("open")) {
           renderPart2Audit();
         } else {
-          setStatus(`核查台账已更新：新增留档《${def.title}》（点顶栏 [核查留档] 查看）。`, "ok");
+          setStatus(`核查台账已更新：新增留档《${def.title}》。`, "ok");
           const btn = document.getElementById("btnAudit");
           if (btn) {
             btn.style.outline = "2px solid #e2b04a";
