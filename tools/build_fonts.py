@@ -8,7 +8,7 @@ Usage:
                                          # so frequent script edits rarely need a rebuild; run without
                                          # --common before final release to slim back down (~470-535 KB).
   python tools/build_fonts.py --install --if-installed
-                                         # Used by build_bundle.py / build_release.py: no-op if fonts
+                                         # Used by build_release.py / static_check.js: no-op if fonts
                                          # were never installed; otherwise auto-refresh after text edits.
 
 Optional: drop LXGWWenKai-Regular.ttf (SIL OFL 1.1, https://github.com/lxgw/LxgwWenKai/releases)
@@ -52,7 +52,7 @@ def collect_runtime_chars() -> str:
     if PART == "wuhai":
         files = [ROOT / "index.html"] + sorted((ROOT / "js").glob("*.js")) + sorted((ROOT / "css").glob("*.css"))
     elif PART == "jishi":
-        files = [ROOT / "src/jise_net_act1_unpacked.html"]
+        files = [ROOT / "index.html"] + sorted((ROOT / "js").glob("*.js")) + sorted((ROOT / "css").glob("*.css"))
     elif PART == "guihai":
         files = [ROOT / "index.html"] + [p for p in sorted((ROOT / "js").glob("*.js")) if "audio-data" not in p.name] + sorted((ROOT / "css").glob("*.css"))
     else:

@@ -1,23 +1,16 @@
-"""Rebuild Part 2 archival evidence images (optional) and inline the single-file index.html.
+"""Generate / normalize Part 2 archival evidence JPEGs (no single-file bundling).
 
-Usage (from bundle root):
-    python tools/build_bundle.py            # inline src + assets into index.html (no image redraw)
-    python tools/build_bundle.py --images   # regenerate synthetic evidence images, then inline
+Usage (from project root):
+    python tools/gen_assets.py   # regenerate the 5 synthetic evidence images and normalize widths <= 880px
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
-import base64
 import math
-import mimetypes
 import random
 import re
-import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 IMG_DIR = ROOT / "assets" / "images"
-SRC_HTML = ROOT / "src" / "jise_net_act1_unpacked.html"
-OUT_HTML = ROOT / "index.html"
 
 FONT_SONG = r"C:\Windows\Fonts\simsun.ttc"
 FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
@@ -522,31 +515,6 @@ def build_images():
                 print(f"Normalized width <= 880px: {p.name}")
 
 
-def inline_bundle():
-    font_script = ROOT / "tools" / "build_fonts.py"
-    if font_script.is_file():
-        subprocess.run([sys.executable, str(font_script), "--install", "--if-installed"], check=True)
-    html = SRC_HTML.read_text(encoding="utf-8")
-    if HANGUL_RE.search(html):
-        raise ValueError("Hangul detected in Part 2 source HTML; localize to Chinese before building.")
-    for old, new in RENAME_MAP.items():
-        html = html.replace(old, new)
-
-    def repl(match):
-        rel = match.group(0)
-        p = (SRC_HTML.parent / rel).resolve()
-        if not p.exists():
-            raise FileNotFoundError(p)
-        mime = {".woff2": "font/woff2"}.get(p.suffix.lower()) or mimetypes.guess_type(str(p))[0] or "application/octet-stream"
-        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-        return f"data:{mime};base64,{b64}"
-
-    inlined = re.sub(r"\.\./assets/(?:images|media|fonts)/[A-Za-z0-9_.-]+", repl, html)
-    OUT_HTML.write_text(inlined, encoding="utf-8", newline="\n")
-    print(f"Images: {len(list(IMG_DIR.glob('*.jpg')))} | index.html: {OUT_HTML.stat().st_size:,} bytes")
-
 
 if __name__ == "__main__":
-    if "--images" in sys.argv:
-        build_images()
-    inline_bundle()
+    build_images()

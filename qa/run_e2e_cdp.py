@@ -4,11 +4,9 @@ from pathlib import Path
 import websockets
 
 ROOT = Path(__file__).resolve().parents[1]
-_html_env = os.environ.get("PART2_HTML")
-HTML_PATH = (ROOT / _html_env).resolve() if _html_env and not Path(_html_env).is_absolute() else Path(_html_env or (ROOT / "index.html")).resolve()
+HTML_PATH = (ROOT / "index.html").resolve()
 FILE_URL = HTML_PATH.as_uri()
-_default_report = "e2e_report.json" if HTML_PATH == (ROOT / "index.html").resolve() else "e2e_report_src.json"
-REPORT_PATH = Path(os.environ.get("PART2_REPORT", ROOT / "qa" / _default_report)).resolve()
+REPORT_PATH = Path(os.environ.get("PART2_REPORT", ROOT / "qa" / "e2e_report.json")).resolve()
 
 
 def pick_port():
@@ -142,7 +140,7 @@ async def run_all():
             await asyncio.sleep(1.0)
 
             img_info = await cdp.js("""(() => {
-              const imgs = [...document.querySelectorAll('img')];
+              const imgs = [...document.querySelectorAll('img[src]')];
               return { total: imgs.length, loaded: imgs.filter(i => i.complete && i.naturalWidth > 0).length };
             })()""")
             check("01_initial_load_images", img_info["total"] >= 2 and img_info["loaded"] == img_info["total"], str(img_info))
@@ -1067,23 +1065,16 @@ async def run_all():
             check("27_page_zero_exceptions", len(cdp.page_errors) == 0, str(cdp.page_errors))
             check("28_offline_zero_external_http", len(cdp.ext_requests) == 0, str(cdp.ext_requests))
 
-            # 29. Unpacked split source (src/jise_net_act1_unpacked.html) first-screen load
-            if HTML_PATH.name != "jise_net_act1_unpacked.html":
-                split_err_start = len(cdp.page_errors) + len(cdp.console_errors)
-                await cdp.send("Page.navigate", {"url": (ROOT / "src" / "jise_net_act1_unpacked.html").as_uri()})
-                await asyncio.sleep(0.9)
-                split_ok = await cdp.js("""(() => {
-                  const bootVis = !document.getElementById('bootOverlay').classList.contains('hidden');
-                  document.getElementById('btnBootEnter').click();
-                  const imgs = [...document.querySelectorAll('img')];
-                  const imgsOk = imgs.length >= 2 && imgs.every(i => i.complete && i.naturalWidth > 0);
-                  const txt = document.getElementById('paneABody').textContent;
-                  return bootVis && imgsOk && txt.includes('牛皮纸箱里的便签') && document.getElementById('paneAPath').textContent.includes('BOX_NOTE.txt');
-                })()""")
-                split_errs = (len(cdp.page_errors) + len(cdp.console_errors)) - split_err_start
-                check("29_split_src_unpacked_first_screen_loads", split_ok and split_errs == 0, f"errors={split_errs}")
-            else:
-                check("29_split_src_unpacked_first_screen_loads", True, "running directly on unpacked src")
+            # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
+            mf_ok = await cdp.js("""(() => {
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.0'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/app.js?v=3.5.0'));
+              const docImgs = [...document.querySelectorAll('#paneABody img')];
+              const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
+              const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
+              return cssOk && jsOk && realImgs && noDataMedia && document.getElementById('paneABody').textContent.includes('牛皮纸箱里的便签');
+            })()""")
+            check("29_multifile_external_css_js_and_real_assets", mf_ok)
 
     finally:
         proc.terminate()

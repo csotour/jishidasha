@@ -1,11 +1,5 @@
-/* Static verifier for Part 2 《济世大厦》 (aligned with Part 1 & Part 3 static_check.js).
- * Checks:
- *  - Inline script syntax in both index.html and src/jise_net_act1_unpacked.html
- *  - Asset reference integrity in src; zero unresolved ../assets refs in index.html
- *  - All evidence JPEGs <= 880px wide
- *  - Zero Hangul syllables/jamo; zero external HTTP(S) requests (except w3.org SVG namespace)
- *  - Core canon anchors present & superseded/contradictory phrases absent
- *  - index.html byte-for-byte in sync with src + base64-inlined assets (build_bundle.py)
+/* Static verifier for Part 2 《济世大厦》 multi-file app (index.html + css/style.css + js/app.js + assets/).
+ * No single-file Base64 bundling: runtime assets are real files under assets/.
  */
 const fs = require('fs');
 const path = require('path');
@@ -14,87 +8,54 @@ const vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-const RENAME_MAP = {
-  'watermarked_img_10537639551648322741_web.jpg': 'ev_raid_modem_web.jpg',
-  'watermarked_img_12234345562838626740_web.jpg': 'ev_1987_equity_fax_web.jpg',
-  'watermarked_img_12818853400079770228_web.jpg': 'ev_1986_construction_web.jpg',
-  'watermarked_img_13293966447300908340_web.jpg': 'ev_gu_taicheng_web.jpg',
-  'watermarked_img_1340821040907607489_web.jpg': 'ev_b2_cold_door_web.jpg',
-  'watermarked_img_15676778318842452909_web.jpg': 'ev_tea_tin_web.jpg',
-  'watermarked_img_16416638390003995335_web.jpg': 'ev_1987_carbon_letter_web.jpg',
-  'watermarked_img_17637314306965330169_web.jpg': 'ev_zhao_fengji_web.jpg',
-  'watermarked_img_296544918945022003_web.jpg': 'ev_dawn_harbor_web.jpg',
-  'watermarked_img_3818448555887998347_web.jpg': 'ev_che_sung_hoon_id_web.jpg',
-  'watermarked_img_3908956233591549459_web.jpg': 'ev_1982_land_deed_web.jpg',
-  'watermarked_img_4889215462564663571_web.jpg': 'ev_1986_zhao_visit_web.jpg',
-  'watermarked_img_5198187758231650957_web.jpg': 'ev_1990_registry_web.jpg',
-  'watermarked_img_5496291996407444692_web.jpg': 'ev_b1_desk_web.jpg',
-  'watermarked_img_6019783852946829140_web.jpg': 'ev_jung_soo_yeon_id_web.jpg',
-  'watermarked_img_6213155138897644421_web.jpg': 'ev_1985_slips_web.jpg',
-  'watermarked_img_8943378971624841116_web.jpg': 'ev_park_sungil_id_web.jpg',
-  'watermarked_img_9326855078531901192_web.jpg': 'ev_380v_box_web.jpg',
-  'watermarked_img_9820792631130980310_web.jpg': 'ev_jise_ext_web.jpg'
-};
-
-const MIME = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.mp3': 'audio/mpeg',
-  '.mp4': 'video/mp4',
-  '.woff2': 'font/woff2'
-};
-
-function inlineFromSource(srcHtml) {
-  let html = srcHtml;
-  for (const [oldName, newName] of Object.entries(RENAME_MAP)) {
-    html = html.split(oldName).join(newName);
-  }
-  return html.replace(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g, (rel) => {
-    const fp = path.resolve(root, 'src', rel);
-    if (!fs.existsSync(fp)) throw new Error(`Missing asset during inline: ${rel}`);
-    const mime = MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream';
-    return `data:${mime};base64,${fs.readFileSync(fp).toString('base64')}`;
-  });
-}
-
-function jpegSize(fp) {
-  const buf = fs.readFileSync(fp);
-  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
-  let off = 2;
-  while (off + 9 < buf.length) {
-    if (buf[off] !== 0xff) { off += 1; continue; }
-    const marker = buf[off + 1];
-    const len = buf.readUInt16BE(off + 2);
+function jpegSize(file) {
+  const buf = fs.readFileSync(file);
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-      return { height: buf.readUInt16BE(off + 5), width: buf.readUInt16BE(off + 7) };
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
     }
-    off += 2 + len;
+    i += 2 + len;
   }
   return null;
 }
 
-const html = read('index.html');
-const srcHtml = read('src/jise_net_act1_unpacked.html');
 const errors = [];
+const html = read('index.html');
+const css = read('css/style.css');
+const js = read('js/app.js');
+const combined = html + '\n' + css + '\n' + js;
+const stripQuery = (p) => p.split('?')[0];
 
-// 1. Inline script syntax check (both single-file bundle and unpacked source)
-const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-const srcInlineScripts = [...srcHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-if (!inlineScripts.length || !srcInlineScripts.length) errors.push('No inline scripts found');
-inlineScripts.forEach((code, i) => new vm.Script(code, { filename: `index-inline-${i}.js` }));
-srcInlineScripts.forEach((code, i) => new vm.Script(code, { filename: `src-inline-${i}.js` }));
+// 1. External module refs & syntax
+const cssRefs = [...html.matchAll(/<link[^>]+href="(css\/[^"?]+)(?:\?[^"]*)?"/g)].map((m) => m[1]);
+const jsRefs = [...html.matchAll(/<script[^>]+src="(js\/[^"?]+)(?:\?[^"]*)?"><\/script>/g)].map((m) => m[1]);
+if (!cssRefs.includes('css/style.css') || !jsRefs.includes('js/app.js')) {
+  errors.push(`Expected css/style.css and js/app.js refs, got css=${cssRefs} js=${jsRefs}`);
+}
+try { new vm.Script(js, { filename: 'js/app.js' }); } catch (e) { errors.push(`js/app.js syntax: ${e.message}`); }
+const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
+  .map((m) => m[1]).filter((v) => v !== '3.5.0');
+if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 
-// 2. Resource references
-const srcAssetRefs = [...new Set([...srcHtml.matchAll(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
-const missingAssets = srcAssetRefs.filter((rel) => !fs.existsSync(path.resolve(root, 'src', rel)));
-const leftoverInBundle = html.match(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g) || [];
-const watermarked = [html, srcHtml].join('\n').match(/watermarked_img_[0-9]+_web\.jpg/g) || [];
-if (missingAssets.length) errors.push(`Missing src assets: ${missingAssets.join(', ')}`);
-if (leftoverInBundle.length) errors.push(`Unresolved asset paths in index.html: ${leftoverInBundle.length}`);
-if (watermarked.length) errors.push(`Legacy watermarked filenames still referenced: ${watermarked.length}`);
+// 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)
+const appAssetRefs = [...new Set([...combined.matchAll(/(?<!\.\.\/)assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
+const cssAssetRefs = [...new Set([...css.matchAll(/\.\.\/assets\/(?:images|media|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
+const missingAssets = [
+  ...appAssetRefs.filter((r) => !fs.existsSync(path.join(root, r))),
+  ...cssAssetRefs.filter((r) => !fs.existsSync(path.resolve(root, 'css', r)))
+];
+const badParentRefs = (html + '\n' + js).match(/\.\.\/assets\//g) || [];
+const base64Media = (html + '\n' + js + '\n' + css).match(/data:(?:image|audio|video|font)\/[a-z0-9.+-]+;base64,/gi) || [];
+const watermarked = combined.match(/watermarked_img_[0-9]+_web\.jpg/g) || [];
+if (missingAssets.length) errors.push(`Missing assets: ${missingAssets.join(', ')}`);
+if (badParentRefs.length) errors.push(`../assets/ used in index.html or js/app.js: ${badParentRefs.length}`);
+if (base64Media.length) errors.push(`Base64 media/font URIs found (single-file style forbidden): ${base64Media.length}`);
+if (watermarked.length) errors.push(`Legacy watermarked filenames referenced: ${watermarked.length}`);
 
 // 3. Image width <= 880px
 const imgDir = path.join(root, 'assets', 'images');
@@ -107,7 +68,6 @@ for (const f of jpgFiles) {
 if (oversized.length) errors.push(`Images wider than 880px or unreadable: ${oversized.join(', ')}`);
 
 // 4. Hangul & external network
-const combined = html + '\n' + srcHtml;
 const hangul = combined.match(/[\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\ud7b0-\ud7ff]+/g) || [];
 const urls = combined.match(/https?:\/\/[^\s"'<>\\)]+/gi) || [];
 const extUrls = [...new Set(urls.filter((u) => !/^https?:\/\/(?:www\.)?w3\.org(?:\/|$)/i.test(u)))];
@@ -180,12 +140,7 @@ const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));
 if (missingCanon.length) errors.push(`Missing canon anchors: ${missingCanon.join(', ')}`);
 if (foundForbidden.length) errors.push(`Found superseded phrases: ${foundForbidden.join(', ')}`);
 
-// 6. index.html sync with src + assets
-const expectedBundle = inlineFromSource(srcHtml).replace(/\r\n/g, '\n');
-const inSync = expectedBundle === html.replace(/\r\n/g, '\n');
-if (!inSync) errors.push('index.html is out of sync with src + assets; run: python tools/build_bundle.py');
-
-// 7. Font subset coverage guard (only active once assets/fonts/serif.woff2 is installed)
+// 6. Font subset coverage guard (only active once assets/fonts/serif.woff2 is installed)
 const fontErrors = [];
 if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
   const csPath = path.join(root, 'assets/fonts/charset.txt');
@@ -193,7 +148,7 @@ if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
     fontErrors.push('Missing assets/fonts/charset.txt; run: python tools/build_fonts.py --install');
   } else {
     const covered = new Set(fs.readFileSync(csPath, 'utf8'));
-    const missingGlyphs = [...new Set([...srcHtml].filter((ch) => {
+    const missingGlyphs = [...new Set([...combined].filter((ch) => {
       const o = ch.codePointAt(0);
       return ((o >= 0x3400 && o <= 0x9FFF) || (o >= 0x3000 && o <= 0x303F) || (o >= 0xFF00 && o <= 0xFFEF)) && !covered.has(ch);
     }))];
@@ -202,33 +157,34 @@ if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
 }
 errors.push(...fontErrors);
 
-// 8. Dangling static getElementById guard (aligned with Part 1 static_check.js)
+// 7. Dangling static getElementById guard
 const definedStaticIds = new Set();
 for (const m of combined.matchAll(/\bid\s*=\s*["']([A-Za-z0-9_-]+)["']/g)) definedStaticIds.add(m[1]);
-const danglingIds = [...new Set([...srcHtml.matchAll(/\bgetElementById\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g)].map((m) => m[1]))]
+const danglingIds = [...new Set([...js.matchAll(/\bgetElementById\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g)].map((m) => m[1]))]
   .filter((id) => !definedStaticIds.has(id));
 if (danglingIds.length) errors.push(`Dangling getElementById targets: ${danglingIds.join(', ')}`);
-if (!srcHtml.includes('inputmode="numeric"') || !srcHtml.includes('autocapitalize="characters"')) {
+if (!js.includes('inputmode="numeric"') || !js.includes('autocapitalize="characters"')) {
   errors.push('Missing mobile inputmode/autocapitalize hints on code/PLC inputs');
 }
 
 const report = {
   htmlLines: html.split(/\r?\n/).length,
-  srcLines: srcHtml.split(/\r?\n/).length,
-  indexBytes: Buffer.byteLength(html, 'utf8'),
-  inlineScripts: inlineScripts.length,
-  srcInlineScripts: srcInlineScripts.length,
-  srcAssetRefs: srcAssetRefs.length,
+  cssLines: css.split(/\r?\n/).length,
+  jsLines: js.split(/\r?\n/).length,
+  cssRefs,
+  jsRefs,
+  staleVersionRefs,
+  assetRefs: appAssetRefs.length + cssAssetRefs.length,
   imageCount: jpgFiles.length,
   maxImageWidth: Math.max(...jpgFiles.map((f) => jpegSize(path.join(imgDir, f)).width)),
   missingAssets,
-  leftoverInBundle: leftoverInBundle.length,
+  badParentRefs: badParentRefs.length,
+  base64Media: base64Media.length,
   missingCanon,
   foundForbidden,
   hangulFound: hangul.length,
   externalUrls: extUrls,
   networkApis: netApis,
-  inSync,
   fontErrors,
   danglingIds,
   errors

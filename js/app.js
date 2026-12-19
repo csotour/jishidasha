@@ -1,1242 +1,3 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2</title>
-<meta name="description" content="1997 年 11 月 21 日 IMF 求援之夜，济世大厦 17F 突发密室坠亡。你在 06:00 查封令落地前接入 RAID 1 硬件只读镜像，穿透 12 亿暗股与 B2 零下冷库求救信号。">
-<meta name="theme-color" content="#0b1a12">
-<meta property="og:type" content="website">
-<meta property="og:title" content="《东海档案》Ⅱ：济世大厦（1997）">
-<meta property="og:description" content="1997 年 IMF 求援之夜，在 06:00 查封死线前接入济世大厦只读镜像，拆穿 17F 坠亡真相与 12 亿暗股黑网。">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
-<style>
-  :root {
-    --win-face: #c0c0c0;
-    --win-hi: #ffffff;
-    --win-light: #dfdfdf;
-    --win-sh: #808080;
-    --win-dk: #404040;
-    --win-navy: #000080;
-    --win-navy2: #104a8c;
-    --win-desk: #7d8084;
-    --win-ink: #000000;
-    --vt-bg: #070d09;
-    --vt-ink: #cce0d2;
-    --phos: #4be878;
-    --amber: #e8b848;
-    --red: #d9463e;
-    --paper: #eee7d6;
-    --paper-ink: #1a1915;
-    --fax: #dfe5e8;
-    --fax-ink: #162027;
-    --note: #efe5c0;
-    --note-ink: #221f13;
-    --carbon: #d8e4f0;
-    --carbon-ink: #152840;
-    --mono: "Fixedsys", "NSimSun", "SimSun", ui-monospace, Menlo, Consolas, "Courier New", monospace;
-    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
-    --sans: "SimSun", "NSimSun", "PingFang SC", "Microsoft YaHei", sans-serif;
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border-radius: 0 !important;
-    scrollbar-width: auto;
-    scrollbar-color: #c0c0c0 #dfdfdf;
-  }
-  *::-webkit-scrollbar { width: 15px; height: 15px; }
-  *::-webkit-scrollbar-track {
-    background-color: #e4e4e4;
-    background-image: repeating-conic-gradient(#d8d8d8 0% 25%, #ececec 0% 50%);
-    background-size: 2px 2px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: #c0c0c0;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-  }
-  *::-webkit-scrollbar-thumb:active { background: #b2b2b2; }
-  *::-webkit-scrollbar-corner { background: #c0c0c0; }
-
-  html, body {
-    height: 100%;
-    width: 100%;
-    overflow: hidden;
-    background: var(--win-face);
-    color: var(--win-ink);
-    font-family: var(--sans);
-    font-size: 13px;
-    -webkit-font-smoothing: none;
-  }
-  body { display: flex; flex-direction: column; }
-
-  /* Subtle 1997 15-inch CRT phosphor scanlines */
-  body.crt::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 900;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(0,0,0,0) 0px,
-      rgba(0,0,0,0) 2px,
-      rgba(0,0,0,0.045) 3px
-    );
-  }
-
-  body.jitter { animation: crtJitter 0.22s steps(2, end); }
-  @keyframes crtJitter {
-    0% { transform: translate(0, 0); }
-    40% { transform: translate(-2px, 0); }
-    80% { transform: translate(2px, 0); }
-    100% { transform: translate(0, 0); }
-  }
-
-  /* Legacy Boot Screen */
-  .boot {
-    position: fixed; inset: 0; z-index: 950;
-    background: #000000; color: #55ff55; padding: 26px 24px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    font-family: var(--mono);
-    transition: opacity 0.2s ease;
-  }
-  .boot.fade { opacity: 0; pointer-events: none; }
-  .boot.gone { display: none; }
-  .boot-log { max-width: 720px; font-size: 13px; line-height: 1.9; white-space: pre-wrap; }
-  .boot-foot {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    border-top: 1px solid #2b6b3a; padding-top: 10px; font-size: 12px; color: #55cc66;
-  }
-  .cur {
-    display: inline-block; width: 8px; height: 14px; background: #55ff55;
-    vertical-align: middle; animation: blink 0.7s step-end infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  /* 1997 Windows NT 4.0 / Win95 Application Chrome (Titlebar + Raised 3D Toolbar) */
-  .tui-top {
-    background: var(--win-face);
-    border-bottom: 1px solid var(--win-sh);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
-  .tui-top-l {
-    height: 24px;
-    background: linear-gradient(90deg, #000080 0%, #0d3a7a 100%);
-    color: #ffffff;
-    padding: 0 6px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font-family: var(--mono);
-    font-size: 12px;
-  }
-  .tui-top-r {
-    min-height: 28px;
-    background: var(--win-face);
-    border-top: 1px solid var(--win-hi);
-    padding: 3px 6px;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px;
-    min-width: 0;
-  }
-  .tui-host {
-    color: #ffffff;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-  .tui-sig {
-    white-space: nowrap;
-    color: #d4e4f7;
-    font-size: 11.5px;
-    padding-left: 6px;
-    border-left: 1px solid rgba(255,255,255,0.28);
-  }
-  .tui-sig.ok { color: #7dff9e; font-weight: 700; }
-  .tui-sig.alert { background: #aa0000; color: #ffffff; padding: 1px 5px; border-left: none; font-weight: 700; }
-  .tui-sig.cold { color: #8ee6ff; font-weight: 700; }
-
-  .win-ctrl {
-    margin-left: auto;
-    display: inline-flex;
-    gap: 2px;
-  }
-  .win-ctrl span {
-    display: inline-block;
-    width: 16px;
-    height: 14px;
-    line-height: 11px;
-    text-align: center;
-    background: var(--win-face);
-    color: #000000;
-    font-family: var(--mono);
-    font-size: 10px;
-    font-weight: 700;
-    border-top: 1px solid #ffffff;
-    border-left: 1px solid #ffffff;
-    border-right: 1px solid #404040;
-    border-bottom: 1px solid #404040;
-    user-select: none;
-  }
-
-  /* Classic 1997 Raised 3D Push Buttons */
-  .fkey {
-    background: var(--win-face);
-    color: #000000;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    cursor: pointer;
-    padding: 2px 7px;
-    white-space: nowrap;
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-  }
-  .fkey:hover { background: #cbcbcb; }
-  .fkey:active, .fkey.on {
-    background: #d8d8d8;
-    border-top: 2px solid var(--win-dk);
-    border-left: 2px solid var(--win-dk);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-    color: #000080;
-    font-weight: 700;
-  }
-  .tui-top-l .fkey {
-    padding: 0 5px;
-    font-size: 11px;
-  }
-
-  /* Main Workstation Frame */
-  .frame {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    overflow: hidden;
-    position: relative;
-    background: var(--win-face);
-    padding: 3px;
-    gap: 4px;
-  }
-
-  /* Left Directory Panel (1997 File Manager / Explorer) */
-  .dir-pane {
-    width: 266px;
-    flex-shrink: 0;
-    background: var(--win-face);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    overflow: hidden;
-    z-index: 30;
-  }
-  .cli-find {
-    display: flex;
-    align-items: center;
-    background: #ffffff;
-    border-top: 2px solid var(--win-sh);
-    border-left: 2px solid var(--win-sh);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-    padding: 0 6px;
-  }
-  .cli-find span { color: #000080; font-family: var(--mono); font-size: 12px; font-weight: 700; margin-right: 4px; }
-  .cli-find input {
-    flex: 1; min-width: 0; background: transparent; border: none; color: #000000;
-    font-family: var(--mono); font-size: 12px; padding: 4px 2px; outline: none;
-  }
-  .cli-find input::placeholder { color: #787878; }
-
-  .dir-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 4px 2px 10px;
-    background: #faf9f5;
-    border-top: 2px solid var(--win-sh);
-    border-left: 2px solid var(--win-sh);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-  }
-  .dir-hdr {
-    padding: 6px 8px 2px;
-    margin-top: 4px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #000080;
-    border-top: 1px dotted #b8b8b0;
-  }
-  .dir-hdr:first-child { margin-top: 0; border-top: none; }
-  .dir-hdr::before { content: "[-] "; color: #606060; font-weight: 400; }
-
-  .dir-file {
-    position: relative;
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: #111111;
-    text-align: left;
-    padding: 3px 8px 3px 20px;
-    font-family: var(--sans);
-    font-size: 12.5px;
-    cursor: pointer;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .dir-file > span:first-child {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .dir-file:hover { background: #e4e8f2; color: #000000; }
-  .dir-file.active {
-    background: var(--win-navy);
-    color: #ffffff;
-    outline: 1px dotted #ffff00;
-    outline-offset: -1px;
-  }
-  .dir-file.active::before {
-    content: ">";
-    position: absolute;
-    left: 7px;
-    top: 3px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: #ffff00;
-    font-weight: 700;
-  }
-  .dir-file.unread::before {
-    content: "*";
-    position: absolute;
-    left: 7px;
-    top: 3px;
-    font-family: var(--mono);
-    color: #b81d13;
-    font-weight: 700;
-  }
-  .dir-file .ext {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: #5a5a5a;
-    flex-shrink: 0;
-  }
-  .dir-file.pinned .ext::before {
-    content: "[右] ";
-    color: #006622;
-    font-weight: 700;
-  }
-  .dir-file.active .ext { color: #d6e6ff; }
-  .dir-file.active.pinned .ext::before { color: #9effb8; }
-
-  .dir-foot { padding: 0; }
-  .dir-foot button {
-    width: 100%;
-    text-align: left;
-    background: var(--win-face);
-    color: #000000;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 5px 8px;
-    cursor: pointer;
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-  }
-  .dir-foot button:hover { background: #cccccc; }
-  .dir-foot button:active {
-    border-top: 2px solid var(--win-dk);
-    border-left: 2px solid var(--win-dk);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-  }
-
-  /* 1997 MDI Reading Panes */
-  .stage {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    gap: 4px;
-    background: var(--win-face);
-    overflow: hidden;
-  }
-  .pane {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: var(--win-face);
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-    padding: 2px;
-  }
-  .pane.right { flex: 0.96 1 0; }
-  .pane.hidden { display: none; }
-
-  .pane-bar {
-    height: 22px;
-    background: var(--win-navy);
-    padding: 0 4px 0 7px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-shrink: 0;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #ffffff;
-    margin-bottom: 2px;
-  }
-  .pane.right .pane-bar {
-    background: #6c727a;
-    color: #f0f0f0;
-  }
-  .pane-bar .fkey {
-    padding: 0 5px;
-    font-size: 10.5px;
-    line-height: 15px;
-  }
-  .pane-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pane-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px 18px 28px;
-    user-select: text;
-    background: var(--win-desk);
-    border-top: 2px solid var(--win-dk);
-    border-left: 2px solid var(--win-dk);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-  }
-
-  /* Classic 1997 Sunken Status Bar */
-  .tui-foot {
-    height: 24px;
-    flex-shrink: 0;
-    background: var(--win-face);
-    border-top: 1px solid var(--win-hi);
-    padding: 2px 4px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: #000000;
-  }
-  .foot-msg {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 1px 6px;
-    border-top: 1px solid var(--win-sh);
-    border-left: 1px solid var(--win-sh);
-    border-right: 1px solid var(--win-hi);
-    border-bottom: 1px solid var(--win-hi);
-    color: #000000;
-  }
-  .foot-msg.ok { color: #005c1c; font-weight: 700; }
-  .foot-msg.err { color: #a80000; font-weight: 700; }
-  #footTime {
-    padding: 1px 8px;
-    border-top: 1px solid var(--win-sh);
-    border-left: 1px solid var(--win-sh);
-    border-right: 1px solid var(--win-hi);
-    border-bottom: 1px solid var(--win-hi);
-    color: #000000;
-    white-space: nowrap;
-  }
-
-  /* Physical Archival Documents resting on 1997 Grey MDI Workspace */
-  .sheet {
-    max-width: 760px;
-    margin: 0 auto;
-    background-color: var(--paper);
-    color: var(--paper-ink);
-    border: 1px solid #3a3730;
-    box-shadow: 3px 3px 0 #424447;
-    padding: 26px 32px 30px;
-    font-family: var(--serif);
-    font-size: 14.5px;
-    line-height: 1.9;
-  }
-  .sheet.fax {
-    background-color: var(--fax);
-    background-image:
-      repeating-linear-gradient(
-        to bottom,
-        rgba(22,33,41,0) 0px,
-        rgba(22,33,41,0) 3px,
-        rgba(22,33,41,0.03) 4px
-      ),
-      linear-gradient(rgba(223, 229, 232, 0.72), rgba(223, 229, 232, 0.72)),
-      url("../assets/images/tex_fax_thermal_1997.jpg");
-    background-blend-mode: normal, multiply, multiply;
-    color: var(--fax-ink);
-    border: 1px solid #4d5a63;
-    border-top: 4px double #38464f;
-    border-bottom: 3px double #38464f;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.78;
-  }
-  .sheet.note {
-    background-color: var(--note);
-    background-image: linear-gradient(transparent 27px, rgba(128, 116, 80, 0.16) 28px);
-    background-size: 100% 28px;
-    color: var(--note-ink);
-    border: 1px solid #6e664b;
-    font-family: var(--serif);
-  }
-  .sheet.carbon {
-    background-color: var(--carbon);
-    color: var(--carbon-ink);
-    border: 1px dashed #3d5d80;
-    font-family: var(--serif);
-  }
-  .sheet-hdr {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-bottom: 7px;
-    margin-bottom: 16px;
-    border-bottom: 3px double #5a554a;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: #4a4842;
-  }
-  .sheet.fax .sheet-hdr { border-bottom: 1px dashed #50606b; color: #31404a; }
-  .sheet.carbon .sheet-hdr { border-bottom-color: #4f7399; color: #284666; }
-  .sheet h1 {
-    font-size: 18px;
-    font-weight: 700;
-    margin-bottom: 16px;
-    line-height: 1.45;
-    letter-spacing: 0.03em;
-    color: #12110e;
-  }
-  .sheet.fax h1 { font-size: 15px; color: #0e1820; }
-  .sheet p { margin-bottom: 12px; text-align: justify; }
-  .sheet code {
-    font-family: var(--mono);
-    font-size: 0.9em;
-    background: rgba(30, 28, 22, 0.07);
-    padding: 0 3px;
-  }
-  .sheet code.doc-ref {
-    color: #003875;
-    background: #e3edf8;
-    border: 1px solid #88a8cc;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .sheet code.doc-ref:hover { background: #cfe1f5; }
-
-  .red-stamp {
-    display: inline-block;
-    border: 2px solid #962222;
-    outline: 1px solid rgba(150, 34, 34, 0.4);
-    outline-offset: 2px;
-    background: rgba(150, 34, 34, 0.04);
-    color: #962222;
-    font-family: var(--serif);
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 1px 8px;
-    letter-spacing: 0.1em;
-    transform: rotate(-1.5deg);
-  }
-
-  .pencil-note {
-    margin-top: 18px;
-    padding: 12px 16px;
-    border: 1px dashed #7a6f4f;
-    border-top: 2px solid #595037;
-    background-color: #e6ddb8;
-    background-image: linear-gradient(transparent 25px, rgba(105, 95, 64, 0.13) 26px);
-    background-size: 100% 26px;
-    font-size: 13.5px;
-    line-height: 1.85;
-    color: #292416;
-  }
-  .sheet.carbon .pencil-note {
-    background-color: #cddceb;
-    background-image: none;
-    border-color: #54769c;
-    border-top-color: #365678;
-    color: #162942;
-  }
-
-  .mono-block {
-    font-family: var(--mono);
-    font-size: 12px;
-    line-height: 1.72;
-    border-top: 1px solid #757063;
-    border-bottom: 1px solid #757063;
-    background: rgba(30, 28, 22, 0.04);
-    padding: 10px 12px;
-    margin: 12px 0;
-    white-space: pre-wrap;
-  }
-
-  /* Embedded 1997 HyperTerminal / VT100 CRT Console */
-  .vt-screen {
-    position: relative;
-    max-width: 850px;
-    margin: 0 auto;
-    background: var(--vt-bg);
-    border-top: 2px solid #303436;
-    border-left: 2px solid #303436;
-    border-right: 2px solid #dcdcdc;
-    border-bottom: 2px solid #dcdcdc;
-    box-shadow: 3px 3px 0 #424447;
-    padding: 14px 16px 18px;
-    color: var(--vt-ink);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.65;
-  }
-  .vt-screen::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: url("../assets/images/tex_crt_phosphor.png");
-    background-repeat: repeat;
-    opacity: 0.10;
-  }
-  body.eye-care .vt-screen::after { opacity: 0.05; }
-  .vt-banner {
-    border-bottom: 1px solid #23422e;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    color: #7cc994;
-    font-size: 11.5px;
-  }
-  .vt-cmdbar {
-    background: #0c1711;
-    border: 1px solid #264733;
-    padding: 7px 10px;
-    margin-bottom: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-  }
-  .vt-btn {
-    background: var(--win-face);
-    color: #000000;
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-    padding: 2px 9px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .vt-btn:hover { background: #cccccc; }
-  .vt-btn:active {
-    border-top: 2px solid var(--win-dk);
-    border-left: 2px solid var(--win-dk);
-    border-right: 2px solid var(--win-hi);
-    border-bottom: 2px solid var(--win-hi);
-  }
-  .vt-btn:disabled { opacity: 0.45; cursor: default; }
-  .vt-btn.ok { color: #005c1c; }
-  .vt-btn.warn { color: #9c0000; }
-  .vt-btn.amb { color: #7a4c00; }
-
-  .ascii-head {
-    background: #102418;
-    color: #8ee0a4;
-    border-top: 1px solid #2a5438;
-    border-bottom: 1px solid #2a5438;
-    padding: 5px 6px;
-    white-space: pre;
-    overflow-x: auto;
-    font-size: 12px;
-  }
-  .ascii-row {
-    padding: 4px 6px;
-    white-space: pre;
-    overflow-x: auto;
-    cursor: pointer;
-    border-bottom: 1px solid rgba(64, 120, 82, 0.22);
-    font-size: 12px;
-  }
-  .ascii-row:hover { background: #102619; }
-  .ascii-row.sel { background: #000080; color: #ffffff; }
-  .ascii-row.clipped { color: var(--phos); }
-  .ascii-row.tag-build { color: #7de0ff; }
-  .ascii-row.tag-bribe { color: #f5b378; }
-  .ascii-row.tag-legit { color: #788f80; text-decoration: line-through; }
-
-  .ascii-action {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid #213d2b;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 11.5px;
-    color: #8cb599;
-  }
-
-  .prompt-line {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    background: #030705; border: 1px solid #284d35; padding: 6px 9px; margin-bottom: 10px;
-  }
-  .prompt-line input {
-    flex: 1; min-width: 140px; background: transparent; border: none; color: var(--phos);
-    font-family: var(--mono); font-size: 12.5px; outline: none;
-  }
-  .prompt-line input::placeholder { color: #477055; }
-
-  .svg-box { border: 1px solid #284d35; background: #030805; padding: 8px; margin: 8px 0 10px; }
-  .svg-box svg { width: 100%; height: auto; display: block; }
-  .bp-hit { cursor: pointer; }
-  .bp-hit:hover rect { stroke: var(--amber); stroke-width: 1.8; }
-
-  /* Archival Prints & Dossier Profile Table */
-  .clipping-item {
-    display: flex; gap: 14px; align-items: flex-start; padding: 13px 0;
-    border-bottom: 1px solid #b5ae9d;
-  }
-  .clipping-item:last-child { border-bottom: none; }
-  .ev-photo {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    padding: 4px;
-    background: #f7f3e8;
-    border: 1px solid #7d7668;
-    filter: contrast(1.04) saturate(0.84);
-    margin: 12px 0;
-  }
-  .ev-id-row {
-    display: flex;
-    gap: 16px;
-    align-items: flex-start;
-    margin: 12px 0 16px;
-    padding: 12px 10px;
-    background: rgba(54, 48, 36, 0.045);
-    border-top: 2px solid #444038;
-    border-bottom: 1px solid #444038;
-    font-size: 13.5px;
-    line-height: 1.75;
-  }
-  .ev-id-row img {
-    width: 86px;
-    height: 104px;
-    object-fit: cover;
-    flex-shrink: 0;
-    padding: 3px;
-    background: #f7f3e8;
-    border: 1px solid #666053;
-    filter: contrast(1.05) saturate(0.72);
-  }
-  .ev-photo, .ev-id-row img, .clipping-item img { cursor: zoom-in; }
-
-  body.large-font .sheet { font-size: 16.5px; line-height: 1.95; }
-  body.large-font .vt-screen, body.large-font .txt-buf { font-size: 14px; }
-
-  /* 1997 VGA DOS Text-Mode Dial-up Boot Overlay */
-  .boot-overlay {
-    position: fixed; inset: 0; z-index: 960; background: #000000;
-    display: flex; align-items: center; justify-content: center; padding: 18px;
-  }
-  .boot-overlay.hidden { display: none; }
-  .boot-card {
-    width: min(650px, 96vw);
-    background: #000000;
-    border: 3px double #55aa55;
-    padding: 20px 24px;
-    font-family: var(--mono);
-    color: #cccccc;
-  }
-  .boot-line { font-size: 12.5px; line-height: 1.85; margin-bottom: 6px; }
-  .boot-line.dim { color: #88aa88; }
-  .boot-line.ok { color: #55ff55; }
-  .boot-line.amb { color: #ffff55; }
-
-  /* 1997 Win95/NT 4.0 Dialog Boxes */
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
-    display: none; align-items: center; justify-content: center; z-index: 940; padding: 16px;
-  }
-  .modal-bg.open { display: flex; }
-  .modal-box, .hijack-box, .zoom-box {
-    background: var(--win-face);
-    color: #000000;
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
-    padding: 3px;
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.65;
-  }
-  .modal-box { width: 100%; max-width: 460px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
-  .hijack-box { width: min(520px, 94vw); max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow-y: auto; }
-  .zoom-box {
-    max-width: min(860px, 94vw); max-height: 90vh;
-    display: flex; flex-direction: column; gap: 6px; padding: 6px;
-  }
-  .zoom-box img {
-    max-width: 100%; max-height: 75vh; object-fit: contain; display: block; margin: 0 auto;
-    border-top: 2px solid var(--win-sh); border-left: 2px solid var(--win-sh);
-    border-right: 2px solid var(--win-hi); border-bottom: 2px solid var(--win-hi);
-    background: #1a1a1a;
-  }
-  .win-dlg-bar {
-    background: var(--win-navy);
-    color: #ffffff;
-    font-weight: 700;
-    font-size: 12px;
-    padding: 3px 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .win-dlg-bar.alert { background: #8c0000; }
-  .win-dlg-bar .dlg-x { cursor: pointer; padding: 0 5px; user-select: none; line-height: 1.2; }
-  .win-dlg-bar .dlg-x:hover { background: rgba(255,255,255,0.24); }
-  .win-dlg-body { padding: 4px 10px 10px; overflow-y: auto; min-height: 0; }
-
-  .end-badges {
-    display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; font-family: var(--mono); font-size: 11.5px;
-  }
-  .end-badge {
-    padding: 2px 8px; border: 1px solid #3b5944; color: #7fa38a; background: #09140d;
-  }
-  .end-badge.got { border-color: #d6b981; color: #f5d278; background: #1d221b; }
-
-  .clipping-item img {
-    width: 72px; height: 92px; object-fit: cover;
-    padding: 3px; background: #f7f3e8; border: 1px solid #666053;
-    flex-shrink: 0; filter: grayscale(0.28) contrast(1.06);
-  }
-  .clipping-item h3 { font-size: 15px; margin-bottom: 2px; }
-  .clipping-item .meta { font-family: var(--mono); font-size: 11px; color: #5a5d57; margin-bottom: 5px; }
-  .clipping-item p { font-size: 13.5px; line-height: 1.78; margin: 0; }
-
-  /* Plain-Text Reporter Buffer (1997 Notepad / EDIT.COM hybrid) */
-  .txt-buf {
-    max-width: 820px; margin: 0 auto; background: #070d09;
-    border-top: 2px solid #303436; border-left: 2px solid #303436;
-    border-right: 2px solid #dcdcdc; border-bottom: 2px solid #dcdcdc;
-    box-shadow: 3px 3px 0 #424447;
-    padding: 16px 20px; color: #d0e2d6; font-family: var(--mono); font-size: 12.5px; line-height: 1.8;
-  }
-  .txt-buf-hdr {
-    background: #000080; color: #ffffff; padding: 4px 10px; margin: -16px -20px 14px;
-    display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;
-  }
-  .txt-sec { color: var(--amber); margin: 14px 0 4px; border-bottom: 1px solid #1e3b28; padding-bottom: 2px; }
-  .txt-line { padding: 2px 0; color: #c4d8ca; }
-  .txt-line.done { color: #7ca388; text-decoration: line-through; }
-  .buf-clip {
-    display: flex; justify-content: space-between; gap: 10px; padding: 4px 0;
-    color: var(--phos); border-bottom: 1px dashed #1f3d29;
-  }
-  .buf-edit {
-    width: 100%; min-height: 76px; background: #040805; border: 1px solid #2b5438;
-    color: #ebfaef; padding: 8px 10px; font-family: var(--mono); font-size: 13px;
-    line-height: 1.7; resize: vertical; outline: none; margin-top: 6px;
-  }
-  .buf-edit:focus { border-color: var(--phos); }
-  .seal-keys { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-  .seal-keys label { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #9ec7aa; }
-  .seal-keys input { background: #040805; border: 1px solid #2b5438; color: #ebfaef; padding: 4px 8px; font-family: var(--mono); font-size: 12.5px; outline: none; }
-  .seal-keys input:focus { border-color: var(--phos); }
-  .seal-keys input:disabled { opacity: .65; }
-
-  /* Dispatch Radio/Toggle Lines inside VT100 */
-  .opt-line {
-    display: block; width: 100%; text-align: left; background: #09120c;
-    border: 1px solid #294c35; color: #c8ded0; padding: 8px 10px; margin-bottom: 6px;
-    font-family: var(--mono); font-size: 12px; cursor: pointer;
-  }
-  .opt-line:hover { background: #102418; border-color: #46805a; color: #ffffff; }
-  .opt-line.on { background: #000080; border-color: #88ccff; color: #ffffff; }
-  .opt-line:disabled { opacity: 0.4; cursor: default; }
-
-  /* Classic 1997 Floating Context Menu */
-  .sel-bar {
-    position: fixed; z-index: 920; display: none;
-    background: var(--win-face);
-    border-top: 2px solid var(--win-hi);
-    border-left: 2px solid var(--win-hi);
-    border-right: 2px solid var(--win-dk);
-    border-bottom: 2px solid var(--win-dk);
-    box-shadow: 2px 2px 0 rgba(0,0,0,0.4);
-    padding: 3px; gap: 4px;
-  }
-  .sel-bar.show { display: inline-flex; }
-
-  .mob-only { display: none; }
-  .mobile-pane-tabs { display: none; }
-  @media (max-width: 960px) {
-    .pane.right, .desk-only { display: none; }
-    .stage { flex-wrap: wrap; gap: 0; }
-    .mobile-pane-tabs {
-      display: flex; gap: 4px; padding: 3px 4px; background: var(--win-face);
-      border-bottom: 1px solid #808080; flex: 0 0 100%; box-sizing: border-box;
-    }
-    .mobile-pane-tabs[hidden] { display: none; }
-    .mpt-btn {
-      flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 6px; font-family: var(--mono); font-size: 11.5px;
-      background: #c8c8c8; color: #000; border-top: 2px solid #fff; border-left: 2px solid #fff;
-      border-right: 2px solid #404040; border-bottom: 2px solid #404040;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-    }
-    .mpt-btn.on { background: #000080; color: #fff; font-weight: 700; border-color: #000040 #808080 #808080 #000040; }
-    .mpt-btn.mpt-swap { flex: 0 0 auto; }
-    .stage.mobile-show-b #paneA { display: none; }
-    .stage.mobile-show-b #paneB.right { display: flex !important; }
-  }
-  @media (max-width: 800px) {
-    *::-webkit-scrollbar { width: 10px; height: 10px; }
-    .mob-only { display: inline-block; }
-    .dir-pane {
-      position: absolute; left: 0; top: 0; bottom: 0; width: 266px; padding: 4px;
-      border-right: 2px solid var(--win-dk);
-      transform: translateX(-100%); transition: transform 0.2s ease;
-    }
-    .dir-pane.open { transform: translateX(0); }
-    .pane-body { padding: 10px; }
-    .sheet { padding: 16px; }
-    .hide-sm { display: none; }
-  }
-
-/* ── SPATIAL EVIDENCE PINBOARD (F4) & CUTSCENE MODAL ── */
-.board-wrap { display:flex; flex-direction:column; height:100%; min-height:460px; background:#b7b1a1; border:2px inset #fff; }
-.board-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 8px; background:var(--win-face); border-bottom:1px solid #808080; font-family:var(--mono); font-size:11px; color:#000; }
-.board-bar .fkey.active { background:#000080; color:#fff; }
-.board-stage { position:relative; flex:1; min-height:380px; overflow:auto; background-color:#26302a; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:18px 18px; }
-.board-canvas { position:relative; width:1120px; height:720px; }
-.board-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.board-svg-lines { z-index:1; }
-.board-svg-tags { z-index:6; }
-.board-svg-tags g { pointer-events:auto; cursor:pointer; }
-.board-link-strip { display:flex; gap:4px; overflow-x:auto; white-space:nowrap; scrollbar-width:thin; }
-.b-card { position:absolute; z-index:5; width:214px; background:#f7f2e4; color:#181818; border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:3px 3px 0 rgba(0,0,0,.45); font-size:11.5px; user-select:none; }
-.b-card.sel { outline:2px dashed #000080; outline-offset:-4px; }
-.b-card.open { border-color:#8b1e1e; }
-.b-card.conflict { border-color:#a84b00; }
-.b-card.verified { border-color:#1c6b36; }
-.b-hdr { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:3px 6px; background:#000080; color:#fff; font-family:var(--mono); font-size:10.5px; cursor:grab; user-select:none; touch-action:none; }
-.b-card.open .b-hdr { background:#7a1818; }
-.b-card.conflict .b-hdr { background:#8a4300; }
-.b-card.verified .b-hdr { background:#185a2d; }
-.b-hdr:active { cursor:grabbing; }
-.b-body { padding:6px 7px; }
-.b-title { font-weight:700; font-size:12px; line-height:1.35; margin-bottom:3px; }
-.b-title-input { width:100%; box-sizing:border-box; font-weight:700; font-size:11.5px; line-height:1.35; margin-bottom:3px; padding:2px 4px; background:#fffdf7; border:1px inset #9a9484; color:#181818; }
-.b-src { font-family:var(--mono); font-size:10px; color:#5a5446; margin-bottom:4px; }
-.b-note { width:100%; min-height:42px; resize:vertical; font-family:var(--sans); font-size:11px; line-height:1.4; padding:3px 5px; background:#fffdf7; border:1px inset #9a9484; color:#181818; }
-.b-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; margin-top:5px; }
-.b-pill { font-family:var(--mono); font-size:10px; padding:1px 5px; border:1px solid #666; background:#e8e3d3; color:#111; cursor:pointer; }
-.b-mini { font-family:var(--mono); font-size:10px; padding:1px 5px; border:1px solid #808080; background:var(--win-face); color:#000; cursor:pointer; }
-.b-mini:hover, .b-pill:hover { background:#fff; }
-.cut-box { width:min(540px, 94vw); max-height:92vh; max-height:92dvh; overflow-y:auto; background:var(--win-face); border-top:2px solid #fff; border-left:2px solid #fff; border-right:2px solid #404040; border-bottom:2px solid #404040; box-shadow:6px 6px 0 rgba(0,0,0,.6); }
-.cut-scr { background:#060c08; color:#9df2ae; font-family:var(--mono); font-size:12px; line-height:1.7; padding:12px 14px; border:2px inset #808080; margin-bottom:10px; }
-.cut-scr.warn { background:#140707; color:#f6b4aa; }
-.cut-vid { width:100%; max-height:240px; object-fit:cover; display:block; margin-bottom:10px; border:2px inset #808080; background:#000; }
-/* Eye-care warm-paper mode */
-body.eye-care .sheet { background: #dad2be !important; color: #26231d !important; }
-body.eye-care .sheet.fax { background: #cdd3d4 !important; color: #1f272b !important; }
-body.eye-care .sheet.note { background: #dcd3b4 !important; color: #262319 !important; }
-body.eye-care .sheet.carbon { background: #c6d1dc !important; color: #1a2a3e !important; }
-body.eye-care .sheet .mono-block { background: #cdc5b2 !important; color: #23201a !important; }
-body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
-/* Identity reveal impact overlay */
-.reveal-flash {
-  position: fixed; inset: 0; z-index: 980;
-  background: #040506; color: #e8ecef;
-  display: none; align-items: center; justify-content: center; flex-direction: column;
-  text-align: center; padding: 24px; cursor: pointer;
-}
-.reveal-flash.show { display: flex; animation: revFadeIn 0.22s ease-out; }
-.reveal-flash .rv-tag { font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; color: #e06458; margin-bottom: 14px; }
-.reveal-flash .rv-main { font-family: var(--serif); font-size: clamp(22px, 4vw, 34px); font-weight: 700; letter-spacing: 0.14em; color: #f5f7f8; margin-bottom: 10px; }
-.reveal-flash .rv-sub { font-family: var(--mono); font-size: 13px; color: #9eb5c7; letter-spacing: 0.06em; }
-@keyframes revFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .reveal-flash.show { animation: none; } }
-/* Lightbox darkroom filter */
-#zoomImg.z-contrast { filter: contrast(1.65) brightness(1.06) grayscale(0.2); }
-#zoomImg.z-invert { filter: invert(1) contrast(1.25); }
-@media (max-width: 640px) {
-  .tui-top-l { overflow-x:auto; gap:6px; scrollbar-width:none; }
-  .tui-top-l::-webkit-scrollbar { display:none; }
-  #tbTrace { display:none !important; }
-  .vt-screen [style*="margin:4px 0 6px 118px"], .vt-screen [style*="margin:4px 0 6px 150px"], .vt-screen [style*="margin:4px 0 6px 140px"] { margin-left: 0 !important; border-left: none !important; padding-left: 0 !important; }
-}
-@media (pointer: coarse) {
-  .fkey, .b-mini, .b-pill, .vt-btn, .dir-file, .key-btn { min-height:34px; padding:5px 8px; -webkit-tap-highlight-color:transparent; }
-  .b-hdr { min-height:28px; }
-  input, textarea { -webkit-tap-highlight-color:transparent; }
-}
-</style>
-
-</head>
-<body class="crt">
-
-<div class="boot gone" id="bootScreen" role="dialog" aria-label="拨号握手">
-  <div class="boot-log" id="bootLog"></div>
-  <div class="boot-foot">
-    <span>COM2 33600/ARQ/PPP · RAID-1 只读 · 1997-11-21 23:45 KST</span>
-    <button type="button" class="vt-btn ok" id="btnSkipBoot">[ENTER] 跳过</button>
-  </div>
-</div>
-
-<header class="tui-top">
-  <div class="tui-top-l">
-    <button type="button" class="fkey mob-only" id="btnMobDir">[目录]</button>
-    <span class="tui-host">JISE-NET v3.2</span>
-    <span class="tui-sig hide-sm">RAID1:只读</span>
-    <span class="tui-sig" id="tbClock">东翼:原始</span>
-    <span class="tui-sig ok" id="tbLedger" style="display:none;">| 12亿:已平</span>
-    <span class="tui-sig cold" id="tbTemp" style="display:none;">| B2:-11℃</span>
-    <span class="tui-sig alert" id="tbTrace" style="display:none;">[18F回溯中]</span>
-    <span class="win-ctrl hide-sm"><span>_</span><span>□</span><button type="button" id="btnWinClose" title="关闭窗口" style="width:16px;height:14px;line-height:11px;padding:0;background:var(--win-face);color:#000;font-family:var(--mono);font-size:10px;font-weight:700;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #404040;border-bottom:1px solid #404040;cursor:pointer;">×</button></span>
-  </div>
-  <div class="tui-top-r">
-    <button type="button" class="fkey desk-only" id="btnSplit">[F2 分屏]</button>
-    <button type="button" class="fkey" id="btnBoard">[F4 线索板]</button>
-    <button type="button" class="fkey" id="btnNote">[F5 手记]</button>
-    <button type="button" class="fkey" id="btnHint">[F1 提示]</button>
-    <button type="button" class="fkey" id="btnFont">[大字]</button>
-    <button type="button" class="fkey hide-sm" id="btnEye" title="柔和暖灰护眼模式">[护眼]</button>
-    <button type="button" class="fkey hide-sm" id="btnStrict" title="严格核查：关闭检索同义词联想，锁定第 3 级答案提示">[核查:标准]</button>
-    <button type="button" class="fkey hide-sm" id="btnHum">[低鸣:关]</button>
-    <button type="button" class="fkey" id="btnSound">[音:开]</button>
-    <button type="button" class="fkey hide-sm" id="btnCRT">[扫描:开]</button>
-    <button type="button" class="fkey" id="btnSave">[存档]</button>
-    <button type="button" class="fkey" id="btnReset">[重置]</button>
-  </div>
-</header>
-
-<div class="frame">
-  <aside class="dir-pane" id="dirPane" aria-label="卷宗目录">
-    <form class="cli-find" id="findForm">
-      <span>grep&gt;</span>
-      <input type="text" id="findInput" placeholder="字词 / 工号 + Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-    </form>
-    <div class="dir-scroll" id="treeBox"></div>
-    <div class="dir-foot">
-      <button type="button" id="btnFootNote">DRAFT_1121.TXT (<span id="clipCount">0</span> 摘录)</button>
-    </div>
-  </aside>
-
-  <main class="stage" id="stagePanes">
-    <div class="mobile-pane-tabs" id="mobilePaneTabs" hidden>
-      <button type="button" class="mpt-btn on" id="mptTabA" data-mpt="a">主栏</button>
-      <button type="button" class="mpt-btn" id="mptTabB" data-mpt="b">对照栏</button>
-      <button type="button" class="mpt-btn mpt-swap" id="mptSwap" title="交换主栏与对照栏内容">⇄ 互换</button>
-    </div>
-    <section class="pane" id="paneA">
-      <div class="pane-bar">
-        <button type="button" class="fkey" id="btnNavBack" title="后退 (Alt+←)" disabled>◀</button>
-        <button type="button" class="fkey" id="btnNavFwd" title="前进 (Alt+→)" disabled>▶</button>
-        <span class="pane-path" id="paneAPath">\\JISE-RAID1\...</span>
-        <button type="button" class="fkey" id="btnPinBoard" title="将当前卷宗钉入 F4 线索板">[+ 钉入线索板]</button>
-        <button type="button" class="fkey" id="btnPinRight">[放到对照栏]</button>
-      </div>
-      <div class="pane-body" id="paneABody"></div>
-    </section>
-
-    <section class="pane right hidden" id="paneB">
-      <div class="pane-bar">
-        <span class="pane-path" id="paneBPath">对照栏</span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="fkey" id="btnSwap">[互换]</button>
-          <button type="button" class="fkey" id="btnCloseB">[关闭]</button>
-        </div>
-      </div>
-      <div class="pane-body" id="paneBBody"></div>
-    </section>
-  </main>
-</div>
-
-<footer class="tui-foot">
-  <span class="foot-msg" id="statusMsg">只读盘已挂好。点日志任意一行就能摘录，正文里划字就能查或记。</span>
-  <span class="hide-sm" id="footTime">1997-11-21 23:45 KST</span>
-</footer>
-
-<div class="sel-bar" id="selBar">
-  <button type="button" class="vt-btn ok" id="btnSelClip">摘入草稿</button>
-  <button type="button" class="vt-btn" id="btnSelFind">检索</button>
-</div>
-
-<div class="modal-bg" id="saveModal" role="dialog" aria-modal="true">
-  <div class="modal-box">
-    <div class="win-dlg-bar"><span>会话记录串 - JISE-NET v3.2</span><span class="dlg-x" data-close="saveModal" role="button" title="关闭">[×]</span></div>
-    <div class="win-dlg-body">
-      <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <input type="text" id="exportBox" readonly style="flex:1; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000080; padding:3px 6px; font-family:var(--mono); font-size:12px;">
-        <button type="button" class="vt-btn ok" id="btnCopySave">复制</button>
-      </div>
-      <textarea id="importBox" rows="2" placeholder="粘贴本部《济世大厦》会话记录串..." style="width:100%; background:#ffffff; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; color:#000000; padding:4px 6px; font-family:var(--mono); font-size:12px; margin-bottom:8px;"></textarea>
-      <div id="saveErr" style="font-size:12px; color:#a80000; margin-bottom:8px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="vt-btn" id="btnCloseSave">关闭</button>
-        <button type="button" class="vt-btn ok" id="btnImportSave">读取</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="resetModal" role="dialog" aria-modal="true">
-  <div class="modal-box">
-    <div class="win-dlg-bar"><span>清空本次会话</span><span class="dlg-x" data-close="resetModal" role="button" title="关闭">[×]</span></div>
-    <div class="win-dlg-body">
-      <p style="color:#000000; margin-bottom:12px;">请选择清空范围：仅重置本轮进度（保留已收集的永久结局印章），或彻底清空全部记录（含结局印章）？</p>
-      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="vt-btn" id="btnResetNo">取消</button>
-        <button type="button" class="vt-btn amb" id="btnResetYes">仅重置本轮进度</button>
-        <button type="button" class="vt-btn warn" id="btnResetFull">彻底清空(含印章)</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<div class="boot-overlay hidden" id="bootOverlay" role="dialog" aria-modal="true">
-  <div class="boot-card">
-    <div style="display:flex; justify-content:space-between; border-bottom:1px solid #2b6b3a; padding-bottom:6px; margin-bottom:12px; font-size:12px; color:#55ff55;">
-      <span>JISE-NET v3.2 远程核查终端</span>
-      <span>1997-11-21 23:45 KST</span>
-    </div>
-    <div class="boot-line dim">【前情电传回溯 · 1994 东海《灯塔之下》】</div>
-    <div class="boot-line">1994.06.14  《灯塔之下》见报，检方查封济世大厦 18F 走过场，未触及 12M。</div>
-    <div class="boot-line">1994.06.15  01:42 老姜来电：“天亮以后别一个人出门。”清晨于东海港失联，你被调入地下资料室。</div>
-    <div class="boot-line" style="margin-bottom:14px;">1994.06.16  地检署次长具泰成签发中止侦查令。三年半后，IMF 求援宣布之夜，一个匿名牛皮纸箱送到了报社夜班台。</div>
-    <div class="boot-line amb">&gt; MOUNT \\JISE-RAID1 [硬件写保护：开] ... OK</div>
-    <div class="boot-line ok">&gt; ATDT 0391-532-1899 (56K 外置 MODEM)</div>
-    <div class="boot-line ok" style="margin-bottom:10px;">&gt; CONNECT 33600/ARQ/PPP // 会话已建立（查封最后期限：06:00）</div>
-    <div class="boot-line ok" id="bootP1Line" style="display:none; margin-bottom:12px; color:#8ef0a8;"></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span style="font-size:11px; color:#6b8773;">※ 虚构声明：本作品地名、人物与事件均系艺术虚构。</span>
-      <button type="button" class="vt-btn ok" id="btnBootEnter">[ENTER 接入 JISE-NET v3.2]</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="hintModal" role="dialog" aria-modal="true">
-  <div class="modal-box" style="width:min(480px,92vw);">
-    <div class="win-dlg-bar">
-      <span id="hintTitle">调查提示</span>
-      <span style="display:flex; align-items:center; gap:8px;">
-        <span id="hintStage" style="font-size:11px; color:#dce8ff; font-weight:400;"></span>
-        <span class="dlg-x" data-close="hintModal" role="button" title="关闭">[×]</span>
-      </span>
-    </div>
-    <div class="win-dlg-body">
-      <div id="hintBody" style="font-size:12.5px; line-height:1.75; color:#000000; background:#ffffea; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; padding:10px 12px; margin-bottom:10px;"></div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <button type="button" class="vt-btn amb" id="btnHintNext">[下一级提示]</button>
-        <button type="button" class="vt-btn" id="btnHintClose">关闭</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="cutsceneModal" role="dialog" aria-modal="true">
-  <div class="cut-box">
-    <div class="win-dlg-bar" id="cutBar"><span>JISE-NET 设备事件</span><span>[!]</span></div>
-    <div class="win-dlg-body">
-      <div id="cutMedia"></div>
-      <div class="cut-scr" id="cutBody"></div>
-      <div style="display:flex; justify-content:flex-end;">
-        <button type="button" class="win-btn" id="btnCutClose">确认并继续 [Enter]</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="hijackModal" role="dialog" aria-modal="true">
-  <div class="hijack-box">
-    <div class="win-dlg-bar alert"><span>!! 18F-AUDIT-STANDALONE 广播 [本地时钟: 02:30:00] !!</span><span>[!]</span></div>
-    <div class="win-dlg-body">
-      <div style="font-size:12.5px; line-height:1.75; margin-bottom:10px; background:#120505; color:#f2d2ce; padding:10px 12px; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff;">
-        <div>OPERATOR_ID : <strong style="color:#ff8a80;">KEEPER_0</strong> (AUTH_CARD: JS-0217-B)</div>
-        <div>指令     : 锁定全部共享 &amp;&amp; 锁定维护端口</div>
-        <div style="margin-top:8px; padding:6px 0; border-top:1px dashed #a83c34; border-bottom:1px dashed #a83c34; color:#ffffff;">
-          “外拨记者已被锁定，本账号主动终止配合。立刻断开连接，不要去 B2。”
-        </div>
-      </div>
-      <div style="font-size:12px; color:#000000; margin-bottom:10px;">
-        系统状态：本机 RAID 1 硬件只读镜像仍处于挂载状态。请自行核验该广播指令的时间戳与来路。
-      </div>
-      <div style="display:flex; justify-content:flex-end;">
-        <button type="button" class="vt-btn warn" id="btnHijackClose">[强行保持会话 · 关闭广播窗]</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="imgZoomModal" role="dialog" aria-modal="true">
-  <div class="zoom-box">
-    <img id="zoomImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#000000; padding:4px 4px 2px;">
-      <span id="zoomCap" style="flex:1; min-width:140px;"></span>
-      <div style="display:flex; gap:4px; flex-wrap:wrap;">
-        <button type="button" class="vt-btn ok" data-zmode="raw">[原图]</button>
-        <button type="button" class="vt-btn" data-zmode="contrast">[高对比]</button>
-        <button type="button" class="vt-btn" data-zmode="invert">[反色显影]</button>
-        <button type="button" class="vt-btn" id="btnZoomClose">[ESC 关闭]</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="reveal-flash" id="revealFlash" role="status" aria-live="assertive">
-  <div class="rv-tag">身份已确认 // 1990-04-12 户籍核验</div>
-  <div class="rv-main">KEEPER_0 ＝ 崔恩贞（郑秀妍）</div>
-  <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙 亲妹 · 潜伏济世大厦 12F 四年</div>
-</div>
-
-<script>
 (function () {
   "use strict";
 
@@ -1321,37 +82,37 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     {
       name: "姜某（老姜）",
       meta: "前东海日报社会部 ｜ 1994.06.15 失联",
-      img: "../assets/images/id_kang.jpg",
+      img: "assets/images/id_kang.jpg",
       text: "94 年 6 月 15 日半夜两点前留话“天亮以后别一个人出门”，天亮后在东海港没了人影。今晚九点半，老姜刚接完车成勋从 14 楼打来的电话，转头又失联了。"
     },
     {
       name: "徐明泽",
       meta: "济世实业常务理事 ｜ 18F",
-      img: "../assets/images/id_xu_1997.jpg",
+      img: "assets/images/id_xu_1997.jpg",
       text: "94 年《灯塔之下》点名其签批 8804 派车单及 7749 账户往来。见报后董事会对外宣布其‘暂停签字权、留职配合调查’，三个月后复职，办公室仍在济世大厦 18 楼。"
     },
     {
       name: "吴美善",
       meta: "原五海工号 OH-033 ｜ 旧城区",
-      img: "../assets/images/id_oh.jpg",
+      img: "assets/images/id_oh.jpg",
       text: "87 年 8 月 24 日夜里跑出来的女工，现在旧城区开茶馆。94 年见过一面，手里压着几张地方政要视察龙山厂的剪报索引。"
     },
     {
       name: "李基哲",
       meta: "原五海副社长",
-      img: "../assets/images/id_lee.jpg",
+      img: "assets/images/id_lee.jpg",
       text: "87 年 8 月 29 日上午十点零八到下午四点，六个钟头去向空着，当年卷宗里只注了一行待补。"
     },
     {
       name: "具泰成",
       meta: "东海地方检察署次长",
-      img: "../assets/images/ev_gu_taicheng_web.jpg",
+      img: "assets/images/ev_gu_taicheng_web.jpg",
       text: "1987 年任五海案承办检察官，1994 年 6 月 16 日签发中止侦查令。今晚车成勋坠亡后，东海署初查简报附有其按轻生归档的批示。"
     },
     {
       name: "赵奉吉",
       meta: "国会议员（1987 年任东海市副市长）",
-      img: "../assets/images/ev_zhao_fengji_web.jpg",
+      img: "assets/images/ev_zhao_fengji_web.jpg",
       text: "80 年代中期主抓龙山沿海开发与民营扶持，1986 年 5 月曾赴五海工艺视察，1992 年当选国会议员，现任国会财经相关委员会委员。"
     }
   ];
@@ -1418,7 +179,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "寄件栏：KEEPER_0",
           "title": "牛皮纸箱里的便签（件号 97-1121-01）",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_raid_modem_web.jpg' alt='热插拔镜像盘与56K规格外置拨号调制解调器'>",
+              "<img class='ev-photo' src='assets/images/ev_raid_modem_web.jpg' alt='热插拔镜像盘与56K规格外置拨号调制解调器'>",
               "附注-01：22:40 把机房二号柜那块预置的 RAID 1 热备镜像盘硬拔出来了。拔盘那一刻面板红灯就亮了，机柜告警蜂鸣响了整整三声，18F 值班端子迟早会追到拔盘记录。天亮前他们一定会找借口封了报社，一旦封条落地，我就再也进不去机房，你手里的终端也会被封死。",
               "附注-02：盘拔出来之前我已经拨了硬件只读，千万别往原盘写文件。纸箱海绵底下压着一张 3.5 寸维保拨号盘，是济世大厦外置 56K 维护 MODEM 的脚本（东海旧电话线只能跑 33600/ARQ/PPP，连上别断）。拨通的是工程部维护线：本地盘里的旧档不会动，楼里新产生的门禁、告警会顺着这条线传过来。",
               "附注-03：内审部车成勋主任今晚 21:20 来 12F 取复印水单时亲口说，他准备九点半给老姜打电话，约了十点后交旧胶卷和账册。可 18F 刚发下来的内部通报却说他 21:45 自己刷卡进 17 楼跳楼——约了十点交底的人，不会提前十五分钟反锁门自杀。",
@@ -1434,7 +195,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "seal": "拟按自杀结案",
           "title": "济世大厦 17F 坠亡事件初查简报",
           "body": [
-              "<div class='ev-id-row'><img src='../assets/images/ev_che_sung_hoon_id_web.jpg' alt='车成勋工牌照'><div style='font-size:13px; line-height:1.65;'><strong>死者：车成勋</strong>（男，41 岁，汉城籍，居住于东海市中央区）<br>职务：济世实业株式会社内审部主任 ｜ 员工工号：<code>JS-0109</code><br>体貌与病史：身高 174cm，体重约 76kg；自 1994 年秋起在东海市立医院神经内科有长期失眠及神经衰弱就诊记录。</div></div>",
+              "<div class='ev-id-row'><img src='assets/images/ev_che_sung_hoon_id_web.jpg' alt='车成勋工牌照'><div style='font-size:13px; line-height:1.65;'><strong>死者：车成勋</strong>（男，41 岁，汉城籍，居住于东海市中央区）<br>职务：济世实业株式会社内审部主任 ｜ 员工工号：<code>JS-0109</code><br>体貌与病史：身高 174cm，体重约 76kg；自 1994 年秋起在东海市立医院神经内科有长期失眠及神经衰弱就诊记录。</div></div>",
               "一、案发经过：1997 年 11 月 21 日 22 时 15 分许，济世大厦东翼裙楼外侧人行道巡逻保安听闻重物坠地声，随即发现死者车成勋倒卧于东侧花坛边缘，当场无生命体征。经 119 急救队员 22 时 24 分到场确认死亡。",
               "二、现场与门禁初核：经查，死者系自东翼 17F“灯塔会议室”东侧幕墙水平推拉窗坠落。调阅东翼电子门禁系统流水，死者工牌 <code>JS-0109</code> 于 21 时 45 分 00 秒（门禁本地表显）刷卡进入 17F 会议室；21 时 51 分 18 秒该电磁锁由 18F 配电继电器执行断电复位闭合。保安与警员破门进入时，门体无外力撬动痕迹，室内无打斗迹象，长桌中央整齐压放打印遗书一页（见附件 <code>SUICIDE_NOTE_17F.fax</code>）。",
               "三、周边排查：17F 走廊公共通道及 19F 通往天台之铁门当晚均无任何他人刷卡或开启记录。经走访济世实业总务部，近期因国家金融形势紧张，公司内部资金核算压力剧增，死者近两周情绪持续低落。",
@@ -1448,7 +209,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "激光打印 · A4 单页",
           "title": "车成勋打印遗书原件（附页眉技术注记）",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_17f_note_evidence_web.jpg' alt='17F桌面打印遗书证物照：右侧28mm细碳粉划痕'>",
+              "<img class='ev-photo' src='assets/images/ev_17f_note_evidence_web.jpg' alt='17F桌面打印遗书证物照：右侧28mm细碳粉划痕'>",
               "<div class='mono-block'>================ 原件正文（宋体 12pt，居中无手写签名） ================\n\n                              致社长及内审部诸位同仁：\n\n    本人车成勋，任职济世实业内审主任九年，承蒙公司栽培，本该尽职尽责。\n    自前年起精神不济、夜不能寐，近来市面银根紧缩，本人核算多笔旧账屡出\n    疏漏，已无力承担，也无颜再见社长与徐常务。\n\n    今晚 21 时 45 分独坐 17 楼灯塔会议室窗前，反复思量，决定自行了断，\n    一切责任由本人承担，与公司经营及各位同事无关。望妥善安抚我的家人。\n\n                                             内审主任  车成勋  绝笔\n                                             1997 年 11 月 21 日夜\n========================================================================</div>",
               "【夜班排字房技师加注（报社老尹用红铅笔批在传真边缘）】<br>1. 纸面右侧距页边 28mm 处有一条贯穿整页的细碳粉划痕——这是 18F 理事室那台 <code>HP LaserJet 4M Plus (18F-SEC-PRN01)</code> 硒鼓刮板老化的老毛病；14F 内审部用的是针式和佳能旧机，打不出这种 600dpi 激光字体。<br>2. 遗书落笔写着“今晚 21 时 45 分独坐 17 楼灯塔会议室窗前”，和警方通报里写的刷卡时间正好对上，不过这份复印件上没附打印机的出纸队列记录，得进大楼内网里查。<br>3. 全篇没有一个手写签名，连家里妻儿的名字都没提，通篇像法务部拟好的免责声明。",
               "【内网补查 · 18F-SEC-PRN01 本地打印队列残存记录】<br>出纸任务提交于本地表显 <code>21:43:12</code>（接 18F 北间独立审计机时钟，A4 单页，600dpi），早于 17F 传真断线（21:57 KST）；提交端口为 18F 理事室内网口，非 14F 内审室终端。"
@@ -1461,7 +222,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "DH-971121-EXAM-02",
           "title": "17F 灯塔会议室及东侧幕墙现场勘验详表",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_jise_ext_web.jpg' alt='1997年11月21日寒夜济世大厦东翼外立面档案照片'>",
+              "<img class='ev-photo' src='assets/images/ev_jise_ext_web.jpg' alt='1997年11月21日寒夜济世大厦东翼外立面档案照片'>",
               "一、空间与门锁状态：17F 东侧“灯塔会议室”面积约 42 平方米，单一出入口装设东翼集中电磁门禁与闭门器。破门前内侧机械旋钮处于 UNLOCK 位，门缝无插片或细线牵引痕迹。调阅 18F 配电间继电器附表：东翼门禁本地表显 <code>21:51:18</code> 时该电磁锁曾执行一次断电 3 秒后复电复位（草表备注称“系楼宇配电常规自检”），虚掩门扇由闭门器自动闭合、斜舌入扣并重新上磁。鉴识班据此初判室内呈密室状态。",
               "二、传真与通讯线路：会议室南墙配有一台松下热敏传真机（专线号 <code>0391-532-1701</code>）。勘验时发现机身电源灯仍亮，但墙面 RJ-11 电话水晶头已被人为拔离插座约 3 厘米，自然垂落于地毯上。机身滚筒内残存半截未撕净的热敏纸，末行记录时间 <code>21:55</code>。",
               "三、幕墙窗与窗台痕检（重点）：东侧铝合金水平推拉幕墙窗呈最大开启状态（活动窗扇已水平完全推至一侧，开启净宽 1.20m，窗台距室内地面高 <code>0.90m</code>，绝对标高 <code>55.90m</code>）。室内深灰色化纤地毯与铝合金窗台上缘均干净，<strong>未检出皮鞋踩踏、蹬踏或鞋底灰尘痕迹</strong>，窗框内侧亦未见衣料挂丝。",
@@ -1524,7 +285,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1997-11-21 23:40 KST",
           "title": "东西两翼门禁时钟与当晚巡逻核实",
           "body": [
-              "<div class='ev-id-row'><img src='../assets/images/ev_park_sungil_id_web.jpg' alt='保安班长朴成日工牌证件照'><div><strong>受访证人：朴成日</strong>（男，48岁，济世大厦夜班保安班长｜工号 JS-0018）<br>任职年限：1987年大楼启用起在岗至今，负责东、西两翼夜间巡逻与消防值守。</div></div>",
+              "<div class='ev-id-row'><img src='assets/images/ev_park_sungil_id_web.jpg' alt='保安班长朴成日工牌证件照'><div><strong>受访证人：朴成日</strong>（男，48岁，济世大厦夜班保安班长｜工号 JS-0018）<br>任职年限：1987年大楼启用起在岗至今，负责东、西两翼夜间巡逻与消防值守。</div></div>",
               "【背景】朴成日，48 岁，济世大厦保安队老班长，当晚负责西翼总台与东翼侧门交接班。你拨通他家座机时，他刚换班回家，声音压得很低，背景里电视机还在重播经济副总理的讲话。",
               "问：朴班长，警察通报说车成勋主任 21:45 刷卡进的 17 楼，东翼的门禁表准不准？",
               "朴成日：“西边大堂走的是总台标准点，接了电信局的校时线，从来没停过。东边就不一样了——去年八月刮台风那回，东翼辅配电箱进水跳闸，备用电池熬了一宿全耗干了。第二天早上来电，东翼门禁主机、货梯 C 本地面板，还有 18 楼北间那台没接内网的独立审计机（连着同室那台激光打印机），这几处本地时间全归零了。”",
@@ -1551,7 +312,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1997-11-22 00:25 KST",
           "title": "关于 12M 封闭设备井与 19F 擦窗吊篮副控箱的口述",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_380v_box_web.jpg' alt='19F墙内380V擦窗吊篮副控箱实勘照'>",
+              "<img class='ev-photo' src='assets/images/ev_380v_box_web.jpg' alt='19F墙内380V擦窗吊篮副控箱实勘照'>",
               "【背景】金永浩，53 岁，1986 年随大韩东海土建参与济世大厦机电安装，1991 年离职单干。你按老姜旧通讯录找上门时，他正准备拉卷帘门，一听你说出 <code>JS-0412</code> 和 <code>12M</code>，脸色一下沉了下来。",
               "金永浩：“你们怎么把这张老卡号翻出来了？<code>JS-0412</code> 是 86 年竣工验收时留的静态应急卡，专给工程队停靠夹层用的。总务部拿跳过 13 楼糊弄外人。我在土建干了五年机电，12 楼到 14 楼多出 3.20 米净高，还能不知道？图纸上注的是无窗封闭设备井 <code>12M</code>，当年封板前徐理事亲自盯着把里面改成了带恒温除湿的密闭档案间，电梯轿厢面板故意不装 12M 按钮。”",
               "问：那今晚 19 楼上天台的铁门一直没人刷过卡，有人能开动天台上的擦窗吊篮吗？",
@@ -1569,7 +330,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1994.07 — 1997.11.21",
           "title": "老姜三年半暗访手记残页（为何未曾致电报社）",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_b1_desk_web.jpg' alt='1997东海日报地下资料室夜班台与旧CRT终端'>",
+              "<img class='ev-photo' src='assets/images/ev_b1_desk_web.jpg' alt='1997东海日报地下资料室夜班台与旧CRT终端'>",
               "【1994.06.17 · 东海港旧渔具仓】<br>没敢回家，也没敢再给报社那小子打电话。具泰成昨天签了中止侦查，我住的那条巷子口停了两晚黑车。那小子还年轻，留在地下资料室抄几年剪报反而安全。五海那十二亿不可能凭空蒸发，94 年检方查封 18 楼只是走过场，真正的底账一定藏在济世大厦里。",
               "【1996.02.11 · 龙山旧镇邮局】<br>盯了一年半，终于摸到一条活线：从 1994 年 9 月起，每个月十五号都有一笔定额匿名现金汇款，在龙山五海旧职工遗属与旧城区两户人家间轮换寄出，汇款单填的是东海站前邮局。我在邮局对面蹲了三个月，拍到寄件人的背影——济世实业内审主任车成勋。88 年帮徐明泽把五海呆账做平的人，晚上睡不着觉了。他后来从 94 年法务调卷名单里抄下了我当年登记的暗访转接号。",
               "【1997.10.28 · 旧城区茶馆】<br>吴美善终于松口了。十年了，她第一次把压在箱底的 1986 年旧剪报拿出来给我看。照片正中间站着当年当副市长的赵奉吉，旁边陪笑的就是徐明泽。怪不得 87 年和 94 年检方都往死里压案，五海的钱根本不是徐明泽一个人吞的。",
@@ -1583,7 +344,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "原始微缩胶卷翻拍 / 港务局回函",
           "title": "南港工程往来水单残页与港务局基建科回函",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1985_slips_web.jpg' alt='1985-1986防波堤保证金银行水单与蓝色复写存根'>",
+              "<img class='ev-photo' src='assets/images/ev_1985_slips_web.jpg' alt='1985-1986防波堤保证金银行水单与蓝色复写存根'>",
               "<div class='mono-block'>[微缩胶卷 #12M-04 残片恢复列表]\n凭证编号 : BW-8501 / BW-8602 / BW-8603 / BW-8704 / BW-8705 / BW-8706\n名义用途 : 龙山南港防波堤工程履约 / 预制 / 护岸 / 法务 / 市政 / 清算保证金\n资金来源 : 东海商业银行 匿名过渡户 ****-7749（入账附言均为“灯塔”）\n〔注：残片未保留各笔独立金额栏，须与 7749 主表逐笔勾稽〕</div>",
               "【东海港务局基建科回函（1997.11 调档抄件）】<br>经查，龙山南港一期疏浚及护岸工程系市财政全额拨款项目，我局规费科目中从未设立向施工或供货企业收取“履约、预制、护岸、法务、市政、清算保证金”的收费项目，亦未委托任何社会服务社或咨询所代收。同期我局与口岸单位仅有两笔经公开招投标或海关报关核验的公对公业务属实，其余以“南港保证金”名义开列的水单均非我局出具。"
           ]
@@ -1595,7 +356,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1987 年竣工启用",
           "title": "济世大厦 1985–1986 购地竞拍与主体土建付款对照",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1986_construction_web.jpg' alt='1986年建设中的济世大厦东翼混凝土主体黑白档案照'>",
+              "<img class='ev-photo' src='assets/images/ev_1986_construction_web.jpg' alt='1986年建设中的济世大厦东翼混凝土主体黑白档案照'>",
               "一、土地竞拍与开工年份核实：东海市中区这块地由济世实业于 <strong>1985 年 11 月</strong>通过市土地公社定向竞拍取得，<strong>1986 年全面开工，1987 年初竣工启用</strong>。至 1987 年 8 月，大厦 18F 专线电话与车队注册均已正常运转。",
               "二、基建期三笔核心付款凭证（经不同过桥户转付大韩东海土建）：<br>• <code>1985-11-18</code>（<strong>2.80 亿</strong>）：经“东海海工服务社”背书转入土地竞拍保证金专户；<br>• <code>1986-03-12</code>（<strong>2.60 亿</strong>）：经“韩兴建材代收户”转付大韩东海土建，用于深基坑与 1–12F 钢混主体；<br>• <code>1986-09-25</code>（<strong>2.10 亿</strong>）：经“东海设备租赁社”转付幕墙、货梯 C、擦窗机及 12M 机电井封顶工程。",
               "三、并账增项说明（凭证 <code>ARC-12M</code>）：1986 年 7 月 4 日，因徐明泽临时要求在 12F 与 14F 之间增设 3.20 米封闭设备井（即 <code>12M</code>），大韩东海土建开出 <strong>0.35 亿</strong>变更增项单。该笔费用已由总包方直接从同年 9 月 25 日的 2.10 亿封顶款中扣抵并账，<strong>未单独从 7749 重复出账</strong>。"
@@ -1643,7 +404,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "旧城区茶馆来件",
           "title": "副市长赵奉吉视察龙山民营出口示范厂",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1986_zhao_visit_web.jpg' alt='1986年5月赵奉吉视察龙山五海工艺现场照片'>",
+              "<img class='ev-photo' src='assets/images/ev_1986_zhao_visit_web.jpg' alt='1986年5月赵奉吉视察龙山五海工艺现场照片'>",
               "【本报 1986 年 5 月 19 日讯】东海市副市长赵奉吉昨日在市府经贸局及龙山郡负责人的陪同下，专程赴龙山郡视察五海工艺木雕出口厂与附属慈爱院。赵副市长到木雕车间看了出口日本和欧美的工艺品，称赞该厂一边做木雕出口，一边收养院里孤残，并当场叮嘱建管和税务部门在用地、资金划转和出口审批上予以照顾。",
               "剪报背面铅笔字（吴美善）：那天我就在包装车间后排站着。徐理事陪着赵副市长走了半个钟头，临走前两人进了社长室关上门谈了很久。厂里后来出事，三十二条人命摆在阁楼里，市里和检方没人敢动，不是冲着五海，是冲着站在照片正中间那个人。"
           ]
@@ -1693,7 +454,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "SH-1987-1997 股东名册",
           "title": "LIGHTHOUSE-HK 股东名册与历年分红记录",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1987_equity_fax_web.jpg' alt='1987年LIGHTHOUSE-HK离岸股东名册与分红记录扫描件'>",
+              "<img class='ev-photo' src='assets/images/ev_1987_equity_fax_web.jpg' alt='1987年LIGHTHOUSE-HK离岸股东名册与分红记录扫描件'>",
               "<div class='mono-block'>================ 18F_EQUITY_15PCT.RAW (DECRYPTED) ================\n离岸公司 : LIGHTHOUSE-HK HOLDING LTD. (1987.07 香港注册)\n登记实缴本金 : 4.50 亿韩元（1987.02–07 分三期缴足）\n\n登记股东、实缴本金及 1988—1996 累计分红：\n  1. 徐明泽 ........ 60% ｜ 实缴 2.70 亿   ｜ 分红 18.84 亿韩元\n  2. 赵奉吉 ........ 25% ｜ 实缴 1.125 亿 ｜ 分红 7.85 亿韩元\n  3. 具泰成 ........ 15% ｜ 实缴 0.675 亿 ｜ 分红 4.71 亿韩元\n-----------------------------------------------------------------\n1988—1996 累计分红派发合计 : 折合 31.40 亿韩元\n1994.06.20 法律顾问续约费  : 0.48 亿韩元（凭证 HK-9406）\n=================================================================</div>",
               "【备查注记】徐明泽名下 60% 对应公司实际经营权，并承担离岸质押担保连带责任；赵奉吉（25%）、具泰成（15%）仅按季领取分红，不签署经营文件。"
           ]
@@ -1759,7 +520,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "托外出杂役夹带出厂",
           "title": "崔恩熙（OH-003）致妹妹的绝笔底联",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_1987_carbon_letter_web.jpg' alt='1987年崔恩熙绝笔蓝色复写底联、旧棉手帕与宿舍铜钥匙'>",
+              "<img class='ev-photo' src='assets/images/ev_1987_carbon_letter_web.jpg' alt='1987年崔恩熙绝笔蓝色复写底联、旧棉手帕与宿舍铜钥匙'>",
               "恩贞收：",
               "厂里今晚刚通知明天一早进“底舱”静修，对外说风浪大推迟船期，可我前天趁领料瞄见朴社长把大伙儿的存折和账本全锁进了里屋，门卫也已经开始收家信了，写信根本寄不出去。",
               "这张单子是我拿库房蓝复写纸偷偷垫在领料单底下拓下来的，托明早六点大铁门上链前出门买菜的杂役塞在帆布包夹层里带出龙山转交给你（千万别回信，厂里查得死）。",
@@ -1773,10 +534,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "1990-04-12 登记",
           "title": "户籍改名档与旧铁茶罐（CE-8305）对照",
           "body": [
-              "<div class='ev-id-row'><img src='../assets/images/ev_jung_soo_yeon_id_web.jpg' alt='郑秀妍工牌照'><div style='font-size:13px; line-height:1.65;'><strong>郑秀妍</strong>（原名：<strong>崔恩贞</strong>，1969 年生）<br>工号：<code>JS-0217</code> ｜ 济世实业 12F 财务审计科兼总务文员<br>1990-04-12 经东海家庭法院许可，于户籍科办理随母姓更名登记。</div></div>",
+              "<div class='ev-id-row'><img src='assets/images/ev_jung_soo_yeon_id_web.jpg' alt='郑秀妍工牌照'><div style='font-size:13px; line-height:1.65;'><strong>郑秀妍</strong>（原名：<strong>崔恩贞</strong>，1969 年生）<br>工号：<code>JS-0217</code> ｜ 济世实业 12F 财务审计科兼总务文员<br>1990-04-12 经东海家庭法院许可，于户籍科办理随母姓更名登记。</div></div>",
               "一、更名与入职经过：原名 <strong>崔恩贞</strong>，1990 年 4 月 12 日经东海家庭法院许可、于户籍科办理随母姓更名为 <strong>郑秀妍</strong>，户籍迁入母方（生母郑氏）；1993 年凭会计科统考高分进入济世实业财务审计科，工号 <code>JS-0217</code>，此后一直在 12F 任职。",
-              "<img class='ev-photo' src='../assets/images/ev_1990_registry_web.jpg' alt='1990年东海市户籍科更名微缩胶片影印件（红章核准）'>",
-              "<img class='ev-photo' src='../assets/images/ev_tea_tin_web.jpg' alt='12F储物柜旧铁茶罐与油纸'>",
+              "<img class='ev-photo' src='assets/images/ev_1990_registry_web.jpg' alt='1990年东海市户籍科更名微缩胶片影印件（红章核准）'>",
+              "<img class='ev-photo' src='assets/images/ev_tea_tin_web.jpg' alt='12F储物柜旧铁茶罐与油纸'>",
               "二、储物柜物证：12F 员工储物柜内检获一只 80 年代旧铁茶罐，罐底钢印刻号 <code>CE-8305</code>，罐底油纸下压着半张 1987 年蓝色复写纸断口（纸张断口与 <code>CARBON_BLUE_87.raw</code> 边缘齿孔一致）。"
           ]
       },
@@ -1810,7 +571,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           "metaR": "本地离线机械/电子旁路规程",
           "title": "B2 冷库外线中断时消防旁路破拆口令算法（附温感遥测）",
           "body": [
-              "<img class='ev-photo' src='../assets/images/ev_b2_cold_door_web.jpg' alt='B2旧冷库档案室结霜不锈钢冷库门与红色消防旁路密码箱'>",
+              "<img class='ev-photo' src='assets/images/ev_b2_cold_door_web.jpg' alt='B2旧冷库档案室结霜不锈钢冷库门与红色消防旁路密码箱'>",
               "一、离线应急原理：B2 层原为 1987 年餐厅冷库，1992 年改建为机密档案库，厚钢门配独立低温电磁闭锁。为防火灾或市话中断时联系不上 18F 主控室，东海消防署要求该门内置<strong>本地离线消防旁路算法</strong>，断网也能在门边直接算出口令开门。",
               "二、6 位消防旁路口令计算公式（供 119 破拆队现场输入或远程直报）：<br><div class='mono-block'>6 位旁路口令 = [3 位冷库门号] + [3 位本地校验码]\n本地校验码   = 门号数值 + 当前冷库温度绝对值(|TEMP|) + 当前月份(MM) + 当前日期(DD)\n示例（假设门号 105、温度 -4°C、11月21日）：\n校验码 = 105 + 4 + 11 + 21 = 141  -->  6 位口令为 105141</div>",
               "三、B2 冷库温感探头最新遥测记录（标准时间 KST）：<br><div class='mono-block'>1997-11-21 23:50 KST  |  B2 制冷压缩机异常重启  |  库温:  -4°C\n1997-11-22 01:30 KST  |  冷库泄压阀被人为关闭（夜班保安巡检记录）|  库温:  -8°C\n1997-11-22 02:36 KST  |  最新回传（临界失温线）|  库温: -11°C</div>"
@@ -2263,15 +1024,15 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 
   let humNode = null;
   const REAL_MEDIA = {
-    ambience: "../assets/media/ambience.mp3",
-    handshake: "../assets/media/handshake.mp3",
-    stamp: "../assets/media/stamp.mp3",
-    hijack: "../assets/media/hijack.mp3",
-    b2_lock: "../assets/media/b2_lock.mp3",
-    fax_tx: "../assets/media/fax_tx.mp3",
-    gondola_17f: "../assets/media/gondola_17f.mp4",
-    b2_door: "../assets/media/b2_door.mp4",
-    dawn_port: "../assets/media/dawn_port.mp4"
+    ambience: "assets/media/ambience.mp3",
+    handshake: "assets/media/handshake.mp3",
+    stamp: "assets/media/stamp.mp3",
+    hijack: "assets/media/hijack.mp3",
+    b2_lock: "assets/media/b2_lock.mp3",
+    fax_tx: "assets/media/fax_tx.mp3",
+    gondola_17f: "assets/media/gondola_17f.mp4",
+    b2_door: "assets/media/b2_door.mp4",
+    dawn_port: "assets/media/dawn_port.mp4"
   };
 
   let ambAudio = null;
@@ -3757,11 +2518,11 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         title: "《海面天亮》",
         stamp: "核查归档 · 1997",
         body: [
-          "<img class='ev-photo' src='../assets/images/ev_dawn_harbor_web.jpg' alt='1997年11月22日东海港破晓海面'>",
+          "<img class='ev-photo' src='assets/images/ev_dawn_harbor_web.jpg' alt='1997年11月22日东海港破晓海面'>",
           "1997 年 11 月 22 日 05:44，东海消防破拆队按你传去的 <code>B2-204 / 204248</code> 冲开零下十一度的地下冷库，将手脚冻僵、怀里仍护着笔记本的老姜与裹着深蓝外套的崔恩贞（郑秀妍）一同抬出地面。06:40，她带着 <code>CE-8305</code> 旧茶罐赶到东海日报外电传真机前，与你第一次正式见面。",
           "05:58，赶在具泰成签发的查封令生效前两分钟，17F 坠亡复核、7749 十二亿资金穿透与 18F 暗股总表同步经汉城总社与外电发出。同一时刻，18F 留守者点燃 12M 胶卷焚毁炉企图灭证，被赶到的特警当场控制。清晨六点，东海日报社夜班印刷机重新开动，第一批早报被搬上了街头报刊亭。七点，特搜组在济世大厦地下车库截获正准备离境的徐明泽；具泰成同日被停职拘传，国会议员赵奉吉在汉城宣布辞去公职，接受特别检察。<code>CE-8305</code> 旧茶罐与罐底油纸已作为车成勋案与金融犯罪的原始凭证移送检方入卷。",
           "【公诉范围与时效补记】1997 年检方提起公诉的范围<strong>仅包括车成勋遇害案及现行金融犯罪</strong>。1987 年龙山五海工艺三十二人命案因证据分属不同时期，被检方分案搁置，未一并起诉。按韩国《刑诉法》，普通公诉时效十五年自 1987.08.28 起算，届满日为 <strong>2002 年 8 月 27 日 24:00</strong>。",
-          "<div class='pencil-note'><strong>【12M 井道残灰中拾获的焦边残页（1982.08.27）】</strong><br><img class='ev-photo' src='../assets/images/ev_1982_land_deed_web.jpg' alt='12M残灰中拾获的1982焦边档案残页' style='margin:8px 0;'>消防员在 12M 焚毁炉底筛出一角未烧透的厚公文纸，右上角残留半枚褪色方印，抬头仅余半行宋体：<code>1982 年龙山沿海 00 号土地划拨令</code>。最底端经办人栏被火烧去姓氏，只剩一个墨印编号：<strong>00 号</strong>，旁侧以朱红手写批注三个小字：<strong>点灯人</strong>。</div>"
+          "<div class='pencil-note'><strong>【12M 井道残灰中拾获的焦边残页（1982.08.27）】</strong><br><img class='ev-photo' src='assets/images/ev_1982_land_deed_web.jpg' alt='12M残灰中拾获的1982焦边档案残页' style='margin:8px 0;'>消防员在 12M 焚毁炉底筛出一角未烧透的厚公文纸，右上角残留半枚褪色方印，抬头仅余半行宋体：<code>1982 年龙山沿海 00 号土地划拨令</code>。最底端经办人栏被火烧去姓氏，只剩一个墨印编号：<strong>00 号</strong>，旁侧以朱红手写批注三个小字：<strong>点灯人</strong>。</div>"
         ]
       }
     };
@@ -4977,6 +3738,3 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   window.addEventListener("resize", renderPanes);
   renderAll();
 })();
-</script>
-</body>
-</html>

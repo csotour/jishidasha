@@ -5,7 +5,7 @@
     {
       "name": "01_initial_load_images",
       "pass": true,
-      "detail": "{'total': 3, 'loaded': 3}"
+      "detail": "{'total': 2, 'loaded': 2}"
     },
     {
       "name": "01b_boot_overlay_1994_and_dialup_enter",
@@ -303,9 +303,9 @@
       "detail": "[]"
     },
     {
-      "name": "29_split_src_unpacked_first_screen_loads",
+      "name": "29_multifile_external_css_js_and_real_assets",
       "pass": true,
-      "detail": "errors=0"
+      "detail": ""
     }
   ]
 }
