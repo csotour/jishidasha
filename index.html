@@ -1009,6 +1009,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   .tui-top-l { overflow-x:auto; gap:6px; scrollbar-width:none; }
   .tui-top-l::-webkit-scrollbar { display:none; }
   #tbTrace { display:none !important; }
+  .vt-screen [style*="margin:4px 0 6px 118px"], .vt-screen [style*="margin:4px 0 6px 150px"] { margin-left: 0 !important; border-left: none !important; padding-left: 0 !important; }
 }
 @media (pointer: coarse) {
   .fkey, .b-mini, .b-pill, .vt-btn, .dir-file, .key-btn { min-height:34px; padding:5px 8px; -webkit-tap-highlight-color:transparent; }
@@ -1859,8 +1860,15 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       act2Verified: false,
       act2Sealed: false,
       b2Solved: false,
-      act3Sealed: false
+      act3Sealed: false,
+      timelineVerified: false,
+      wireVerified: false
     },
+    timelineSlots: { s1: "", s2: "", s3: "", s4: "", s5: "", s6: "" },
+    timelineWho: "",
+    timelineErr: "",
+    wireCitations: { equity: "", murder17f: "", lockdownB2: "" },
+    wireErr: "",
     eastDraftOffset: 0,
     accSelIdx: 0,
     elevSelIdx: 0,
@@ -1947,8 +1955,24 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     s.b2Name = str(p.b2Name, "", 24);
     s.b2Door = str(p.b2Door, "", 16);
     s.b2Code = str(p.b2Code, "", 16);
-    s.b2LockTime = str(p.b2LockTime, "", 16);
-    s.b2LockBy = str(p.b2LockBy, "", 16);
+    s.b2Err = str(p.b2Err, "", 400);
+    const validCards = ["c1", "c2", "c3", "c4", "c5", "c6"];
+    if (p.timelineSlots && typeof p.timelineSlots === "object") {
+      ["s1", "s2", "s3", "s4", "s5", "s6"].forEach((k) => {
+        const v = p.timelineSlots[k];
+        s.timelineSlots[k] = validCards.includes(v) ? v : "";
+      });
+    }
+    s.timelineWho = ["solo", "duo", "suicide"].includes(p.timelineWho) ? p.timelineWho : "";
+    s.timelineErr = "";
+    const validCites = ["raw_equity", "raw_pwr", "raw_session", "sum_ledger", "news_94", "acc_17f", "mag_b2", "note_draft"];
+    if (p.wireCitations && typeof p.wireCitations === "object") {
+      ["equity", "murder17f", "lockdownB2"].forEach((k) => {
+        const v = p.wireCitations[k];
+        s.wireCitations[k] = validCites.includes(v) ? v : "";
+      });
+    }
+    s.wireErr = "";
     s.ledgerAttempted = !!p.ledgerAttempted || !!s.unlocked.act2Verified;
     s.ledgerFirstTry = !!p.ledgerFirstTry;
     s.b2Attempts = Number.isFinite(p.b2Attempts) ? Math.max(0, Math.min(99, Math.round(p.b2Attempts))) : 0;
@@ -2053,6 +2077,10 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     if (!(u.act1Sealed && u.act2Verified && hasConclusion2 && hasAct2SealKeys(s))) u.act2Sealed = false;
     if (!u.act2Sealed) u.b2Solved = false;
     if (!(u.act2Sealed && u.b2Solved && hasConclusion3 && hasAct3SealKeys(s))) u.act3Sealed = false;
+    const tlOk = ["s1", "s2", "s3", "s4", "s5", "s6"].every((k, i) => s.timelineSlots[k] === "c" + (i + 1)) && s.timelineWho === "duo";
+    const wcOk = s.wireCitations.equity === "raw_equity" && s.wireCitations.murder17f === "raw_pwr" && s.wireCitations.lockdownB2 === "raw_session";
+    if (!u.act3Sealed || !tlOk) u.timelineVerified = false;
+    if (!u.act3Sealed || !wcOk) u.wireVerified = false;
     if (!u.act2Verified) s.ledgerFirstTry = false;
     if (!u.act3Sealed) {
       s.dispatchScope = null;
@@ -3339,13 +3367,49 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     }
   }
 
-  /* ACT 4: 06:00 Final Dispatch & Dual-Track Ending Validator */
+  /* ACT 4: 06:00 Final Dispatch & Dual-Track Ending Validator + Hardcore Co-conspirator Timeline & Wire Citation Gates */
+  const TIMELINE_SLOTS = [
+    { id: "s1", win: "21:30–21:39 KST", ans: "c1" },
+    { id: "s2", win: "21:40–21:49 KST", ans: "c2" },
+    { id: "s3", win: "21:50–21:55 KST", ans: "c3" },
+    { id: "s4", win: "21:56–22:04 KST", ans: "c4" },
+    { id: "s5", win: "22:05–22:10 KST", ans: "c5" },
+    { id: "s6", win: "22:11–22:16 KST", ans: "c6" }
+  ];
+  const TIMELINE_CARDS = [
+    { id: "c1", src: "ELEV_C_PLC.log", label: "货梯 C 载 +154kg 停靠 20.50R（表显：慢表 21:25:10）" },
+    { id: "c2", src: "18F_CALL_LOG_1121.fax", label: "徐明泽 1801 分机外拨具泰成住宅（表显：KST 21:44:15）" },
+    { id: "c3", src: "18F-SEC-PRN01", label: "18F 提交伪造遗书 A4 打印（表显：慢表 21:43:12）" },
+    { id: "c4", src: "ACCESS_EAST.log", label: "JS-0109 刷开 17F 灯塔会议室（表显：慢表 21:45:00）" },
+    { id: "c5", src: "ELEV_C_PLC.log", label: "货梯 C 载 +154kg 自 12M 升 19F（表显：慢表 21:58:00）" },
+    { id: "c6", src: "PWR_380V_RF.csv", label: "380V 副控箱吊篮载荷消失 LOAD_DROP（表显：KST 22:15:00）" }
+  ];
+  const WIRE_SLOTS = [
+    { id: "equity", title: "18F 离岸暗股与政治庇护", ans: "raw_equity" },
+    { id: "murder17f", title: "17F 坠亡系 12M 遇害后吊篮伪造", ans: "raw_pwr" },
+    { id: "lockdownB2", title: "02:30 假封锁冒签与 B2 营救", ans: "raw_session" }
+  ];
+  const WIRE_CANDIDATES = [
+    { id: "raw_equity", src: "\\\\JISE-RAID1\\05_18F_SHADOW\\18F_EQUITY_15PCT.raw", text: "登记股东及 1988—1996 分红：徐明泽 60% / 赵奉吉 25% / 具泰成 15%（仅按季领分红，不签经营文件）。" },
+    { id: "raw_pwr", src: "\\\\JISE-RAID1\\03_RAW_LOGS\\PWR_380V_RF.csv", text: "22:15:00 KST LOAD_DROP -14.6A → 22:15:10 KST 380V 墙内副控箱电流回升，吊篮单人回升。" },
+    { id: "raw_session", src: "\\\\JISE-RAID1\\06_ACT3_GHOST\\NET_SESSION_0241.log", text: "[02:38:44 KST] 18F_SAFE_ACCESS 徐明泽开启总务备用卡柜，取用暂扣的 JS-0217-B → [02:41] 18F-AUDIT-STANDALONE 广播 LOCKDOWN。" },
+    { id: "sum_ledger", src: "\\\\JISE-RAID1\\04_ACT2_LEDGER\\LEDGER_7749_8587.csv", text: "总账勾稽汇总：12 笔往来穿透合计 12.00 亿（7.50 亿建楼 / 4.50 亿庇护暗股）。" },
+    { id: "acc_17f", src: "\\\\JISE-RAID1\\03_RAW_LOGS\\ACCESS_EAST.log", text: "21:45:00（慢表）EAST-17F-LIGHTHOUSE ｜ JS-0109 车成勋 ｜ DOOR_UNLOCK。" },
+    { id: "mag_b2", src: "\\\\JISE-RAID1\\06_ACT3_GHOST\\NET_SESSION_0241.log", text: "[23:12:40 KST] B2_ARCHIVE_MAGLOCK ｜ JS-0217-B 刷开 B2 旧冷库档案区；保安值机备注暂扣工卡。" },
+    { id: "news_94", src: "\\\\ARCHIVE\\1994_DONGHAE\\NAMES.idx", text: "1994.06.14《灯塔之下》剪报摘要：徐明泽曾签批 8804 派车单及 7749 账户往来，后被停签三个月复职。" },
+    { id: "note_draft", src: "\\\\LOCAL\\DRAFT_1121.TXT", text: "记者手记推断：徐明泽 14F 逼问车成勋后早回 18F，动手抛尸者系其随行安保组长。" }
+  ];
+
   function renderDispatch(el) {
     const u = state.unlocked;
     if (!u.act3Sealed) {
       el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><span>DISPATCH_0600.tty [未解锁]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台尚未开放。请先在 \\06_ACT3_GHOST 拆穿 02:30 假封锁、解出 B2 营救报文，并回 [F5 手记] 封存第三幕。</div></div>`;
       return;
     }
+    const cardById = (cid) => TIMELINE_CARDS.find((c) => c.id === cid);
+    const citeById = (wid) => WIRE_CANDIDATES.find((c) => c.id === wid);
+    const pickerOpen = state._pickerOpen || "";
+    const showFullGates = state.dispatchScope === "full";
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
@@ -3364,6 +3428,76 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         <button type="button" class="opt-line ${state.dispatchScope === "seo_only" ? "on" : ""}" data-scope="seo_only">
           [${state.dispatchScope === "seo_only" ? "X" : " "}] 保守发稿：仅指控前台执行人徐明泽，暂扣 18F 政法分红总表以换取报社缓封
         </button>
+
+        ${showFullGates ? `
+          <div style="border:1px solid #2b5438; background:#061009; padding:10px 12px; margin:10px 0 12px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-bottom:1px solid #1f3d29; padding-bottom:6px; margin-bottom:8px;">
+              <strong style="color:#e2b04a;">① 共犯结构时序核验（CO_CONSPIRACY.wrk）</strong>
+              <span style="font-size:11px; color:${u.timelineVerified ? "#6be088" : "#8cb599"};">${u.timelineVerified ? "✓ 已核验封存" : "待核验 · 须先将慢表折算为 KST"}</span>
+            </div>
+            <div style="font-size:11.5px; color:#9ec7aa; margin-bottom:8px; line-height:1.65;">
+              各设备时基不一（东翼/18F 审计机慢 11 分钟，KT 交换机/市话/380V 馈线为标准时 KST）。请将 6 条原始记录排入对应的 KST 时间窗，并判定执行者结构：
+            </div>
+            ${TIMELINE_SLOTS.map((s) => {
+              const cur = cardById(state.timelineSlots[s.id]);
+              const open = pickerOpen === "tl:" + s.id;
+              return `<div style="margin-bottom:5px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="min-width:118px; color:#e2b04a; font-size:11.5px;">${s.win}</span>
+                  <span style="flex:1; min-width:180px; font-size:11.5px; color:${cur ? "#d5efe0" : "#5d7d68"};">${cur ? `[${cur.id.toUpperCase()}] ${esc(cur.label)}` : "［未排入记录卡］"}</span>
+                  <button type="button" class="vt-btn" data-tl-pick="${s.id}">${open ? "收起 ▴" : "排入卡片 ▾"}</button>
+                </div>
+                ${open ? `<div style="margin:4px 0 6px 118px; border-left:1px dashed #2b5438; padding-left:8px;">
+                  ${TIMELINE_CARDS.map((c) => `<button type="button" class="opt-line ${state.timelineSlots[s.id] === c.id ? "on" : ""}" data-tl-set="${s.id}:${c.id}" style="padding:5px 8px; font-size:11.5px; margin-bottom:4px;">
+                    [${state.timelineSlots[s.id] === c.id ? "X" : " "}] <span style="color:#7ca388;">${esc(c.src)}</span> ｜ ${esc(c.label)}
+                  </button>`).join("")}
+                </div>` : ""}
+              </div>`;
+            }).join("")}
+            <div style="margin-top:8px; font-size:11.5px; color:#e2b04a;">折算 KST 后，上述记录对“当晚执行者人数与分工”证明了什么？</div>
+            ${[
+              ["solo", "全部动作可由徐明泽一人在 12M、17F 与 18F 之间独立完成"],
+              ["duo", "18F 打印遗书（21:54）与 17F 盗刷卡（21:56）仅隔 2 分钟且分处两层，加之 21:44 徐明泽已在 18F 外拨电话、不在 12M 现场，证明至少两名执行者分工协作"],
+              ["suicide", "21:42 碎表停摆证明车成勋系在 17F 会议室内独自轻生"]
+            ].map(([wid, wtxt]) => `<button type="button" class="opt-line ${state.timelineWho === wid ? "on" : ""}" data-who="${wid}" style="padding:5px 8px; font-size:11.5px; margin-top:4px;">
+              [${state.timelineWho === wid ? "X" : " "}] ${wtxt}
+            </button>`).join("")}
+            ${state.timelineErr ? `<div style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.timelineErr)}</div>` : ""}
+            <div style="text-align:right; margin-top:6px;">
+              <button type="button" class="vt-btn ok" data-role="verify-timeline" ${u.timelineVerified ? "disabled" : ""}>${u.timelineVerified ? "共犯时序已封存" : "[核验共犯时序]"}</button>
+            </div>
+          </div>
+
+          <div style="border:1px solid #2b5438; background:#061009; padding:10px 12px; margin:10px 0 12px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-bottom:1px solid #1f3d29; padding-bottom:6px; margin-bottom:8px;">
+              <strong style="color:#e2b04a;">② 外电稿原始凭证引用核验（WIRE_CITATIONS.wrk）</strong>
+              <span style="font-size:11px; color:${u.wireVerified ? "#6be088" : "#8cb599"};">${u.wireVerified ? "✓ 已核验封存" : "待核验 · 转述/摘要/手记不能单独定稿"}</span>
+            </div>
+            <div style="font-size:11.5px; color:#9ec7aa; margin-bottom:8px; line-height:1.65;">
+              外电驻韩分社要求：每一项实名指控必须附 <strong>1 份可直接核验的原始记录片段</strong>。局部单行记录、汇总摘要、前作剪报与记者手记均不能单独支撑对应章节，请逐节配齐：
+            </div>
+            ${WIRE_SLOTS.map((w) => {
+              const cur = citeById(state.wireCitations[w.id]);
+              const open = pickerOpen === "wc:" + w.id;
+              return `<div style="margin-bottom:6px;">
+                <div style="display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap;">
+                  <span style="min-width:150px; color:#e2b04a; font-size:11.5px;">${esc(w.title)}</span>
+                  <span style="flex:1; min-width:180px; font-size:11.5px; color:${cur ? "#d5efe0" : "#5d7d68"};">${cur ? esc(cur.text) : "［未附凭证片段］"}</span>
+                  <button type="button" class="vt-btn" data-wc-pick="${w.id}">${open ? "收起 ▴" : "引用片段 ▾"}</button>
+                </div>
+                ${open ? `<div style="margin:4px 0 6px 150px; border-left:1px dashed #2b5438; padding-left:8px;">
+                  ${WIRE_CANDIDATES.map((c) => `<button type="button" class="opt-line ${state.wireCitations[w.id] === c.id ? "on" : ""}" data-wc-set="${w.id}:${c.id}" style="padding:5px 8px; font-size:11px; margin-bottom:4px; white-space:normal;">
+                    [${state.wireCitations[w.id] === c.id ? "X" : " "}] <span style="color:#7ca388;">${esc(c.src)}</span><br>${esc(c.text)}
+                  </button>`).join("")}
+                </div>` : ""}
+              </div>`;
+            }).join("")}
+            ${state.wireErr ? `<div style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.wireErr)}</div>` : ""}
+            <div style="text-align:right; margin-top:6px;">
+              <button type="button" class="vt-btn ok" data-role="verify-wire" ${u.wireVerified ? "disabled" : ""}>${u.wireVerified ? "外电凭证已封存" : "[核验外电凭证]"}</button>
+            </div>
+          </div>
+        ` : ""}
 
         <div style="color:#e2b04a; font-size:11.5px; margin:14px 0 6px;">[线② · 同步营救与外电] (B2 营救报文: ${u.b2Solved ? "崔恩贞 / B2-204 / 204248 就绪" : "尚未在 B2 控制台解出"})</div>
         <button type="button" class="opt-line ${state.dispatchFire && u.b2Solved ? "on" : ""}" data-toggle="fire" ${u.b2Solved ? "" : "disabled"}>
@@ -3397,6 +3531,112 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
       else state.dispatchWire = !state.dispatchWire;
       state.dispatchErr = ""; state.ending = null; saveState(); renderAll();
     }));
+
+    // Hardcore gate 1: Co-conspirator KST timeline
+    el.querySelectorAll("[data-tl-pick]").forEach((b) => b.addEventListener("click", () => {
+      tone("click");
+      const key = "tl:" + b.getAttribute("data-tl-pick");
+      state._pickerOpen = state._pickerOpen === key ? "" : key;
+      renderDispatch(el);
+    }));
+    el.querySelectorAll("[data-tl-set]").forEach((b) => b.addEventListener("click", () => {
+      tone("click");
+      const [sid, cid] = b.getAttribute("data-tl-set").split(":");
+      state.timelineSlots = { ...state.timelineSlots, [sid]: cid };
+      state.unlocked.timelineVerified = false;
+      state.timelineErr = ""; state._pickerOpen = "";
+      saveState(); renderDispatch(el);
+    }));
+    el.querySelectorAll("[data-who]").forEach((b) => b.addEventListener("click", () => {
+      tone("click");
+      state.timelineWho = b.getAttribute("data-who");
+      state.unlocked.timelineVerified = false;
+      state.timelineErr = "";
+      saveState(); renderDispatch(el);
+    }));
+    const vtl = el.querySelector('[data-role="verify-timeline"]');
+    if (vtl && !u.timelineVerified) {
+      vtl.addEventListener("click", () => {
+        const empty = TIMELINE_SLOTS.find((s) => !state.timelineSlots[s.id]);
+        if (empty) {
+          state.timelineErr = `ERR: 时间窗 ${empty.win} 尚未排入记录卡，无法核验完整动作链。`;
+        } else {
+          const used = TIMELINE_SLOTS.map((s) => state.timelineSlots[s.id]);
+          if (new Set(used).size !== used.length) {
+            state.timelineErr = "ERR: 存在重复排入的记录卡；每条原始日志只对应一个 KST 时间窗。";
+          } else {
+            const bad = TIMELINE_SLOTS.find((s) => state.timelineSlots[s.id] !== s.ans);
+            if (bad) {
+              const c = cardById(state.timelineSlots[bad.id]);
+              const isSlow = c && c.label.includes("慢表");
+              state.timelineErr = `ERR: 最早冲突出现在 ${bad.win} —— 当前卡片《${c ? c.src : ""}》${isSlow ? "表显为东翼/18F 慢表，尚未按 +11m 折算为 KST" : "与该时段其他独立日志（市话/馈线 KST）存在先后矛盾"}，请回查原始日志时基。`;
+            } else if (state.timelineWho !== "duo") {
+              state.timelineErr = state.timelineWho === "suicide"
+                ? "ERR: 共犯判定矛盾 —— 21:42 碎表位于 12M 设备井，而 380V 吊篮与 18F 打印队列均有独立外部操作痕迹，不符合独自轻生。"
+                : "ERR: 共犯判定不成立 —— 请核对 21:44:15（18F 外拨）、21:54:12（18F 出纸）与 21:56:00（17F 盗刷卡）三者的空间与耗时关系：一人能否在两分钟内跨层完成，且同时身在 12M？";
+            } else {
+              state.unlocked.timelineVerified = true; state.timelineErr = "";
+              tone("stamp"); saveState(); renderDispatch(el);
+              setStatus("共犯结构时序核验通过：18F 遥控/打印与 12M/17F/19F 现场执行存在明确分工，至少两名执行者。", "ok");
+              return;
+            }
+          }
+        }
+        tone("err"); saveState(); renderDispatch(el);
+        setStatus("共犯时序核验未通过。", "err");
+      });
+    }
+
+    // Hardcore gate 2: Wire citation evidentiary sufficiency
+    el.querySelectorAll("[data-wc-pick]").forEach((b) => b.addEventListener("click", () => {
+      tone("click");
+      const key = "wc:" + b.getAttribute("data-wc-pick");
+      state._pickerOpen = state._pickerOpen === key ? "" : key;
+      renderDispatch(el);
+    }));
+    el.querySelectorAll("[data-wc-set]").forEach((b) => b.addEventListener("click", () => {
+      tone("click");
+      const [sid, cid] = b.getAttribute("data-wc-set").split(":");
+      state.wireCitations = { ...state.wireCitations, [sid]: cid };
+      state.unlocked.wireVerified = false;
+      state.wireErr = ""; state._pickerOpen = "";
+      saveState(); renderDispatch(el);
+    }));
+    const vwc = el.querySelector('[data-role="verify-wire"]');
+    if (vwc && !u.wireVerified) {
+      vwc.addEventListener("click", () => {
+        const empty = WIRE_SLOTS.find((w) => !state.wireCitations[w.id]);
+        if (empty) {
+          state.wireErr = `ERR: 「${empty.title}」尚未附任何凭证片段，外电分社不予签发。`;
+        } else {
+          const used = WIRE_SLOTS.map((w) => state.wireCitations[w.id]);
+          if (new Set(used).size !== used.length) {
+            state.wireErr = "ERR: 同一片段被重复引用到多个章节，无法分别支撑不同待证事实。";
+          } else {
+            const bad = WIRE_SLOTS.find((w) => state.wireCitations[w.id] !== w.ans);
+            if (bad) {
+              const cid = state.wireCitations[bad.id];
+              const why = {
+                sum_ledger: "汇总勾稽表只能证明 12 亿资金分流总额，未列明离岸公司三名股东的具体持股比例与分红权限",
+                acc_17f: "门禁单行记录只能证明慢表表显下的刷卡动作，既不能单独证明 12M 遇害，也不能证明吊篮伪造坠亡",
+                mag_b2: "23:12 刷卡记录只能证明崔恩贞进入 B2，无法证明 02:30 假封锁令系何人取卡冒签",
+                news_94: "1994 年前作剪报属于二手报道，不能作为指控 1997 年现行犯罪与 18F 股权结构的原始凭证",
+                note_draft: "记者个人手记属于推断性转述，不具备独立证据能力，外电发稿严禁引用"
+              }[cid] || "该片段与本草稿章节的待证事实不对应";
+              state.wireErr = `ERR: 「${bad.title}」所附片段证明力不足 —— ${why}。请回查对应的原始日志/解密原件。`;
+            } else {
+              state.unlocked.wireVerified = true; state.wireErr = "";
+              tone("stamp"); saveState(); renderDispatch(el);
+              setStatus("外电稿三项原始凭证引用全部核验通过，具备全链公开发稿条件。", "ok");
+              return;
+            }
+          }
+        }
+        tone("err"); saveState(); renderDispatch(el);
+        setStatus("外电稿凭证核验未通过。", "err");
+      });
+    }
+
     el.querySelector('[data-role="exec-dispatch"]').addEventListener("click", () => {
       if (!state.dispatchScope) {
         state.dispatchErr = "终审驳回：还没定【线① 报道口径】，先选好怎么发稿。";
@@ -3404,7 +3644,16 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         setStatus("终审拦回：还没选报道口径。", "err");
         return;
       }
-      const l1 = state.unlocked.act2Verified && state.dispatchScope === "full" && state.dispatchWire;
+      if (state.dispatchScope === "full" && state.dispatchWire && (!u.timelineVerified || !u.wireVerified)) {
+        const missing = [];
+        if (!u.timelineVerified) missing.push("【共犯结构时序核验】");
+        if (!u.wireVerified) missing.push("【外电稿原始凭证引用核验】");
+        state.dispatchErr = `外电发稿拦截：全链公开前须先通过上方 ${missing.join(" 与 ")}，否则稿件会因证据链不完整被外电分社退回。`;
+        tone("err"); renderAll();
+        setStatus("外电发稿拦截：共犯时序或凭证引用尚未核验通过。", "err");
+        return;
+      }
+      const l1 = state.unlocked.act2Verified && state.dispatchScope === "full" && state.dispatchWire && u.timelineVerified && u.wireVerified;
       const l2 = state.unlocked.b2Solved && state.dispatchFire;
       if (!l1 && !l2) {
         state.dispatchErr = (state.dispatchScope === "full" && state.unlocked.act2Verified && !state.dispatchWire)

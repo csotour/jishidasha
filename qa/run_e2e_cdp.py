@@ -528,8 +528,74 @@ async def run_all():
               return document.getElementById('paneABody').textContent.includes('外电抄送') && !document.querySelector('[data-doc="endingView"]');
             })()""")
             check("13_act4_full_without_wire_hard_reject", rej2)
-            end_b = await cdp.js("""(() => {
+
+            # 13b. Full + wire dispatch is blocked until co-conspirator timeline & wire citations pass
+            gate_block = await cdp.js("""(() => {
               document.querySelector('[data-toggle="wire"]').click();
+              document.querySelector('[data-role="exec-dispatch"]').click();
+              return document.getElementById('paneABody').textContent.includes('外电发稿拦截') && !document.querySelector('[data-doc="endingView"]');
+            })()""")
+            check("13b_full_wire_blocked_until_new_gates_pass", gate_block)
+
+            # 13c. Co-conspirator KST timeline: slow-clock slot error -> solo error -> duo pass
+            tl_slow = await cdp.js("""(() => {
+              for (let i = 1; i <= 6; i++) {
+                document.querySelector(`[data-tl-pick="s${i}"]`)?.click();
+                document.querySelector(`[data-tl-set="s${i}:c${i}"]`)?.click();
+              }
+              document.querySelector('[data-tl-pick="s1"]').click();
+              document.querySelector('[data-tl-set="s1:c3"]').click();
+              document.querySelector('[data-tl-pick="s3"]').click();
+              document.querySelector('[data-tl-set="s3:c1"]').click();
+              document.querySelector('[data-role="verify-timeline"]').click();
+              return document.getElementById('paneABody').textContent.includes('尚未按 +11m 折算为 KST');
+            })()""")
+            tl_solo = await cdp.js("""(() => {
+              for (let i = 1; i <= 6; i++) {
+                document.querySelector(`[data-tl-pick="s${i}"]`)?.click();
+                document.querySelector(`[data-tl-set="s${i}:c${i}"]`)?.click();
+              }
+              document.querySelector('[data-who="solo"]').click();
+              document.querySelector('[data-role="verify-timeline"]').click();
+              return document.getElementById('paneABody').textContent.includes('共犯判定不成立');
+            })()""")
+            tl_pass = await cdp.js("""(() => {
+              document.querySelector('[data-who="duo"]').click();
+              document.querySelector('[data-role="verify-timeline"]').click();
+              return document.getElementById('paneABody').textContent.includes('✓ 已核验封存');
+            })()""")
+            check("13c_coconspirator_timeline_slowclock_solo_reject_duo_pass", tl_slow and tl_solo and tl_pass, f"slow={tl_slow}, solo={tl_solo}, pass={tl_pass}")
+
+            # 13d. Wire citations: 1994 press clipping & single-row access log rejected -> raw records pass
+            wc_news = await cdp.js("""(() => {
+              document.querySelector('[data-wc-pick="equity"]').click();
+              document.querySelector('[data-wc-set="equity:news_94"]').click();
+              document.querySelector('[data-wc-pick="murder17f"]').click();
+              document.querySelector('[data-wc-set="murder17f:raw_pwr"]').click();
+              document.querySelector('[data-wc-pick="lockdownB2"]').click();
+              document.querySelector('[data-wc-set="lockdownB2:raw_session"]').click();
+              document.querySelector('[data-role="verify-wire"]').click();
+              return document.getElementById('paneABody').textContent.includes('二手报道');
+            })()""")
+            wc_acc = await cdp.js("""(() => {
+              document.querySelector('[data-wc-pick="equity"]').click();
+              document.querySelector('[data-wc-set="equity:raw_equity"]').click();
+              document.querySelector('[data-wc-pick="murder17f"]').click();
+              document.querySelector('[data-wc-set="murder17f:acc_17f"]').click();
+              document.querySelector('[data-role="verify-wire"]').click();
+              return document.getElementById('paneABody').textContent.includes('门禁单行记录');
+            })()""")
+            wc_pass = await cdp.js("""(() => {
+              for (const [s, c] of [['equity','raw_equity'],['murder17f','raw_pwr'],['lockdownB2','raw_session']]) {
+                document.querySelector(`[data-wc-pick="${s}"]`)?.click();
+                document.querySelector(`[data-wc-set="${s}:${c}"]`)?.click();
+              }
+              document.querySelector('[data-role="verify-wire"]').click();
+              return document.getElementById('paneABody').textContent.includes('外电凭证已封存');
+            })()""")
+            check("13d_wire_citations_hearsay_reject_raw_pass", wc_news and wc_acc and wc_pass, f"news={wc_news}, acc={wc_acc}, pass={wc_pass}")
+
+            end_b = await cdp.js("""(() => {
               document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
               return document.getElementById('paneABody').textContent.includes('《烧毁的 12M》');

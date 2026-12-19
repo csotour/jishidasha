@@ -1,6 +1,6 @@
 {
-  "passed": 58,
-  "total": 58,
+  "passed": 61,
+  "total": 61,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -131,6 +131,21 @@
       "name": "13_act4_full_without_wire_hard_reject",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "13b_full_wire_blocked_until_new_gates_pass",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "13c_coconspirator_timeline_slowclock_solo_reject_duo_pass",
+      "pass": true,
+      "detail": "slow=True, solo=True, pass=True"
+    },
+    {
+      "name": "13d_wire_citations_hearsay_reject_raw_pass",
+      "pass": true,
+      "detail": "news=True, acc=True, pass=True"
     },
     {
       "name": "14_act4_ending_B_burn_12m",
