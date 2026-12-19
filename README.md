@@ -52,7 +52,7 @@ node tools/static_check.js
 python -m pip install -r qa/requirements.txt
 python qa/run_e2e_cdp.py
 
-# 仅在明确发布时运行：校验同步并在本目录生成 jishidasha-qiandao-v3.4.1.zip + 官方自检
+# 仅在明确发布时运行：校验同步并在本目录生成 jishidasha-qiandao-v3.4.2.zip + 官方自检
 python tools/build_release.py
 ```
 

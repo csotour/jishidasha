@@ -679,7 +679,9 @@ async def run_all():
               const item = document.querySelector('[data-doc="kang94"]');
               if (!item) return false;
               item.click();
-              return document.getElementById('paneABody').textContent.includes('1994 年 6 月 12 日采访磁带');
+              const t = document.getElementById('paneABody').textContent;
+              return t.includes('离职独白磁带') && t.includes('天窗外侧的铁扣') && t.includes('烟盒') && t.includes('8804')
+                && !t.includes('阁楼的钥匙') && !t.includes('具泰成') && !t.includes('采访磁带转写');
             })()""")
             check("17_kang94_available_standalone_without_part1_save", p1_ok)
 

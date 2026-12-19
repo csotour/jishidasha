@@ -119,7 +119,7 @@ if (netApis.length) errors.push(`Network APIs detected: ${netApis.join(', ')}`);
 // 5. Canon anchors & superseded phrases
 const requiredCanon = [
   '货梯在中间空停了一层，表停在 21:42',
-  '老姜 22:14 所留',
+  '取出老姜留的铅笔条和旧维保卡',
   '机械检修爬梯',
   '1997-11-22 02:36 KST',
   '1997-11-22 02:50 KST',
@@ -165,7 +165,13 @@ const forbiddenCanon = [
   '设备本地表显 02:30:00',
   '不含关键剧透',
   '放心保存分享',
-  '1987.08.28  龙山五海阁楼三十二人遇难；东海地检署次长'
+  '1987.08.28  龙山五海阁楼三十二人遇难；东海地检署次长',
+  '阁楼的钥匙',
+  '我已经不在东海港',
+  '老姜 22:14 所留',
+  '1982 年残页备份',
+  '十分钟后等机房二号柜',
+  '91 年你来找我、94 年见报前你又来过那会儿，电视里天天放赵奉吉'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));
