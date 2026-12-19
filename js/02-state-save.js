@@ -331,9 +331,9 @@
     const full = endCnt === 3 && noteCnt === PART2_AUDIT_NOTES.length;
     box.innerHTML = `
       <div style="border:1px dashed #6b5a35; background:#f5f1e6; padding:8px 10px; font-size:12px; line-height:1.65; margin-bottom:10px;">
-        <strong>本部归档口径（独立核查，不与其他作品互通）：</strong>
+        <strong>归档核查口径：</strong>
         结局印章 ${endCnt} / 3 ｜ 核查留档已录 ${noteCnt} / ${PART2_AUDIT_NOTES.length} 项。
-        ${full ? '<strong style="color:#1b6e2d;">✓ 已达本部《完整归档》口径。</strong>' : "集齐三枚结局印章与全部核查留档，即达本部《完整归档》。"}
+        ${full ? '<strong style="color:#1b6e2d;">✓ 已达《完整归档》。</strong>' : "集齐三枚结局印章与全部核查留档，即达《完整归档》。"}
       </div>
       <div style="font-weight:700; margin-bottom:6px;">一、06:00 终审结局印章</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
@@ -342,7 +342,7 @@
             <strong>结局 ${k} ${arch[k] ? t : "《未归档》"}</strong>
           </div>`).join("")}
       </div>
-      <div style="font-weight:700; margin-bottom:6px;">二、本部核查留档（跨周目保留）</div>
+      <div style="font-weight:700; margin-bottom:6px;">二、核查留档（已录条目长期封存）</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:6px;">
         ${PART2_AUDIT_NOTES.map((n) => {
           const on = !!arch.notes[n.id];

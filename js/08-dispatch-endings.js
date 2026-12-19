@@ -403,8 +403,8 @@
     if (state.ledgerFirstTry) recordPart2Note("ledger_first");
     const archNotes = loadEndingArchive().notes;
     const achList = [
-      { ok: !!archNotes.no_hint_c, name: "未用提示完成归档", desc: "全程未打开提示弹窗，达成结案 C" },
-      { ok: !!archNotes.ledger_first, name: "7749 账目一次核平", desc: "首次提交即完成 7749 十二笔账目勾稽" },
+      { ok: !!archNotes.no_hint_c, name: "未调提示完成发稿", desc: "全程未调阅运维提示，完成全链发稿" },
+      { ok: !!archNotes.ledger_first, name: "7749 账目一次核平", desc: "十二笔往来一次核平 7749 资金去向" },
       { ok: !!archNotes.kang94_read, name: "复核 1994 年旧档", desc: "调阅老姜 1994 年最后磁带整理稿" },
       { ok: !!archNotes.all_endings, name: "三种发稿处置均已留存", desc: "留存全部三条 06:00 终审分支记录" }
     ];

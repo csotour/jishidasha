@@ -51,7 +51,7 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.5.2');
+  .map((m) => m[1]).filter((v) => v !== '3.5.3');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 
 // 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)
@@ -145,7 +145,10 @@ const forbiddenCanon = [
   '十分钟后等机房二号柜',
   '91 年你来找我、94 年见报前你又来过那会儿，电视里天天放赵奉吉',
   '请回 [F5',
-  '请回 F5'
+  '请回 F5',
+  '跨周目',
+  '不与其他作品互通',
+  '本部独立'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));
