@@ -670,6 +670,29 @@ async def run_all():
                 ov = await cdp.js("({sw: document.documentElement.scrollWidth, iw: window.innerWidth, topL: document.querySelector('.tui-top-l').scrollWidth <= document.querySelector('.tui-top-l').clientWidth + 2})")
                 check(f"21_viewport_{w}x{h}_no_horiz_overflow", ov["sw"] <= ov["iw"] + 2 and ov["topL"], str(ov))
 
+            # 21b. Mobile (390px) dual-pane compare tabs (Qiming/Part1 parity)
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": True})
+            await asyncio.sleep(0.15)
+            mob_tabs = await cdp.js("""(() => {
+              document.querySelector('[data-doc="js02"]').click();
+              document.getElementById('btnPinRight').click();
+              const tabsVisible = !document.getElementById('mobilePaneTabs').hidden;
+              const bShownFirst = document.getElementById('stagePanes').classList.contains('mobile-show-b')
+                && getComputedStyle(document.getElementById('paneB')).display !== 'none'
+                && getComputedStyle(document.getElementById('paneA')).display === 'none';
+              document.getElementById('mptTabA').click();
+              const aShown = !document.getElementById('stagePanes').classList.contains('mobile-show-b')
+                && getComputedStyle(document.getElementById('paneA')).display !== 'none';
+              document.getElementById('mptTabB').click();
+              const bShownAgain = document.getElementById('stagePanes').classList.contains('mobile-show-b');
+              document.getElementById('mptSwap').click();
+              const swappedOk = document.getElementById('paneAPath').textContent.includes('js01') || document.getElementById('mptTabA').textContent.length > 4;
+              document.getElementById('btnCloseB').click();
+              const closed = document.getElementById('mobilePaneTabs').hidden;
+              return { tabsVisible, bShownFirst, aShown, bShownAgain, swappedOk, closed };
+            })()""")
+            check("21b_mobile_dual_pane_compare_tabs", all(mob_tabs.values()), str(mob_tabs))
+
             # Restore desktop & clean state for targeted feature tests
             await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
             await cdp.js("document.querySelector('[data-doc=\"dossier\"]').click()")

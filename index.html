@@ -914,7 +914,26 @@
   .sel-bar.show { display: inline-flex; }
 
   .mob-only { display: none; }
-  @media (max-width: 960px) { .pane.right, .desk-only { display: none; } }
+  .mobile-pane-tabs { display: none; }
+  @media (max-width: 960px) {
+    .pane.right, .desk-only { display: none; }
+    .stage { flex-wrap: wrap; gap: 0; }
+    .mobile-pane-tabs {
+      display: flex; gap: 4px; padding: 3px 4px; background: var(--win-face);
+      border-bottom: 1px solid #808080; flex: 0 0 100%; box-sizing: border-box;
+    }
+    .mobile-pane-tabs[hidden] { display: none; }
+    .mpt-btn {
+      flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 6px; font-family: var(--mono); font-size: 11.5px;
+      background: #c8c8c8; color: #000; border-top: 2px solid #fff; border-left: 2px solid #fff;
+      border-right: 2px solid #404040; border-bottom: 2px solid #404040;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+    .mpt-btn.on { background: #000080; color: #fff; font-weight: 700; border-color: #000040 #808080 #808080 #000040; }
+    .mpt-btn.mpt-swap { flex: 0 0 auto; }
+    .stage.mobile-show-b #paneA { display: none; }
+    .stage.mobile-show-b #paneB.right { display: flex !important; }
+  }
   @media (max-width: 800px) {
     *::-webkit-scrollbar { width: 10px; height: 10px; }
     .mob-only { display: inline-block; }
@@ -1040,7 +1059,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   <aside class="dir-pane" id="dirPane" aria-label="卷宗目录">
     <form class="cli-find" id="findForm">
       <span>grep&gt;</span>
-      <input type="text" id="findInput" placeholder="字词 / 工号 + Enter" autocomplete="off">
+      <input type="text" id="findInput" placeholder="字词 / 工号 + Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     </form>
     <div class="dir-scroll" id="treeBox"></div>
     <div class="dir-foot">
@@ -1048,14 +1067,19 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     </div>
   </aside>
 
-  <main class="stage">
+  <main class="stage" id="stagePanes">
+    <div class="mobile-pane-tabs" id="mobilePaneTabs" hidden>
+      <button type="button" class="mpt-btn on" id="mptTabA" data-mpt="a">主栏</button>
+      <button type="button" class="mpt-btn" id="mptTabB" data-mpt="b">对照栏</button>
+      <button type="button" class="mpt-btn mpt-swap" id="mptSwap" title="交换主栏与对照栏内容">⇄ 互换</button>
+    </div>
     <section class="pane" id="paneA">
       <div class="pane-bar">
         <button type="button" class="fkey" id="btnNavBack" title="后退 (Alt+←)" disabled>◀</button>
         <button type="button" class="fkey" id="btnNavFwd" title="前进 (Alt+→)" disabled>▶</button>
         <span class="pane-path" id="paneAPath">\\JISE-RAID1\...</span>
         <button type="button" class="fkey" id="btnPinBoard" title="将当前卷宗钉入 F4 线索板">[+ 钉入线索板]</button>
-        <button type="button" class="fkey desk-only" id="btnPinRight">[放到右栏]</button>
+        <button type="button" class="fkey" id="btnPinRight">[放到对照栏]</button>
       </div>
       <div class="pane-body" id="paneABody"></div>
     </section>
@@ -2725,7 +2749,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <span style="color:${mounted ? "#6be088" : "#e2b04a"};">PLC-CMD&gt;</span>
           ${mounted
             ? `<span style="color:#6be088;">JS-0412 12M 已挂载 ... 完成 [缓存与 380V 在线]</span>`
-            : `<input type="text" data-plc-cmd value="${esc(state.plcCmd)}" placeholder="输入 应急维保卡号 目标层位/圈数 (例: JS-XXXX 14F)">
+            : `<input type="text" data-plc-cmd value="${esc(state.plcCmd)}" placeholder="输入 应急维保卡号 目标层位/圈数 (例: JS-XXXX 14F)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
                <button type="submit" class="vt-btn ok">执行</button>`}
         </form>
         ${state.plcErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.plcErr)}</div>` : ""}
@@ -3139,12 +3163,14 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     });
     el.querySelectorAll("[data-cmp-att]").forEach((btn) => btn.addEventListener("click", () => {
       const aid = btn.getAttribute("data-cmp-att");
+      tone("click");
+      state.paneB = aid; state.splitOpen = true;
       if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
-        openDoc(aid);
-        setStatus("已调阅出处凭证；核对完点顶栏 [◀] 返回账本。");
+        mobilePaneTab = "b";
+        saveState(); renderAll();
+        setStatus(`已在「对照」页签打开 ${aid}，点顶部「主栏」页签切回账本（标记进度保留）。`, "ok");
       } else {
-        tone("click");
-        state.paneB = aid; state.splitOpen = true;
+        mobilePaneTab = "a";
         saveState(); renderAll();
         setStatus(`已在右侧比对栏固定 ${aid}，左侧主表可继续逐笔标记。`, "ok");
       }
@@ -3224,23 +3250,23 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         <form data-role="b2-form">
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">02:30 广播对应标准时&gt;</span>
-            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM KST" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM KST" inputmode="numeric" autocomplete="off" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">伪造封锁令实际操作人&gt;</span>
-            <input type="text" data-b2="lockBy" value="${esc(solved ? "徐明泽" : state.b2LockBy)}" placeholder="3 字姓名" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="lockBy" value="${esc(solved ? "徐明泽" : state.b2LockBy)}" placeholder="3 字姓名" autocomplete="off" spellcheck="false" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">KEEPER_0 姓名&gt;</span>
-            <input type="text" data-b2="name" value="${esc(solved ? "崔恩贞（郑秀妍）" : state.b2Name)}" placeholder="原名或现名均可" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="name" value="${esc(solved ? "崔恩贞（郑秀妍）" : state.b2Name)}" placeholder="原名或现名均可" autocomplete="off" spellcheck="false" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">B2 冷库本地门号&gt;</span>
-            <input type="text" data-b2="door" value="${esc(solved ? "B2-204" : state.b2Door)}" placeholder="3 位门号 (如 B2-XXX)" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="door" value="${esc(solved ? "B2-204" : state.b2Door)}" placeholder="3 位门号 (如 B2-XXX)" inputmode="numeric" autocomplete="off" autocapitalize="characters" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">6 位消防旁路口令&gt;</span>
-            <input type="text" data-b2="code" value="${esc(solved ? "204248" : state.b2Code)}" placeholder="门号3位 + 本地算法校验3位" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="code" value="${esc(solved ? "204248" : state.b2Code)}" placeholder="门号3位 + 本地算法校验3位" inputmode="numeric" autocomplete="off" ${solved ? "disabled" : ""}>
           </div>
           ${state.b2Err ? `<div style="color:#e06458; font-size:12px; margin-bottom:10px;">${esc(state.b2Err)}</div>` : ""}
           <div class="ascii-action">
@@ -3986,8 +4012,8 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         <div class="txt-line ${pwrClipped ? "done" : ""}">? 19F 上天台的门整晚没人刷过，人是怎么从 17F 窗外掉下去的。</div>
         <textarea class="buf-edit" id="conclusionBox" placeholder="写下你对今晚 17F 坠亡是怎么发生的判断……" ${u.act1Sealed ? "disabled" : ""}>${esc(state.conclusionText)}</textarea>
         <div class="seal-keys">
-          <label>车成勋遇害时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
-          <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>车成勋遇害时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM" inputmode="numeric" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM" inputmode="numeric" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
         </div>
         <div class="ascii-action" style="margin-top:6px;">
           <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素并写下判断后可封存第一幕。" : "先校好东翼时钟、挂载隐藏设备井，再到 380V 日志里摘录吊篮载重骤降的那一行。")}</span>
@@ -3999,7 +4025,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <div class="txt-line ${u.act2Verified ? "done" : ""}">? 7749 账户 12.00 亿里，哪几笔建了济世大厦、哪几笔流向了政治庇护与暗股。</div>
           <textarea class="buf-edit" id="conclusionAct2Box" placeholder="写下你对济世大厦地皮资金来源与政治庇护关系的判断……" ${u.act2Sealed ? "disabled" : ""}>${esc(state.conclusionAct2)}</textarea>
           <div class="seal-keys">
-            <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+            <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" inputmode="decimal" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
             <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">
@@ -4014,7 +4040,7 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="写下你对 KEEPER_0 真实身份与老姜被困坐标的确认判断……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
           <div class="seal-keys">
             <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
-            <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="门牌号" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
+            <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="门牌号" inputmode="numeric" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">
             <span>${u.act3Sealed ? "第三幕已封存；请前往 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty 完成 06:00 终审。" : (u.b2Solved ? "假封锁与 B2 营救报文已校验，填准两项关键要素并写下判断后可封存第三幕归档。" : "先在 B2_RESCUE_CONSOLE.tty 拆穿 02:30 封锁令、确认 KEEPER_0 身份，并译出 B2 脉冲门号与 6 位离线消防旁路口令。")}</span>
@@ -4226,12 +4252,32 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
     renderContent(document.getElementById("paneABody"), state.paneA);
 
     const pb = document.getElementById("paneB");
-    const showB = state.splitOpen && state.paneB && (!window.matchMedia || !window.matchMedia("(max-width: 960px)").matches);
+    const isNarrow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+    const hasB = !!(state.splitOpen && state.paneB);
+    const showB = hasB && !isNarrow;
     pb.classList.toggle("hidden", !showB);
-    if (showB) {
+    if (hasB) {
       document.getElementById("paneBPath").textContent = getPath(state.paneB);
       renderContent(document.getElementById("paneBBody"), state.paneB);
     }
+    // Mobile (<=960px) dual-pane tabs: keep both panes mounted, switch visibility without losing scroll/inputs
+    const tabsEl = document.getElementById("mobilePaneTabs");
+    const stageEl = document.getElementById("stagePanes");
+    if (!hasB) mobilePaneTab = "a";
+    if (tabsEl && stageEl) {
+      tabsEl.hidden = !hasB;
+      stageEl.classList.toggle("mobile-show-b", hasB && mobilePaneTab === "b");
+      const shortName = (id) => {
+        const it = getCatalog().flatMap((g) => g.items).find((x) => x.id === id);
+        return String((it && it.name) || id || "").slice(0, 9);
+      };
+      const ta = document.getElementById("mptTabA");
+      const tb = document.getElementById("mptTabB");
+      if (ta) { ta.textContent = "主栏 · " + shortName(state.paneA); ta.classList.toggle("on", mobilePaneTab === "a"); }
+      if (tb) { tb.textContent = "对照 · " + shortName(state.paneB); tb.classList.toggle("on", mobilePaneTab === "b"); }
+    }
+    const pinRightBtn = document.getElementById("btnPinRight");
+    if (pinRightBtn) pinRightBtn.textContent = isNarrow ? "[放到对照栏]" : "[放到右栏]";
 
     const tbClk = document.getElementById("tbClock");
     tbClk.textContent = state.unlocked.eastSynced ? "东翼:+11m" : "东翼:原始";
@@ -4291,15 +4337,22 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   });
   document.getElementById("btnPinRight").addEventListener("click", () => {
     tone("click"); state.paneB = state.paneA; state.splitOpen = true;
-    saveState(); renderAll(); setStatus("已放到右栏对照。");
+    const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+    mobilePaneTab = narrow ? "b" : "a";
+    saveState(); renderAll();
+    setStatus(narrow ? "已放到「对照」页签，点顶部「主栏」页签即可切回。" : "已放到右栏对照。");
   });
-  document.getElementById("btnSwap").addEventListener("click", () => {
+  const swapPanes = () => {
     if (!state.paneB) return;
     tone("click"); const t = state.paneA; state.paneA = state.paneB; state.paneB = t;
     saveState(); renderAll();
-  });
+  };
+  document.getElementById("btnSwap").addEventListener("click", swapPanes);
+  document.getElementById("mptSwap")?.addEventListener("click", swapPanes);
+  document.getElementById("mptTabA")?.addEventListener("click", () => { tone("click"); mobilePaneTab = "a"; renderPanes(); });
+  document.getElementById("mptTabB")?.addEventListener("click", () => { tone("click"); mobilePaneTab = "b"; renderPanes(); });
   document.getElementById("btnCloseB").addEventListener("click", () => {
-    tone("click"); state.splitOpen = false; saveState(); renderPanes();
+    tone("click"); mobilePaneTab = "a"; state.splitOpen = false; saveState(); renderPanes();
   });
   document.getElementById("btnNavBack").addEventListener("click", () => navGo(-1));
   document.getElementById("btnNavFwd").addEventListener("click", () => navGo(1));
@@ -4612,6 +4665,17 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
         : e && e.message === "cross_part"
           ? "各部作品存档独立，此处仅支持本部《济世大厦》存档码。"
           : "记录串无法识别。";
+    }
+  });
+
+  // Pause ambient hum / Morse pulse / cutscene video when tab is backgrounded (anti-disturbance)
+  let mobilePaneTab = "a";
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopAllAudio();
+      document.querySelectorAll("video").forEach((v) => { try { if (!v.paused) v.pause(); } catch (e) {} });
+    } else if (state.soundOn && state.humOn) {
+      syncHum();
     }
   });
 

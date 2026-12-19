@@ -193,6 +193,16 @@ if (fs.existsSync(path.join(root, 'assets/fonts/serif.woff2'))) {
 }
 errors.push(...fontErrors);
 
+// 8. Dangling static getElementById guard (aligned with Part 1 static_check.js)
+const definedStaticIds = new Set();
+for (const m of combined.matchAll(/\bid\s*=\s*["']([A-Za-z0-9_-]+)["']/g)) definedStaticIds.add(m[1]);
+const danglingIds = [...new Set([...srcHtml.matchAll(/\bgetElementById\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g)].map((m) => m[1]))]
+  .filter((id) => !definedStaticIds.has(id));
+if (danglingIds.length) errors.push(`Dangling getElementById targets: ${danglingIds.join(', ')}`);
+if (!srcHtml.includes('inputmode="numeric"') || !srcHtml.includes('autocapitalize="characters"')) {
+  errors.push('Missing mobile inputmode/autocapitalize hints on code/PLC inputs');
+}
+
 const report = {
   htmlLines: html.split(/\r?\n/).length,
   srcLines: srcHtml.split(/\r?\n/).length,
@@ -211,6 +221,7 @@ const report = {
   networkApis: netApis,
   inSync,
   fontErrors,
+  danglingIds,
   errors
 };
 console.log(JSON.stringify(report, null, 2));

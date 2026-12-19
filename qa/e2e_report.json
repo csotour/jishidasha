@@ -1,6 +1,6 @@
 {
-  "passed": 57,
-  "total": 57,
+  "passed": 58,
+  "total": 58,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -196,6 +196,11 @@
       "name": "21_viewport_1440x900_no_horiz_overflow",
       "pass": true,
       "detail": "{'sw': 1440, 'iw': 1440, 'topL': True}"
+    },
+    {
+      "name": "21b_mobile_dual_pane_compare_tabs",
+      "pass": true,
+      "detail": "{'tabsVisible': True, 'bShownFirst': True, 'aShown': True, 'bShownAgain': True, 'swappedOk': True, 'closed': True}"
     },
     {
       "name": "22_grep_search_oh019_and_fulltext",
