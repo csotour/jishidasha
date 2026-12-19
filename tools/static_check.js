@@ -171,7 +171,9 @@ const forbiddenCanon = [
   '老姜 22:14 所留',
   '1982 年残页备份',
   '十分钟后等机房二号柜',
-  '91 年你来找我、94 年见报前你又来过那会儿，电视里天天放赵奉吉'
+  '91 年你来找我、94 年见报前你又来过那会儿，电视里天天放赵奉吉',
+  '请回 [F5',
+  '请回 F5'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));

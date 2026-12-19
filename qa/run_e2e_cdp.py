@@ -941,7 +941,7 @@ async def run_all():
               const tAtt2 = document.getElementById('paneABody').textContent;
               return t5.includes('48岁') && t5.includes('JS-0018') && !t5.includes('52岁') && !t5.includes('JS-0041')
                 && !tScene.includes('21:42:00') && !tScene.includes('22:02:18')
-                && !tNote.includes('21:43:12') && !tDos.includes('204248')
+                && tNote.includes('21:43:12') && !tNote.includes('21:54') && !tDos.includes('204248')
                 && !g05.includes('至此全部证据闭合') && noWatermarked && noHangul && chinesePager
                 && !tAtt4.includes('分文不差') && !tAtt4.includes('L-01') && !tAtt2.includes('对应');
             })()""")
