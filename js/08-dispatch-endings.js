@@ -449,12 +449,20 @@
         ${d.body.map((b) => (b.startsWith("<div") || b.startsWith("<img") ? b : `<p>${b}</p>`)).join("")}
         ${achHtml}
         ${chronicleHtml}
+        <div style="margin-top:14px; padding:9px 12px; border-top:1px dashed #8f8268; border-bottom:1px dashed #8f8268; font-size:12px; line-height:1.75; color:#3d372b; background:#f5f1e6;">
+          <strong>〔 东海档案 · 全卷索引 〕</strong><br>
+          Ⅰ《五海旧案》（1994）｜ Ⅱ《济世大厦》（1997）｜ Ⅲ《归海零点》（2002）<br>
+          <span style="color:#5a5346;">调阅同系列其余卷宗：请在当前平台检索作者名「Bobby」，或直接搜索作品名「五海旧案」「归海零点」。</span>
+        </div>
         <div style="margin-top:18px; padding-top:10px; border-top:1px solid #aba698; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="vt-btn" data-role="back-dispatch">[返回 06:00 终审台重选分支]</button>
           <button type="button" class="vt-btn ok" data-role="open-save-end">[导出结案记录串]</button>
           <button type="button" class="vt-btn amb" data-role="export-png">[生成 1997 结案卡 PNG]</button>
         </div>
         <div data-role="png-preview" style="margin-top:12px;"></div>
+        <div style="margin-top:16px; padding-top:10px; border-top:1px dashed #aba698; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:11.5px; color:#6b6254;">
+          <span>《济世大厦》 · 东海档案 Ⅱ</span><span>策划与制作：Bobby</span>
+        </div>
       </article>
     `;
     el.querySelector('[data-role="back-dispatch"]').addEventListener("click", () => openDoc("dispatch"));
