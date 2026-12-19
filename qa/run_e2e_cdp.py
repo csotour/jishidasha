@@ -537,32 +537,28 @@ async def run_all():
             })()""")
             check("13b_full_wire_blocked_until_new_gates_pass", gate_block)
 
-            # 13c. Co-conspirator KST timeline: slow-clock slot error -> solo error -> duo pass
+            # 13c. Zero-teaching KST timebase calibration: unconverted slow time -> crew=1 -> crew=2 pass
             tl_slow = await cdp.js("""(() => {
-              for (let i = 1; i <= 6; i++) {
-                document.querySelector(`[data-tl-pick="s${i}"]`)?.click();
-                document.querySelector(`[data-tl-set="s${i}:c${i}"]`)?.click();
-              }
-              document.querySelector('[data-tl-pick="s1"]').click();
-              document.querySelector('[data-tl-set="s1:c3"]').click();
-              document.querySelector('[data-tl-pick="s3"]').click();
-              document.querySelector('[data-tl-set="s3:c1"]').click();
+              const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
+              const ans = { c1:'21:36', c2:'21:44', c3:'21:54', c4:'21:56', c5:'22:09', c6:'22:15' };
+              for (const [k, v] of Object.entries(ans)) setVal(`[data-tl-kst="${k}"]`, v);
+              setVal('[data-tl-kst="c1"]', '21:25');
+              setVal('[data-tl-crew]', '2');
               document.querySelector('[data-role="verify-timeline"]').click();
-              return document.getElementById('paneABody').textContent.includes('尚未按 +11m 折算为 KST');
+              const errTxt = document.querySelector('[data-role="verify-timeline"]').parentElement.previousElementSibling.textContent;
+              return errTxt.includes('ELEV_C_PLC.log') && errTxt.includes('时钟源') && !errTxt.includes('11');
             })()""")
             tl_solo = await cdp.js("""(() => {
-              for (let i = 1; i <= 6; i++) {
-                document.querySelector(`[data-tl-pick="s${i}"]`)?.click();
-                document.querySelector(`[data-tl-set="s${i}:c${i}"]`)?.click();
-              }
-              document.querySelector('[data-who="solo"]').click();
+              const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
+              setVal('[data-tl-kst="c1"]', '21:36');
+              setVal('[data-tl-crew]', '1');
               document.querySelector('[data-role="verify-timeline"]').click();
-              return document.getElementById('paneABody').textContent.includes('共犯判定不成立');
+              return document.getElementById('paneABody').textContent.includes('空间耗时关系不符');
             })()""")
             tl_pass = await cdp.js("""(() => {
-              document.querySelector('[data-who="duo"]').click();
+              const el = document.querySelector('[data-tl-crew]'); el.value = '2'; el.dispatchEvent(new Event('input', {bubbles:true}));
               document.querySelector('[data-role="verify-timeline"]').click();
-              return document.getElementById('paneABody').textContent.includes('✓ 已核验封存');
+              return document.getElementById('paneABody').textContent.includes('✓ 已校准封存');
             })()""")
             check("13c_coconspirator_timeline_slowclock_solo_reject_duo_pass", tl_slow and tl_solo and tl_pass, f"slow={tl_slow}, solo={tl_solo}, pass={tl_pass}")
 
@@ -575,7 +571,7 @@ async def run_all():
               document.querySelector('[data-wc-pick="lockdownB2"]').click();
               document.querySelector('[data-wc-set="lockdownB2:raw_session"]').click();
               document.querySelector('[data-role="verify-wire"]').click();
-              return document.getElementById('paneABody').textContent.includes('二手报道');
+              return document.getElementById('paneABody').textContent.includes('缺少逐名股东的持股比例');
             })()""")
             wc_acc = await cdp.js("""(() => {
               document.querySelector('[data-wc-pick="equity"]').click();
@@ -583,7 +579,7 @@ async def run_all():
               document.querySelector('[data-wc-pick="murder17f"]').click();
               document.querySelector('[data-wc-set="murder17f:acc_17f"]').click();
               document.querySelector('[data-role="verify-wire"]').click();
-              return document.getElementById('paneABody').textContent.includes('门禁单行记录');
+              return document.getElementById('paneABody').textContent.includes('缺少 22:15 前后 380V 馈线载荷消失');
             })()""")
             wc_pass = await cdp.js("""(() => {
               for (const [s, c] of [['equity','raw_equity'],['murder17f','raw_pwr'],['lockdownB2','raw_session']]) {
@@ -591,7 +587,7 @@ async def run_all():
                 document.querySelector(`[data-wc-set="${s}:${c}"]`)?.click();
               }
               document.querySelector('[data-role="verify-wire"]').click();
-              return document.getElementById('paneABody').textContent.includes('外电凭证已封存');
+              return document.getElementById('paneABody').textContent.includes('外电片段已签发');
             })()""")
             check("13d_wire_citations_hearsay_reject_raw_pass", wc_news and wc_acc and wc_pass, f"news={wc_news}, acc={wc_acc}, pass={wc_pass}")
 
