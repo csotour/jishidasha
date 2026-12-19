@@ -152,6 +152,7 @@
     }
     state.paneA = id;
     state.seen[id] = true;
+    if (id === "kang94") recordPart2Note("kang94_read");
     document.getElementById("dirPane").classList.remove("open");
     noteOverlayClose("dirPane");
     saveState();

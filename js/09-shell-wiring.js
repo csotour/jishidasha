@@ -264,6 +264,14 @@
     document.getElementById("hintBody").textContent = pk.steps[idx] + (state.strictMode && idx === maxLvl ? "\n\n〔严格核查口径：已锁定第 3 级答案提示，请依据 1–2 级方向自行推导。〕" : "");
     document.getElementById("btnHintNext").disabled = idx >= maxLvl;
   }
+  const auditModalEl = document.getElementById("auditModal");
+  const closeAudit = () => { if (auditModalEl) { auditModalEl.classList.remove("open"); noteOverlayClose("auditModal"); } };
+  document.getElementById("btnAudit")?.addEventListener("click", () => {
+    tone("click"); renderPart2Audit(); auditModalEl.classList.add("open"); noteOverlayOpen("auditModal");
+  });
+  document.getElementById("btnAuditClose")?.addEventListener("click", closeAudit);
+  auditModalEl?.addEventListener("click", (e) => { if (e.target === auditModalEl) closeAudit(); });
+
   document.getElementById("btnHint").addEventListener("click", () => {
     tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
     document.getElementById("hintModal").classList.add("open");

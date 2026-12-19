@@ -2,6 +2,16 @@
 
   const STORAGE_KEY = "jise_net_v32_full_v6";
   const ENDING_ARCHIVE_KEY = "jise_net_ending_archive_v1";
+  const PART2_AUDIT_NOTES = [
+    { id: "no_hint_c", title: "未用提示完成归档", desc: "本轮全程未打开提示弹窗，达成结局 C《海面天亮》。" },
+    { id: "ledger_first", title: "7749 账目一次核平", desc: "12 笔往来首次提交即完成 12.00 亿穿透勾稽。" },
+    { id: "kang94_read", title: "复核 1994 年旧档", desc: "调阅 \\\\LOCAL\\1994_ARCHIVE\\KANG_1994_TAPE.txt。" },
+    { id: "timeline_first", title: "共犯时基一次校准", desc: "原始记录时基与最少执行者人数首次提交即通过。" },
+    { id: "wire_first", title: "外电凭证一次配齐", desc: "外电稿三段凭证片段首次提交即配发通过。" },
+    { id: "b2_first", title: "B2 营救一次校验", desc: "B2 控制台五项参数首次提交即校验通过。" },
+    { id: "strict_c", title: "严格核查完成归档", desc: "在严格核查模式下达成结局 C《海面天亮》。" },
+    { id: "all_endings", title: "三种发稿处置留存", desc: "集齐结局 A / B / C 三枚归档印章。" }
+  ];
 
   const P2_CONCEPT_SYNONYMS = [
     ["慢表", "时差", "校准", "快慢", "钟表", "11分钟", "+11M"],

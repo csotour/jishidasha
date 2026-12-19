@@ -114,6 +114,7 @@
         const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {
           state.unlocked.b2Solved = true; state.b2Err = ""; state.b2Fails = 0;
+          if ((state.b2Attempts || 0) === 0) recordPart2Note("b2_first");
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();

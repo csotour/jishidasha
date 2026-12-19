@@ -188,7 +188,7 @@
     if (form && !mounted) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const raw = normWide(state.plcCmd).trim();
+        const raw = normWide(state.plcCmd).replace(/[<>【】\[\]「」]/g, " ").replace(/\s+/g, " ").trim();
         const hasCard = /(?:^|\s)JS-?0412(?:\s|$)/.test(raw);
         const hasTarget = /(?:^|\s)(?:12M|20\.5(?:0)?R?|41(?:\.0(?:0)?)?M|41\.0(?:0)?)(?=\s|$)/.test(raw);
         if (hasCard && hasTarget) {

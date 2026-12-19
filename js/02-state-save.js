@@ -45,6 +45,8 @@
     b2Err: "",
     b2Attempts: 0,
     b2Fails: 0,
+    timelineAttempts: 0,
+    wireAttempts: 0,
     hintsUsed: 0,
     dispatchScope: null,     // null | "seo_only" | "full"
     dispatchFire: false,
@@ -138,6 +140,8 @@
     s.ledgerFirstTry = !!p.ledgerFirstTry;
     s.b2Attempts = Number.isFinite(p.b2Attempts) ? Math.max(0, Math.min(99, Math.round(p.b2Attempts))) : 0;
     s.b2Fails = Number.isFinite(p.b2Fails) ? Math.max(0, Math.min(99, Math.round(p.b2Fails))) : 0;
+    s.timelineAttempts = Number.isFinite(p.timelineAttempts) ? Math.max(0, Math.min(999, Math.round(p.timelineAttempts))) : 0;
+    s.wireAttempts = Number.isFinite(p.wireAttempts) ? Math.max(0, Math.min(999, Math.round(p.wireAttempts))) : 0;
     s.hintsUsed = Number.isFinite(p.hintsUsed) ? Math.max(0, Math.min(99, Math.round(p.hintsUsed))) : 0;
     if (p.endingLines && typeof p.endingLines === "object") s.endingLines = { l1: !!p.endingLines.l1, l2: !!p.endingLines.l2 };
     s.dispatchScope = (p.dispatchScope === "seo_only" || p.dispatchScope === "full") ? p.dispatchScope : null;
@@ -272,19 +276,83 @@
   function loadEndingArchive() {
     try {
       const raw = localStorage.getItem(ENDING_ARCHIVE_KEY);
-      if (!raw) return { A: false, B: false, C: false };
+      if (!raw) return { A: false, B: false, C: false, notes: {} };
       const p = JSON.parse(raw);
-      return { A: !!(p && p.A), B: !!(p && p.B), C: !!(p && p.C) };
-    } catch (e) { return { A: false, B: false, C: false }; }
+      const notes = {};
+      if (p && p.notes && typeof p.notes === "object") {
+        PART2_AUDIT_NOTES.forEach((n) => { if (p.notes[n.id]) notes[n.id] = true; });
+      }
+      return { A: !!(p && p.A), B: !!(p && p.B), C: !!(p && p.C), notes };
+    } catch (e) { return { A: false, B: false, C: false, notes: {} }; }
   }
 
   function persistEndingArchive(ae) {
+    const cur = loadEndingArchive();
+    const merged = {
+      A: !!(cur.A || (ae && ae.A)),
+      B: !!(cur.B || (ae && ae.B)),
+      C: !!(cur.C || (ae && ae.C)),
+      notes: cur.notes
+    };
+    try { localStorage.setItem(ENDING_ARCHIVE_KEY, JSON.stringify(merged)); } catch (e) {}
+    return { A: merged.A, B: merged.B, C: merged.C };
+  }
+
+  let auditHighlightTimer = null;
+  function recordPart2Note(noteId) {
     try {
       const cur = loadEndingArchive();
-      const merged = { A: !!(cur.A || (ae && ae.A)), B: !!(cur.B || (ae && ae.B)), C: !!(cur.C || (ae && ae.C)) };
-      localStorage.setItem(ENDING_ARCHIVE_KEY, JSON.stringify(merged));
-      return merged;
-    } catch (e) { return ae || { A: false, B: false, C: false }; }
+      const isNew = Boolean(noteId && PART2_AUDIT_NOTES.some((n) => n.id === noteId) && !cur.notes[noteId]);
+      if (noteId && PART2_AUDIT_NOTES.some((n) => n.id === noteId)) cur.notes[noteId] = true;
+      localStorage.setItem(ENDING_ARCHIVE_KEY, JSON.stringify(cur));
+      if (isNew) {
+        const def = PART2_AUDIT_NOTES.find((n) => n.id === noteId);
+        if (document.getElementById("auditModal")?.classList.contains("open")) {
+          renderPart2Audit();
+        } else {
+          setStatus(`核查台账已更新：新增留档《${def.title}》（点顶栏 [核查留档] 查看）。`, "ok");
+          const btn = document.getElementById("btnAudit");
+          if (btn) {
+            btn.style.outline = "2px solid #e2b04a";
+            clearTimeout(auditHighlightTimer);
+            auditHighlightTimer = setTimeout(() => { btn.style.outline = ""; }, 2600);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderPart2Audit() {
+    const box = document.getElementById("auditBody");
+    if (!box) return;
+    const arch = loadEndingArchive();
+    const endCnt = ["A", "B", "C"].filter((k) => arch[k]).length;
+    const noteCnt = PART2_AUDIT_NOTES.filter((n) => arch.notes[n.id]).length;
+    const full = endCnt === 3 && noteCnt === PART2_AUDIT_NOTES.length;
+    box.innerHTML = `
+      <div style="border:1px dashed #6b5a35; background:#f5f1e6; padding:8px 10px; font-size:12px; line-height:1.65; margin-bottom:10px;">
+        <strong>本部归档口径（独立核查，不与其他作品互通）：</strong>
+        结局印章 ${endCnt} / 3 ｜ 核查留档已录 ${noteCnt} / ${PART2_AUDIT_NOTES.length} 项。
+        ${full ? '<strong style="color:#1b6e2d;">✓ 已达本部《完整归档》口径。</strong>' : "集齐三枚结局印章与全部核查留档，即达本部《完整归档》。"}
+      </div>
+      <div style="font-weight:700; margin-bottom:6px;">一、06:00 终审结局印章</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        ${[["A", "《替罪羊的坠落》"], ["B", "《烧毁的 12M》"], ["C", "《海面天亮》"]].map(([k, t]) => `
+          <div style="flex:1; min-width:140px; padding:6px 8px; border:1px solid ${arch[k] ? "#2d6b43" : "#b5afa0"}; background:${arch[k] ? "#e7f3ea" : "#efece2"}; font-size:12px;">
+            <strong>结局 ${k} ${arch[k] ? t : "《未归档》"}</strong>
+          </div>`).join("")}
+      </div>
+      <div style="font-weight:700; margin-bottom:6px;">二、本部核查留档（跨周目保留）</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:6px;">
+        ${PART2_AUDIT_NOTES.map((n) => {
+          const on = !!arch.notes[n.id];
+          return `<div style="padding:6px 8px; border:1px solid ${on ? "#2d6b43" : "#b5afa0"}; background:${on ? "#e7f3ea" : "#efece2"}; font-size:12px;">
+            <strong>${on ? "[已录]" : "[未录]"} ${esc(n.title)}</strong>
+            <div style="font-size:11.5px; color:#555; margin-top:2px;">${esc(n.desc)}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
   }
 
   function loadState() {

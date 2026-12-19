@@ -179,11 +179,13 @@
             state.timelineKst = { ...state.timelineKst, ...filled };
             state.timelineCrew = "2";
             state.unlocked.timelineVerified = true; state.timelineErr = "";
+            if ((state.timelineAttempts || 0) === 0) recordPart2Note("timeline_first");
             tone("stamp"); saveState(); renderDispatch(el);
             setStatus("原始记录时基校准与执行者人数核验通过。", "ok");
             return;
           }
         }
+        state.timelineAttempts = (state.timelineAttempts || 0) + 1;
         tone("err"); saveState(); renderDispatch(el);
         setStatus("时基校准未通过。", "err");
       });
@@ -225,12 +227,14 @@
               state.wireErr = `ERR: 外电分社退稿 —— ${bad.sec} 所附文本${why}，无法独立复核，请重新配发。`;
             } else {
               state.unlocked.wireVerified = true; state.wireErr = "";
+              if ((state.wireAttempts || 0) === 0) recordPart2Note("wire_first");
               tone("stamp"); saveState(); renderDispatch(el);
               setStatus("外电稿三项凭证片段配发核验通过，具备全链公开发稿条件。", "ok");
               return;
             }
           }
         }
+        state.wireAttempts = (state.wireAttempts || 0) + 1;
         tone("err"); saveState(); renderDispatch(el);
         setStatus("外电片段配发未通过。", "err");
       });
@@ -268,6 +272,11 @@
       else state.ending = "B";
       state.endingLines = { l1, l2 };
       state.achievedEndings[state.ending] = true;
+      if (state.ending === "C") {
+        if ((state.hintsUsed || 0) === 0) recordPart2Note("no_hint_c");
+        if (state.strictMode) recordPart2Note("strict_c");
+      }
+      if (state.achievedEndings.A && state.achievedEndings.B && state.achievedEndings.C) recordPart2Note("all_endings");
       state.paneA = "endingView";
       tone("stamp"); saveState(); renderAll();
       playCutscene("act4_dispatch");
@@ -391,11 +400,13 @@
       }
     };
     const d = map[e] || map.C;
+    if (state.ledgerFirstTry) recordPart2Note("ledger_first");
+    const archNotes = loadEndingArchive().notes;
     const achList = [
-      { ok: state.hintsUsed === 0 && e === "C", name: "未用提示完成归档", desc: "全程未打开提示弹窗，达成结案 C" },
-      { ok: !!state.ledgerFirstTry, name: "7749 账目一次核平", desc: "首次提交即完成 7749 十二笔账目勾稽" },
-      { ok: !!state.seen.kang94, name: "复核 1994 年旧档", desc: "调阅老姜 1994 年最后磁带整理稿" },
-      { ok: !!(state.achievedEndings.A && state.achievedEndings.B && state.achievedEndings.C), name: "三种发稿处置均已留存", desc: "留存全部三条 06:00 终审分支记录" }
+      { ok: !!archNotes.no_hint_c, name: "未用提示完成归档", desc: "全程未打开提示弹窗，达成结案 C" },
+      { ok: !!archNotes.ledger_first, name: "7749 账目一次核平", desc: "首次提交即完成 7749 十二笔账目勾稽" },
+      { ok: !!archNotes.kang94_read, name: "复核 1994 年旧档", desc: "调阅老姜 1994 年最后磁带整理稿" },
+      { ok: !!archNotes.all_endings, name: "三种发稿处置均已留存", desc: "留存全部三条 06:00 终审分支记录" }
     ];
     const achHtml = `
       <div style="margin-top:14px; padding:10px 12px; border:1px solid #b5afa0; background:#f3efe3;">

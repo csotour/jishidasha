@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = "jishidasha"
-VERSION = "3.5.1"
+VERSION = "3.5.2"
 OUT = ROOT / f"{SLUG}-qiandao-v{VERSION}.zip"
 SELFCHECK = Path(r"D:\Desktop\千岛提交指南-开发者版\千岛提交指南-开发者版\selfcheck.py")
 RUNTIME_FILES = ["index.html", "海报_竖.jpeg"]

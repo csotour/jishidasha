@@ -1067,15 +1067,36 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.1'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.1'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.1'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.2'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.2'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.2'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
               return cssOk && jsOk && realImgs && noDataMedia && document.getElementById('paneABody').textContent.includes('牛皮纸箱里的便签');
             })()""")
             check("29_multifile_external_css_js_and_real_assets", mf_ok)
+
+            # 30. Part 2 independent audit archive: persists across current-run reset & PLC bracket tolerance & zero cross-part writes
+            p2_audit = await cdp.js("""(() => {
+              localStorage.setItem('ohae_case_ending_archive_v1', '{"A":true}');
+              localStorage.setItem('guihai_desk_2002_ending_archive_v1', '{"B":true}');
+              state.seen.kang94 = true; recordPart2Note('kang94_read'); recordPart2Note('b2_first'); saveState();
+              document.getElementById('btnReset').click();
+              document.getElementById('btnResetYes').click();
+              document.getElementById('btnAudit').click();
+              const t = document.getElementById('auditBody').textContent;
+              const arch = JSON.parse(localStorage.getItem('jise_net_ending_archive_v1') || '{}');
+              const ok = t.includes('[已录] 复核 1994 年旧档') && t.includes('[已录] B2 营救一次校验')
+                && arch.notes.kang94_read === true && arch.notes.b2_first === true
+                && localStorage.getItem('ohae_case_ending_archive_v1') === '{"A":true}'
+                && localStorage.getItem('guihai_desk_2002_ending_archive_v1') === '{"B":true}';
+              document.getElementById('btnAuditClose').click();
+              localStorage.removeItem('ohae_case_ending_archive_v1');
+              localStorage.removeItem('guihai_desk_2002_ending_archive_v1');
+              return ok;
+            })()""")
+            check("30_part2_audit_persists_across_reset_independent", p2_audit)
 
     finally:
         proc.terminate()

@@ -1,6 +1,6 @@
 {
-  "passed": 61,
-  "total": 61,
+  "passed": 62,
+  "total": 62,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -304,6 +304,11 @@
     },
     {
       "name": "29_multifile_external_css_js_and_real_assets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "30_part2_audit_persists_across_reset_independent",
       "pass": true,
       "detail": ""
     }
