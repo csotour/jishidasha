@@ -1068,9 +1068,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.0'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.0'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.0'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.1'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.1'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.1'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1341,6 +1341,34 @@ async def run_all():
 
             await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
             await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+
+            # 38. Dossier guidance names exact 380V file/button & 12-row ledger, and modal-open suppresses background selection bar
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            sel_guard = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              document.getElementById('btnBootEnter')?.click(); await sleep(50);
+              state.clips = [{ id: 'sel_1', src: 'JS01', text: '21:43:12' }]; saveState(); openDoc('dossier'); await sleep(50);
+              const t1 = document.getElementById('paneABody').textContent;
+              const guideOk = t1.includes('PWR_380V_RF.csv') && t1.includes('摘录此采样点') && t1.includes('划词复制不算物证');
+              state.unlocked.eastSynced = true; state.unlocked.mounted12M = true; state.unlocked.act1Sealed = true;
+              state.clips.push({ id: 'pwr_4', src: 'PWR', text: '22:15' }); saveState(); renderAll(); await sleep(50);
+              const t2 = document.getElementById('paneABody').textContent;
+              const ledgerGuideOk = t2.includes('全部 12 笔') && !t2.includes('完成 6 笔');
+              // Normal selection in pane shows #selBar
+              const row = document.querySelector('#paneABody .txt-line');
+              const range = document.createRange(); range.selectNodeContents(row);
+              const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+              document.dispatchEvent(new Event('selectionchange')); await sleep(220);
+              const shownWithoutModal = document.getElementById('selBar').classList.contains('show');
+              // Open hint modal -> same selection must NOT show background #selBar
+              document.getElementById('btnHint').click(); await sleep(50);
+              document.dispatchEvent(new Event('selectionchange')); await sleep(220);
+              const hiddenWithModal = !document.getElementById('selBar').classList.contains('show');
+              document.getElementById('btnHintClose').click(); await sleep(40);
+              return { guideOk, ledgerGuideOk, shownWithoutModal, hiddenWithModal };
+            })()""")
+            check("38_dossier_guidance_and_modal_selection_bar_guard", sel_guard["guideOk"] and sel_guard["ledgerGuideOk"] and sel_guard["shownWithoutModal"] and sel_guard["hiddenWithModal"], str(sel_guard))
 
     finally:
         proc.terminate()

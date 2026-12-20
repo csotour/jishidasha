@@ -888,7 +888,7 @@
           <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM (如 21:56)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.act1Sealed ? "disabled" : ""}></label>
         </div>
         <div class="ascii-action" style="margin-top:6px;">
-          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素并写下判断后可封存第一幕。" : "先校好东翼时钟、挂载隐藏设备井，再到 380V 日志里摘录吊篮载重骤降的那一行。")}</span>
+          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素并写下判断后可封存第一幕。" : (state.clips.length > 0 ? `摘录夹已有 ${state.clips.length} 条划词笔记，但还缺 380V 电流采样行：请在左侧 \\03_RAW_LOGS\\PWR_380V_RF.csv 点选 22:15 LOAD_DROP（或 22:15:10 回升）行，点表格下方「摘录此采样点」（划词复制不算物证）。` : "先校好东翼时钟、挂载隐藏设备井，再到左侧 \\03_RAW_LOGS\\PWR_380V_RF.csv 点选 22:15 吊篮载重骤降行，点表格下方「摘录此采样点」。"))}</span>
           ${u.act1Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal1" ${readyAct1 && hasAct1SealKeys(state) ? "" : "disabled"}>[F9 封存第一幕]</button>`}
         </div>
 
@@ -901,7 +901,7 @@
             <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act2Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">
-            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，填准两项关键要素并写下判断后可封存第二幕。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 完成 6 笔穿透核验。")}</span>
+            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，填准两项关键要素并写下判断后可封存第二幕。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 对全部 12 笔逐行标定（建楼 / 庇护 / 剔除 / 置空）后核验穿透。")}</span>
             ${u.act2Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal2" ${u.act2Verified && hasAct2SealKeys(state) ? "" : "disabled"}>[F10 封存第二幕]</button>`}
           </div>
         ` : ""}

@@ -210,8 +210,8 @@
       title: "第一幕 · 核验吊篮并封存",
       steps: [
         "19F 上天台的铁门整晚无人刷卡，17F 外墙却有新鲜吊篮胶轮擦痕；12M 碎表停在 21:42，之后却还有死者工牌刷开 17F 的记录。",
-        "对照校准后的 ACCESS_EAST.log（慢表 21:45 刷卡行）、PWR_380V_RF.csv 与 CAM_12M_DUMP.raw，并参看 KIM_YONGHO.txt 的 19F 墙内副控箱说明。",
-        "21:42 已遇害的人不可能在 21:56（慢表 21:45）自己刷卡。摘录 22:15:00 LOAD_DROP（或 22:15:10 回升行），回 [F5 手记] 写下判断、填齐 21:42 与 21:56 两项要素后按 F9 封存。"
+        "在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），对照校准后的 ACCESS_EAST.log 与 CAM_12M_DUMP.raw，并参看 KIM_YONGHO.txt 的 19F 墙内副控箱说明。注意：须在电流表格里点选行并用下方按钮摘录，划词复制只是笔记、不算物证。",
+        "21:42 已遇害的人不可能在 21:56（慢表 21:45）自己刷卡。请在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），点选表格中 22:15:00 LOAD_DROP（或 22:15:10 回升）那一行，点表格下方「摘录此采样点」（不是划词复制）；再回 [F5 手记] 写下判断、填齐 21:42 与 21:56，按 [F9 封存第一幕]。"
       ]
     };
     if (!u.act2Verified) return {
@@ -505,6 +505,7 @@
     let txt = "", selTimer = null, lastAct = 0;
     function hide() { bar.classList.remove("show"); }
     function updateSel(e) {
+      if (document.querySelector(".modal-bg.open, .reveal-flash.show")) { hide(); return; }
       const ae = document.activeElement;
       if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { hide(); return; }
       if (e && e.target && e.target.closest && (e.target.closest("#selBar") || e.target.closest("input,textarea,button"))) return;

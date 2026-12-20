@@ -1,6 +1,6 @@
 {
-  "passed": 69,
-  "total": 69,
+  "passed": 70,
+  "total": 70,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -346,6 +346,11 @@
       "name": "37_mobile_390px_input_font16_no_numeric_colon_block_kbd_sticky_and_drawer_find",
       "pass": true,
       "detail": "{'fsOk': True, 'fiFs': 16, 'noNumColon': True, 'plain4Ok': True, 'kbdOn': True, 'barWhileKbd': 'static', 'kbdOff': True, 'barAfterBlur': 'sticky', 'findDrawerClosed': True}"
+    },
+    {
+      "name": "38_dossier_guidance_and_modal_selection_bar_guard",
+      "pass": true,
+      "detail": "{'guideOk': True, 'ledgerGuideOk': True, 'shownWithoutModal': True, 'hiddenWithModal': True}"
     }
   ]
 }
