@@ -64,15 +64,15 @@
             </div>
             <div style="font-size:11px; color:#5d7d68; margin-bottom:4px;">设备日志 ｜ 原始表显摘录</div>
             ${TIMELINE_RECORDS.map((r, idx) => `
-              <div class="prompt-line" style="margin-bottom:5px; padding:4px 8px;">
-                <span style="min-width:150px; color:#7ca388; font-size:11px;">${idx + 1}. ${esc(r.src)}</span>
-                <span style="flex:1; min-width:170px; color:#d5efe0; font-size:11.5px;">${esc(r.raw)}</span>
-                <input type="text" data-tl-kst="${r.id}" value="${esc(state.timelineKst[r.id] || "")}" placeholder="HH:MM" maxlength="8" inputmode="numeric" autocomplete="off" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 76px; min-width:76px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
+              <div class="prompt-line tl-row" style="margin-bottom:5px; padding:4px 8px;">
+                <span class="tl-src" style="min-width:150px; color:#7ca388; font-size:11px;">${idx + 1}. ${esc(r.src)}</span>
+                <span class="tl-raw" style="flex:1; min-width:170px; color:#d5efe0; font-size:11.5px;">${esc(r.raw)}</span>
+                <input type="text" data-tl-kst="${r.id}" value="${esc(state.timelineKst[r.id] || "")}" placeholder="HH:MM" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 82px; min-width:82px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
               </div>
             `).join("")}
-            <div class="prompt-line" style="margin-top:8px;">
+            <div class="prompt-line tl-crew-row" style="margin-top:8px;">
               <span style="color:#e2b04a; font-size:11.5px;">当晚最少执行者人数（含 18F 遥控/打印与现场执行）&gt;</span>
-              <input type="text" data-tl-crew value="${esc(state.timelineCrew || "")}" placeholder="人数" maxlength="2" inputmode="numeric" autocomplete="off" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 64px; min-width:64px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
+              <input type="text" data-tl-crew value="${esc(state.timelineCrew || "")}" placeholder="人数" maxlength="2" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 64px; min-width:64px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
             </div>
             ${state.timelineErr ? `<div style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.timelineErr)}</div>` : ""}
             <div style="text-align:right; margin-top:6px;">
@@ -148,10 +148,12 @@
     el.querySelectorAll("[data-tl-kst]").forEach((inp) => inp.addEventListener("input", () => {
       state.timelineKst = { ...state.timelineKst, [inp.getAttribute("data-tl-kst")]: inp.value };
       state.unlocked.timelineVerified = false; state.timelineErr = "";
+      saveStateDebounced();
     }));
     el.querySelector("[data-tl-crew]")?.addEventListener("input", (e) => {
       state.timelineCrew = e.target.value;
       state.unlocked.timelineVerified = false; state.timelineErr = "";
+      saveStateDebounced();
     });
     const vtl = el.querySelector('[data-role="verify-timeline"]');
     if (vtl && !u.timelineVerified) {
@@ -590,7 +592,7 @@
       const stroke = l.kind === "conflict" ? "#e05a47" : "#4da6ff";
       const rw = Math.max(72, l.label.length * 11 + 14);
       const isEditing = state.boardEditLinkId === l.id;
-      svgLinePaths.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isEditing ? "3.2" : "2.2"}" stroke-dasharray="${l.kind === "conflict" ? "6,4" : "none"}" />`);
+      svgLinePaths.push(`<line data-line-id="${esc(l.id)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isEditing ? "3.2" : "2.2"}" stroke-dasharray="${l.kind === "conflict" ? "6,4" : "none"}" />`);
       svgLinkTags.push(`<g data-link-id="${esc(l.id)}">
         <rect x="${mx - rw / 2}" y="${my - 10}" width="${rw}" height="18" fill="${isEditing ? "#000080" : "#18201b"}" stroke="${stroke}" stroke-width="1" />
         <text x="${mx}" y="${my + 3}" fill="#f7f2e4" font-size="10" font-family="monospace" text-anchor="middle" pointer-events="none">${esc(l.label)}</text>
@@ -765,7 +767,10 @@
         }
       };
       saveLinkBtn.addEventListener("click", commit);
-      inp?.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); commit(); } });
+      inp?.addEventListener("keydown", (ev) => {
+        if (ev.isComposing || ev.keyCode === 229) return;
+        if (ev.key === "Enter") { ev.preventDefault(); commit(); }
+      });
       el.querySelector("#btnToggleLinkKind")?.addEventListener("click", () => {
         const l = state.boardLinks.find((x) => x.id === state.boardEditLinkId);
         if (l) { l.kind = l.kind === "conflict" ? "support" : "conflict"; tone("click"); saveState(); renderAll(); }
@@ -838,7 +843,7 @@
             const a = cards.find((c) => c.id === l.from), b = cards.find((c) => c.id === l.to);
             if (!a || !b) return;
             const x1 = a.x + 107, y1 = a.y + 52, x2 = b.x + 107, y2 = b.y + 52;
-            const line = g.querySelector("line"), rect = g.querySelector("rect"), txt = g.querySelector("text");
+            const line = el.querySelector(`[data-line-id="${l.id}"]`), rect = g.querySelector("rect"), txt = g.querySelector("text");
             if (line) { line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x2); line.setAttribute("y2", y2); }
             if (rect) { rect.setAttribute("x", (x1 + x2) / 2 - Number(rect.getAttribute("width")) / 2); rect.setAttribute("y", (y1 + y2) / 2 - 10); }
             if (txt) { txt.setAttribute("x", (x1 + x2) / 2); txt.setAttribute("y", (y1 + y2) / 2 + 3); }
@@ -879,8 +884,8 @@
         <div class="txt-line ${pwrClipped ? "done" : ""}">? 19F 上天台的门整晚没人刷过，人是怎么从 17F 窗外掉下去的。</div>
         <textarea class="buf-edit" id="conclusionBox" placeholder="写下你对今晚 17F 坠亡是怎么发生的判断……" ${u.act1Sealed ? "disabled" : ""}>${esc(state.conclusionText)}</textarea>
         <div class="seal-keys">
-          <label>车成勋遇害时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM" inputmode="numeric" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
-          <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM" inputmode="numeric" autocomplete="off" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>车成勋遇害时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM (如 21:42)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>校准后 17F 盗刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM (如 21:56)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.act1Sealed ? "disabled" : ""}></label>
         </div>
         <div class="ascii-action" style="margin-top:6px;">
           <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素并写下判断后可封存第一幕。" : "先校好东翼时钟、挂载隐藏设备井，再到 380V 日志里摘录吊篮载重骤降的那一行。")}</span>
@@ -906,8 +911,8 @@
           <div class="txt-line ${u.b2Solved ? "done" : ""}">? 02:30 封锁令真伪、KEEPER_0 真实身份、B2 脉冲坐标与本地消防旁路口令。</div>
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="写下你对 KEEPER_0 真实身份与老姜被困坐标的确认判断……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
           <div class="seal-keys">
-            <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act3Sealed ? "disabled" : ""}></label>
-            <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="门牌号" inputmode="numeric" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
+            <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.act3Sealed ? "disabled" : ""}></label>
+            <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="如 B2-204 或 204" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.act3Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">
             <span>${u.act3Sealed ? "第三幕已封存；请前往 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty 完成 06:00 终审。" : (u.b2Solved ? "假封锁与 B2 营救报文已校验，填准两项关键要素并写下判断后可封存第三幕归档。" : "先在 B2_RESCUE_CONSOLE.tty 拆穿 02:30 封锁令、确认 KEEPER_0 身份，并译出 B2 脉冲门号与 6 位离线消防旁路口令。")}</span>
@@ -1061,6 +1066,14 @@
     if (CLIPPING_PROFILES.some((c) => matchAny(c.name + " " + c.meta + " " + c.text)) || matchAny("OH-019 文成哲 釜山住院 1994.06.14 1994.06.16 采购外勤 灯塔之下")) hits.push({ id: "cast", path: getPath("cast"), snippet: "命中 1994 东海旧案序章与关联人名卡。" });
 
     state.findQuery = raw; state.findHits = hits; state.paneA = "find";
+    mobilePaneTab = "a";
+    const dp = document.getElementById("dirPane");
+    if (dp && dp.classList.contains("open")) {
+      dp.classList.remove("open");
+      if (typeof noteOverlayClose === "function") noteOverlayClose("dirPane");
+    }
+    const fi = document.getElementById("findInput");
+    if (fi && document.activeElement === fi) fi.blur();
     tone("click"); renderAll();
     setStatus(`grep "${raw}": ${hits.length} 条命中` + (terms.length > 1 ? `（已扩展同义概念）` : ""));
   }

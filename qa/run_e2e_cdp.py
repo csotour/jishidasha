@@ -136,6 +136,7 @@ async def run_all():
             await cdp.send("Page.enable")
             await cdp.send("Runtime.enable")
             await cdp.send("Network.enable")
+            await cdp.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
             await cdp.send("Page.navigate", {"url": FILE_URL})
             await asyncio.sleep(1.0)
 
@@ -1067,9 +1068,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.9'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.9'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.9'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.0'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.0'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.0'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1190,7 +1191,7 @@ async def run_all():
               openDoc('js11'); await sleep(50);
               document.querySelector('.ascii-row[data-pidx="4"]').click(); await sleep(20);
               document.querySelector('[data-role="clip-pwr"]').click(); await sleep(50);
-              if (ov()) bad.push('act1');
+              if (ov()) { const w = []; for (const el of document.querySelectorAll('body *')) { const r = el.getBoundingClientRect(); if (r.right > innerWidth + 1 && r.width > 0 && getComputedStyle(el).position !== 'fixed' && !el.closest('.dir-pane') && !el.closest('.modal-bg')) w.push(el.tagName + '#' + el.id + '.' + el.className + ':' + Math.round(r.right) + '/' + Math.round(r.width)); } bad.push('act1:' + document.documentElement.scrollWidth + ':' + w.slice(0,5).join('|')); }
               openDoc('dossier'); await sleep(50);
               setV(document.getElementById('conclusionBox'), '17F 坠亡系 12M 遇害后经外墙吊篮伪造，380V 馈线载荷回升可证。');
               setV(document.getElementById('seal1DeathTime'), '21：42');
@@ -1293,6 +1294,50 @@ async def run_all():
               return { sw: document.documentElement.scrollWidth, iw: innerWidth, bad };
             })()""")
             check("36_mobile_360x800_narrow_android_zero_overflow", not ov360["bad"] and ov360["sw"] <= ov360["iw"] + 1, str(ov360))
+
+            # 37. Mobile 390px input ergonomics: >=16px anti-zoom, no numeric inputmode blocking colon/letters, kbd-open releases sticky, drawer find auto-closes
+            await cdp.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True, "screenWidth": 390, "screenHeight": 844})
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            mob_inp = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              document.getElementById('btnBootEnter')?.click(); await sleep(60);
+              openDoc('dossier'); await sleep(40);
+              const ta = document.getElementById('conclusionBox');
+              const s1d = document.getElementById('seal1DeathTime');
+              const s1s = document.getElementById('seal1SwipeTime');
+              const fsOk = parseFloat(getComputedStyle(ta).fontSize) >= 16
+                && parseFloat(getComputedStyle(s1d).fontSize) >= 16
+                && parseFloat(getComputedStyle(s1s).fontSize) >= 16;
+              const noNumColon = s1d.getAttribute('inputmode') !== 'numeric' && s1s.getAttribute('inputmode') !== 'numeric';
+              // Plain 4-digit HHMM without colon should also pass Act 1 seal check
+              const plain4Ok = hasAct1SealKeys({ seal1DeathTime: '2142', seal1SwipeTime: '2156' });
+              // Focus triggers body.kbd-open and releases sticky .ascii-action; blur restores sticky
+              s1d.focus(); await sleep(40);
+              const kbdOn = document.body.classList.contains('kbd-open');
+              const barWhileKbd = getComputedStyle(document.querySelector('#paneABody .ascii-action')).position;
+              s1d.blur(); await sleep(180);
+              const kbdOff = !document.body.classList.contains('kbd-open');
+              const barAfterBlur = getComputedStyle(document.querySelector('#paneABody .ascii-action')).position;
+              // Mobile drawer grep submit auto-closes drawer and blurs input
+              document.getElementById('btnMobDir').click(); await sleep(40);
+              const fi = document.getElementById('findInput');
+              const fiFs = parseFloat(getComputedStyle(fi).fontSize);
+              fi.focus(); fi.value = '吊篮';
+              document.getElementById('findForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              await sleep(60);
+              const findDrawerClosed = !document.getElementById('dirPane').classList.contains('open') && state.paneA === 'find' && document.activeElement !== fi;
+              return { fsOk, fiFs, noNumColon, plain4Ok, kbdOn, barWhileKbd, kbdOff, barAfterBlur, findDrawerClosed };
+            })()""")
+            check(
+                "37_mobile_390px_input_font16_no_numeric_colon_block_kbd_sticky_and_drawer_find",
+                mob_inp["fsOk"] and mob_inp["fiFs"] >= 16 and mob_inp["noNumColon"] and mob_inp["plain4Ok"]
+                and mob_inp["kbdOn"] and mob_inp["barWhileKbd"] == "static"
+                and mob_inp["kbdOff"] and mob_inp["barAfterBlur"] == "sticky"
+                and mob_inp["findDrawerClosed"],
+                str(mob_inp),
+            )
 
             await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
             await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})

@@ -376,7 +376,7 @@
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
+    if (e.isComposing || e.keyCode === 229) return;
     if (!state.bootSeen && !document.getElementById("bootOverlay").classList.contains("hidden")) {
       if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnBootEnter").click(); }
       return;
@@ -430,8 +430,14 @@
   });
   document.getElementById("btnCloseSave").addEventListener("click", () => { saveModal.classList.remove("open"); noteOverlayClose("saveModal"); });
   document.getElementById("btnCopySave").addEventListener("click", () => {
-    const b = document.getElementById("exportBox"); b.select();
-    const fallback = () => { try { document.execCommand("copy"); setStatus("记录串已复制。"); } catch (e2) { setStatus("复制受限，请手动全选复制。", "err"); } };
+    const b = document.getElementById("exportBox");
+    const fallback = () => {
+      try {
+        b.focus(); b.select(); b.setSelectionRange(0, b.value.length);
+        document.execCommand("copy");
+        setStatus("记录串已复制。");
+      } catch (e2) { setStatus("复制受限，请手动全选复制。", "err"); }
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(b.value).then(() => setStatus("记录串已复制。")).catch(fallback);
     } else fallback();

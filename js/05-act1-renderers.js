@@ -183,7 +183,7 @@
       </div>
     `;
     const inp = el.querySelector("[data-plc-cmd]");
-    if (inp) inp.addEventListener("input", () => { state.plcCmd = inp.value; });
+    if (inp) inp.addEventListener("input", () => { state.plcCmd = inp.value; saveStateDebounced(); });
     const form = el.querySelector('[data-role="plc-form"]');
     if (form && !mounted) {
       form.addEventListener("submit", (e) => {

@@ -51,23 +51,23 @@
         <form data-role="b2-form">
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">02:30 广播对应标准时&gt;</span>
-            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM KST" inputmode="numeric" autocomplete="off" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM (如 02:41 或 0241)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">伪造封锁令实际操作人&gt;</span>
-            <input type="text" data-b2="lockBy" value="${esc(solved ? "徐明泽" : state.b2LockBy)}" placeholder="3 字姓名" autocomplete="off" spellcheck="false" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="lockBy" value="${esc(solved ? "徐明泽" : state.b2LockBy)}" placeholder="3 字姓名" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">KEEPER_0 姓名&gt;</span>
-            <input type="text" data-b2="name" value="${esc(solved ? "崔恩贞（郑秀妍）" : state.b2Name)}" placeholder="原名或现名均可" autocomplete="off" spellcheck="false" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="name" value="${esc(solved ? "崔恩贞（郑秀妍）" : state.b2Name)}" placeholder="原名或现名均可" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">B2 冷库本地门号&gt;</span>
-            <input type="text" data-b2="door" value="${esc(solved ? "B2-204" : state.b2Door)}" placeholder="3 位门号 (如 B2-XXX)" inputmode="numeric" autocomplete="off" autocapitalize="characters" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="door" value="${esc(solved ? "B2-204" : state.b2Door)}" placeholder="3 位门号 (如 B2-XXX 或 XXX)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">6 位消防旁路口令&gt;</span>
-            <input type="text" data-b2="code" value="${esc(solved ? "204248" : state.b2Code)}" placeholder="门号3位 + 本地算法校验3位" inputmode="numeric" autocomplete="off" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="code" value="${esc(solved ? "204248" : state.b2Code)}" placeholder="门号3位 + 本地算法校验3位" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${solved ? "disabled" : ""}>
           </div>
           ${state.b2Err ? `<div style="color:#e06458; font-size:12px; margin-bottom:10px;">${esc(state.b2Err)}</div>` : ""}
           <div class="ascii-action">
@@ -89,6 +89,7 @@
       else if (k === "lockTime") state.b2LockTime = inp.value;
       else if (k === "lockBy") state.b2LockBy = inp.value;
       else state.b2Code = inp.value;
+      saveStateDebounced();
     }));
 
     const goBtn = el.querySelector('[data-role="go-dispatch"]');
@@ -108,8 +109,8 @@
         const okName = nm.includes("崔恩贞") || nm.includes("郑秀妍");
         const okDoor = dr === "204" || dr === "B2-204" || dr === "B2204";
         const okCode = cd === "204248";
-        const ltMatch = lt.match(/^(?:0?2:([0-5]\d)|2([0-5]\d))(?::([0-5]\d))?$/);
-        const okLockTime = !!ltMatch && (ltMatch[1] || ltMatch[2]) === "41" && (!ltMatch[3] || ltMatch[3] === "00");
+        const ltMatch = lt.match(/^0?2:?([0-5]\d)(?::([0-5]\d))?$/);
+        const okLockTime = !!ltMatch && ltMatch[1] === "41" && (!ltMatch[2] || ltMatch[2] === "00");
         const okLockBy = lb.includes("徐明泽");
         const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {

@@ -108,9 +108,12 @@
         if (v === "BUILD" || v === "BRIBE" || v === "LEGIT") s.ledgerTags[r.id] = v;
       });
     }
+    s.plcCmd = str(p.plcCmd, "", 80);
     s.b2Name = str(p.b2Name, "", 24);
     s.b2Door = str(p.b2Door, "", 16);
     s.b2Code = str(p.b2Code, "", 16);
+    s.b2LockTime = str(p.b2LockTime, "", 24);
+    s.b2LockBy = str(p.b2LockBy, "", 24);
     s.b2Err = str(p.b2Err, "", 400);
     const validCards = ["c1", "c2", "c3", "c4", "c5", "c6"];
     const normHm = (v) => {
@@ -217,7 +220,7 @@
   function hasAct1SealKeys(s) {
     const t1 = normWide(s.seal1DeathTime).replace(/\s+/g, "").replace(/KST$/, "");
     const t2 = normWide(s.seal1SwipeTime).replace(/\s+/g, "").replace(/KST$/, "");
-    return /^21:42(?::00)?$/.test(t1) && /^21:56(?::00)?$/.test(t2);
+    return /^21:?42(?::00)?$/.test(t1) && /^21:?56(?::00)?$/.test(t2);
   }
   function hasAct2SealKeys(s) {
     const amt = normWide(s.seal2Amount).replace(/\s+/g, "").replace(/亿韩元|亿元|亿$/, "");
@@ -371,9 +374,14 @@
   let state = loadState();
   const navHist = [state.paneA || "js04"];
   let navPos = 0;
+  let _saveStateTimer = null;
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     if (state && state.achievedEndings && (state.achievedEndings.A || state.achievedEndings.B || state.achievedEndings.C)) {
       state.achievedEndings = persistEndingArchive(state.achievedEndings);
     }
+  }
+  function saveStateDebounced() {
+    if (_saveStateTimer) clearTimeout(_saveStateTimer);
+    _saveStateTimer = setTimeout(() => { _saveStateTimer = null; saveState(); }, 280);
   }
