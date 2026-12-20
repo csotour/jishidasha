@@ -1,6 +1,6 @@
 {
-  "passed": 63,
-  "total": 63,
+  "passed": 64,
+  "total": 64,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -316,6 +316,11 @@
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
       "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 547, 'bottom': 813, 'vh': 844}"
+    },
+    {
+      "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
+      "pass": true,
+      "detail": "{'pos': 'sticky', 'dvh': '844px', 'vh': 844, 'r0Bottom': 691, 'r1Top': 615, 'r1Bottom': 691}"
     }
   ]
 }

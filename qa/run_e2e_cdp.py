@@ -1067,9 +1067,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.7'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.7'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.7'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.8'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.8'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.8'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1123,6 +1123,21 @@ async def run_all():
             after = await cdp.js("(() => { const el = document.getElementById('paneABody'); return { top: Math.round(el.scrollTop), bottom: Math.round(el.getBoundingClientRect().bottom), vh: innerHeight }; })()")
             touch_ok = geom["scrollH"] > geom["clientH"] + 50 and geom["bottom"] <= geom["vh"] + 2 and after["top"] > 40 and after["bottom"] <= after["vh"] + 2
             check("31_mobile_390px_long_doc_real_touch_swipe_scrolls", touch_ok, f"geom={geom}, after={after}")
+
+            # 32. Mobile 390px sticky bottom action bar on long forms + dvh viewport (Qiming-style mobile UX)
+            sticky_chk = await cdp.js("""(() => {
+              openDoc('js07');
+              const pb = document.getElementById('paneABody');
+              pb.scrollTop = 0;
+              const bar = pb.querySelector('.ascii-action');
+              const cs = getComputedStyle(bar);
+              const r0 = bar.getBoundingClientRect();
+              pb.scrollTop = pb.scrollHeight;
+              const r1 = bar.getBoundingClientRect();
+              return { pos: cs.position, dvh: getComputedStyle(document.body).height, vh: innerHeight, r0Bottom: Math.round(r0.bottom), r1Top: Math.round(r1.top), r1Bottom: Math.round(r1.bottom) };
+            })()""")
+            sticky_ok = sticky_chk["pos"] == "sticky" and sticky_chk["r0Bottom"] <= sticky_chk["vh"] + 2 and sticky_chk["r1Bottom"] <= sticky_chk["vh"] + 2 and sticky_chk["r1Top"] >= 100
+            check("32_mobile_390px_sticky_action_bar_visible_without_scrolling", sticky_ok, str(sticky_chk))
             await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
             await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
 
