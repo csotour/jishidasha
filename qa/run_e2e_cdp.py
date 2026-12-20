@@ -1067,9 +1067,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.6'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.6'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.6'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.7'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.7'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.7'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1097,6 +1097,34 @@ async def run_all():
               return ok;
             })()""")
             check("30_part2_audit_persists_across_reset_independent", p2_audit)
+
+            # 31. Mobile 390x844 real CDP touch-swipe scroll on long document (prevents flex min-height:auto clipping regression)
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True, "screenWidth": 390, "screenHeight": 844})
+            await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+            await cdp.send("Page.enable")
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            geom = await cdp.js("""(() => {
+              document.getElementById('btnSkipBoot')?.click();
+              document.getElementById('btnBootEnter')?.click();
+              openDoc('g_diary');
+              const el = document.getElementById('paneABody');
+              el.scrollTop = 0;
+              const b = el.getBoundingClientRect();
+              return { x: Math.round(b.left + b.width / 2), y0: Math.round(Math.min(b.bottom - 30, innerHeight - 80)), y1: Math.round(Math.max(b.top + 30, 80)), clientH: el.clientHeight, scrollH: el.scrollHeight, bottom: Math.round(b.bottom), vh: innerHeight };
+            })()""")
+            await cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": geom["x"], "y": geom["y0"]}]})
+            for step in range(1, 9):
+                yy = geom["y0"] + (geom["y1"] - geom["y0"]) * step / 8
+                await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": geom["x"], "y": yy}]})
+                await asyncio.sleep(0.02)
+            await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            await asyncio.sleep(0.35)
+            after = await cdp.js("(() => { const el = document.getElementById('paneABody'); return { top: Math.round(el.scrollTop), bottom: Math.round(el.getBoundingClientRect().bottom), vh: innerHeight }; })()")
+            touch_ok = geom["scrollH"] > geom["clientH"] + 50 and geom["bottom"] <= geom["vh"] + 2 and after["top"] > 40 and after["bottom"] <= after["vh"] + 2
+            check("31_mobile_390px_long_doc_real_touch_swipe_scrolls", touch_ok, f"geom={geom}, after={after}")
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
+            await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
 
     finally:
         proc.terminate()

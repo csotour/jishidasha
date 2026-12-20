@@ -359,6 +359,7 @@
   .stage {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     gap: 4px;
     background: var(--win-face);
@@ -367,6 +368,7 @@
   .pane {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -407,7 +409,10 @@
   .pane-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pane-body {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     padding: 16px 18px 28px;
     user-select: text;
     background: var(--win-desk);
@@ -903,10 +908,10 @@
   .mobile-pane-tabs { display: none; }
   @media (max-width: 960px) {
     .pane.right, .desk-only { display: none; }
-    .stage { flex-wrap: wrap; gap: 0; }
+    .stage { flex-direction: column; flex-wrap: nowrap; gap: 0; min-height: 0; }
     .mobile-pane-tabs {
       display: flex; gap: 4px; padding: 3px 4px; background: var(--win-face);
-      border-bottom: 1px solid #808080; flex: 0 0 100%; box-sizing: border-box;
+      border-bottom: 1px solid #808080; flex: 0 0 auto; width: 100%; box-sizing: border-box;
     }
     .mobile-pane-tabs[hidden] { display: none; }
     .mpt-btn {
@@ -917,8 +922,9 @@
     }
     .mpt-btn.on { background: #000080; color: #fff; font-weight: 700; border-color: #000040 #808080 #808080 #000040; }
     .mpt-btn.mpt-swap { flex: 0 0 auto; }
+    .stage .pane { flex: 1 1 0; min-height: 0; width: 100%; }
     .stage.mobile-show-b #paneA { display: none; }
-    .stage.mobile-show-b #paneB.right { display: flex !important; }
+    .stage.mobile-show-b #paneB.right { display: flex !important; flex: 1 1 0; min-height: 0; width: 100%; }
   }
   @media (max-width: 800px) {
     *::-webkit-scrollbar { width: 10px; height: 10px; }
