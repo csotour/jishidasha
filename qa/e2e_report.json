@@ -1,6 +1,6 @@
 {
-  "passed": 64,
-  "total": 64,
+  "passed": 68,
+  "total": 68,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -315,12 +315,32 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 547, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 711, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
       "pass": true,
       "detail": "{'pos': 'sticky', 'dvh': '844px', 'vh': 844, 'r0Bottom': 691, 'r1Top': 615, 'r1Bottom': 691}"
+    },
+    {
+      "name": "33_soft_keyboard_resize_keeps_input_focus_and_dom",
+      "pass": true,
+      "detail": "True, True, {'kept': True, 'conclusion': '17F 坠亡系 12M 遇害后吊篮伪造', 't1': '21：42', 't2': '21:56'}"
+    },
+    {
+      "name": "34_full_playthrough_390px_with_mobile_keyboards_and_zero_overflow",
+      "pass": true,
+      "detail": "{'ending': 'C', 'bad': [], 'overflowNow': False}"
+    },
+    {
+      "name": "35_mobile_390px_drawer_dual_tabs_and_modals_no_overflow",
+      "pass": true,
+      "detail": "{'drawerOpened': True, 'drawerClosed': True, 'tabsVisible': True, 'onB': True, 'draftKept': True, 'bad': []}"
+    },
+    {
+      "name": "36_mobile_360x800_narrow_android_zero_overflow",
+      "pass": true,
+      "detail": "{'sw': 360, 'iw': 360, 'bad': []}"
     }
   ]
 }

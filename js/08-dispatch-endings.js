@@ -893,7 +893,7 @@
           <textarea class="buf-edit" id="conclusionAct2Box" placeholder="写下你对济世大厦地皮资金来源与政治庇护关系的判断……" ${u.act2Sealed ? "disabled" : ""}>${esc(state.conclusionAct2)}</textarea>
           <div class="seal-keys">
             <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" inputmode="decimal" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
-            <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+            <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act2Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">
             <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，填准两项关键要素并写下判断后可封存第二幕。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 完成 6 笔穿透核验。")}</span>
@@ -906,7 +906,7 @@
           <div class="txt-line ${u.b2Solved ? "done" : ""}">? 02:30 封锁令真伪、KEEPER_0 真实身份、B2 脉冲坐标与本地消防旁路口令。</div>
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="写下你对 KEEPER_0 真实身份与老姜被困坐标的确认判断……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
           <div class="seal-keys">
-            <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
+            <label>寄件人本名或现名<input type="text" id="seal3Sender" value="${esc(state.seal3Sender)}" placeholder="姓名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act3Sealed ? "disabled" : ""}></label>
             <label>被困门牌<input type="text" id="seal3Door" value="${esc(state.seal3Door)}" placeholder="门牌号" inputmode="numeric" autocomplete="off" ${u.act3Sealed ? "disabled" : ""}></label>
           </div>
           <div class="ascii-action" style="margin-top:6px;">

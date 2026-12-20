@@ -376,6 +376,7 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
     if (!state.bootSeen && !document.getElementById("bootOverlay").classList.contains("hidden")) {
       if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnBootEnter").click(); }
       return;
@@ -498,6 +499,8 @@
     let txt = "", selTimer = null, lastAct = 0;
     function hide() { bar.classList.remove("show"); }
     function updateSel(e) {
+      const ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { hide(); return; }
       if (e && e.target && e.target.closest && (e.target.closest("#selBar") || e.target.closest("input,textarea,button"))) return;
       const sel = window.getSelection();
       const anchorEl = sel && sel.anchorNode ? sel.anchorNode.parentElement : null;

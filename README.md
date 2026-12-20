@@ -2,7 +2,7 @@
 
 ## 目录结构（与第一部一致的多文件静态结构，无单文件内嵌版）
 
-- `index.html`：多文件入口（`?v=3.5.8` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
+- `index.html`：多文件入口（`?v=3.5.9` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
 - `css/style.css`：全部 Win95/NT4 浮雕窗口、VT100 绿磷光终端、纸质卷宗与移动端双页签样式。
 - `js/`：10 个有序经典脚本（与第一部一致，顶层 `"use strict"` 共享全局词法作用域）：
   - `01-constants-data.js`：常量、检索同义词、四幕静态卷宗与日志数据；
@@ -18,7 +18,7 @@
 - `assets/images/`：26 张档案摄影与排版合成证物图（统一语义化 `ev_*_web.jpg` 命名，宽度 ≤ 880px）。
 - `assets/audio/`：6 条实录 MP3 音效/环境底噪；`assets/video/`：3 段实拍 MP4 过场视频。
 - `tools/gen_assets.py`：5 张程序排版合成证物图（1990 更名抄件、18F 股东名册、蓝复写底联、17F 遗书、1982 焦边残页）生成与宽度规范化脚本。
-- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.5.8.zip` 并跑官方 `selfcheck.py`。
+- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.5.9.zip` 并跑官方 `selfcheck.py`。
 - `tools/static_check.js`：静态校验脚本（模块语法、`?v=` 同步、资源完整性、0 Base64 媒体内嵌、图片宽度 ≤ 880px、0 韩文、0 外网请求、核心正史锚点、悬空 ID）。
 - `qa/run_e2e_cdp.py` + `qa/e2e_report.json`：跨平台无头浏览器 E2E 自动化测试与最新实测报告。
 - `docs/第二部剧本_v1.md`：第二部剧本与分幕设计。
@@ -61,7 +61,7 @@ python qa/run_e2e_cdp.py
 # 3. 需要重新生成 5 张程序合成证物图时运行（日常改文案无需运行）
 python tools/gen_assets.py
 
-# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.5.8.zip + 官方自检
+# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.5.9.zip + 官方自检
 python tools/build_release.py
 ```
 

@@ -1067,9 +1067,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.8'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.8'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.8'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.5.9'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.5.9'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.5.9'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1138,6 +1138,162 @@ async def run_all():
             })()""")
             sticky_ok = sticky_chk["pos"] == "sticky" and sticky_chk["r0Bottom"] <= sticky_chk["vh"] + 2 and sticky_chk["r1Bottom"] <= sticky_chk["vh"] + 2 and sticky_chk["r1Top"] >= 100
             check("32_mobile_390px_sticky_action_bar_visible_without_scrolling", sticky_ok, str(sticky_chk))
+
+            # 33. Soft-keyboard height-only resize MUST NOT destroy focused inputs or dismiss typing (player video bug)
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            await cdp.js("document.getElementById('btnBootEnter')?.click(); openDoc('dossier');")
+            await asyncio.sleep(0.15)
+            kb_step1 = await cdp.js("""(() => {
+              const ta = document.getElementById('conclusionBox');
+              ta.focus();
+              window.__kbNode = ta;
+              return document.activeElement === ta;
+            })()""")
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 500, "deviceScaleFactor": 2, "mobile": True, "screenWidth": 390, "screenHeight": 844})
+            await asyncio.sleep(0.35)
+            kb_step2 = await cdp.js("""(() => {
+              const ta = document.getElementById('conclusionBox');
+              const kept = document.activeElement === ta && ta === window.__kbNode && ta.isConnected;
+              ta.value = '17F 坠亡系 12M 遇害后吊篮伪造'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+              document.getElementById('seal1DeathTime').focus();
+              return kept;
+            })()""")
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True, "screenWidth": 390, "screenHeight": 844})
+            await asyncio.sleep(0.35)
+            kb_step3 = await cdp.js("""(() => {
+              const inp = document.getElementById('seal1DeathTime');
+              const kept = document.activeElement === inp;
+              inp.value = '21：42'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+              document.getElementById('seal1SwipeTime').focus();
+              document.getElementById('seal1SwipeTime').value = '21:56'; document.getElementById('seal1SwipeTime').dispatchEvent(new Event('input', { bubbles: true }));
+              return { kept, conclusion: state.conclusionText, t1: state.seal1DeathTime, t2: state.seal1SwipeTime };
+            })()""")
+            check("33_soft_keyboard_resize_keeps_input_focus_and_dom", kb_step1 and kb_step2 and kb_step3["kept"] and kb_step3["conclusion"].startswith("17F"), f"{kb_step1}, {kb_step2}, {kb_step3}")
+
+            # 34. Full 4-act playthrough at 390x844 WITH keyboard height resizes + full-width punctuation (12。00 / 21：42) + zero overflow on every screen
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            mob_play = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              const setV = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+              const ov = () => document.documentElement.scrollWidth > innerWidth + 1;
+              const bad = [];
+              document.getElementById('btnBootEnter').click(); await sleep(80);
+              if (ov()) bad.push('boot');
+              openDoc('js07'); await sleep(50);
+              document.querySelector('[data-clk="5"]').click(); document.querySelector('[data-clk="5"]').click(); document.querySelector('[data-clk="1"]').click();
+              document.querySelector('[data-role="apply-clk"]').click(); await sleep(50);
+              openDoc('js10'); await sleep(50);
+              setV(document.querySelector('[data-plc-cmd]'), 'js－0412　12m');
+              document.querySelector('[data-role="plc-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await sleep(50);
+              openDoc('js11'); await sleep(50);
+              document.querySelector('.ascii-row[data-pidx="4"]').click(); await sleep(20);
+              document.querySelector('[data-role="clip-pwr"]').click(); await sleep(50);
+              if (ov()) bad.push('act1');
+              openDoc('dossier'); await sleep(50);
+              setV(document.getElementById('conclusionBox'), '17F 坠亡系 12M 遇害后经外墙吊篮伪造，380V 馈线载荷回升可证。');
+              setV(document.getElementById('seal1DeathTime'), '21：42');
+              setV(document.getElementById('seal1SwipeTime'), '21:56');
+              document.getElementById('btnSeal1').click(); await sleep(80); closeCutscene(); await sleep(50);
+              if (ov()) bad.push('dossier1');
+              openDoc('ledger'); await sleep(50);
+              const rows = LEDGER_ROWS;
+              for (let i = 0; i < rows.length; i++) {
+                document.querySelector('[data-lidx="' + i + '"]').click();
+                document.querySelector(rows[i].truth === 'NONE' ? '[data-set-tag=""]' : '[data-set-tag="' + rows[i].truth + '"]').click();
+              }
+              document.querySelector('[data-role="verify-ledger"]').click(); await sleep(60);
+              if (ov()) bad.push('ledger');
+              openDoc('dossier'); await sleep(50);
+              setV(document.getElementById('conclusionAct2Box'), '12 亿经空壳过桥户穿透为 7.50 亿建楼与 4.50 亿离岸暗股。');
+              setV(document.getElementById('seal2Amount'), '12。00');
+              setV(document.getElementById('seal2Platform'), 'lighthouse-hk');
+              document.getElementById('btnSeal2').click(); await sleep(80);
+              document.getElementById('btnHijackClose').click(); await sleep(50);
+              if (ov()) bad.push('dossier2');
+              openDoc('b2tty'); await sleep(50);
+              setV(document.querySelector('[data-b2="lockTime"]'), '02：41');
+              setV(document.querySelector('[data-b2="lockBy"]'), '徐明泽');
+              setV(document.querySelector('[data-b2="name"]'), '崔恩贞');
+              setV(document.querySelector('[data-b2="door"]'), 'b2-204');
+              setV(document.querySelector('[data-b2="code"]'), '204248');
+              document.querySelector('[data-role="b2-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await sleep(80);
+              closeCutscene(); await sleep(50);
+              document.getElementById('revealFlash')?.click(); await sleep(50);
+              if (ov()) bad.push('b2tty');
+              openDoc('dossier'); await sleep(50);
+              setV(document.getElementById('conclusionAct3Box'), '寄件人为崔恩贞（郑秀妍），02:41 假封锁系徐明泽冒签，被困 B2-204。');
+              setV(document.getElementById('seal3Sender'), '崔恩贞');
+              setV(document.getElementById('seal3Door'), '204');
+              document.getElementById('btnSeal3').click(); await sleep(60);
+              openDoc('dispatch'); await sleep(50);
+              document.querySelector('[data-scope="full"]').click();
+              document.querySelector('[data-toggle="wire"]').click();
+              document.querySelector('[data-toggle="fire"]').click(); await sleep(40);
+              const kst = { c1: '21:36', c2: '21:44', c3: '21:54', c4: '21:56', c5: '22:09', c6: '22:15' };
+              for (const k of Object.keys(kst)) setV(document.querySelector('[data-tl-kst="' + k + '"]'), kst[k]);
+              setV(document.querySelector('[data-tl-crew]'), '2');
+              document.querySelector('[data-role="verify-timeline"]').click(); await sleep(50);
+              for (const p of [['equity','raw_equity'], ['murder17f','raw_pwr'], ['lockdownB2','raw_session']]) {
+                document.querySelector('[data-wc-pick="' + p[0] + '"]').click();
+                document.querySelector('[data-wc-set="' + p[0] + ':' + p[1] + '"]').click();
+              }
+              document.querySelector('[data-role="verify-wire"]').click(); await sleep(50);
+              if (ov()) bad.push('dispatch');
+              document.querySelector('[data-role="exec-dispatch"]').click(); await sleep(100);
+              closeCutscene(); await sleep(60);
+              if (ov()) bad.push('ending');
+              return { ending: state.ending, bad, overflowNow: ov() };
+            })()""")
+            check("34_full_playthrough_390px_with_mobile_keyboards_and_zero_overflow", mob_play["ending"] == "C" and not mob_play["bad"] and not mob_play["overflowNow"], str(mob_play))
+
+            # 35. Mobile directory drawer, dual-pane tabs keep inputs, modals & 360x800 narrow viewport zero overflow
+            await cdp.js("localStorage.clear()")
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            mob_misc = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              document.getElementById('btnBootEnter').click(); await sleep(60);
+              // Drawer
+              document.getElementById('btnMobDir').click(); await sleep(40);
+              const drawerOpened = document.querySelector('.dir-pane').classList.contains('open');
+              document.querySelector('.dir-pane [data-doc="js01"]').click(); await sleep(50);
+              const drawerClosed = !document.querySelector('.dir-pane').classList.contains('open') && state.paneA === 'js01';
+              // Dual-pane tabs keep input draft
+              openDoc('dossier'); await sleep(40);
+              const ta = document.getElementById('conclusionBox');
+              ta.value = '手机草稿保留测试'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+              state.paneB = 'js01'; state.splitOpen = true; renderPanes(); await sleep(40);
+              const tabsVisible = !document.getElementById('mobilePaneTabs').hidden;
+              document.getElementById('mptTabB').click(); await sleep(40);
+              const onB = document.getElementById('stagePanes').classList.contains('mobile-show-b');
+              document.getElementById('mptTabA').click(); await sleep(40);
+              const draftKept = document.getElementById('conclusionBox').value === '手机草稿保留测试';
+              // Modals zero overflow
+              const ov = () => document.documentElement.scrollWidth > innerWidth + 1;
+              const bad = [];
+              document.getElementById('btnSave').click(); await sleep(30); if (ov()) bad.push('save'); document.getElementById('btnCloseSave').click();
+              document.getElementById('btnHint').click(); await sleep(30); if (ov()) bad.push('hint'); document.getElementById('btnHintClose').click();
+              document.getElementById('btnAudit').click(); await sleep(30); if (ov()) bad.push('audit'); document.getElementById('btnAuditClose').click();
+              openDoc('board'); await sleep(40); if (ov()) bad.push('board');
+              return { drawerOpened, drawerClosed, tabsVisible, onB, draftKept, bad };
+            })()""")
+            check("35_mobile_390px_drawer_dual_tabs_and_modals_no_overflow", mob_misc["drawerOpened"] and mob_misc["drawerClosed"] and mob_misc["tabsVisible"] and mob_misc["onB"] and mob_misc["draftKept"] and not mob_misc["bad"], str(mob_misc))
+
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 360, "height": 800, "deviceScaleFactor": 2, "mobile": True, "screenWidth": 360, "screenHeight": 800})
+            await cdp.send("Page.reload", {"ignoreCache": True})
+            await asyncio.sleep(0.8)
+            ov360 = await cdp.js("""(() => {
+              document.getElementById('btnBootEnter')?.click();
+              const ov = () => document.documentElement.scrollWidth > innerWidth + 1;
+              const bad = [];
+              if (ov()) bad.push('boot');
+              for (const id of ['dossier', 'js07', 'ledger', 'dispatch', 'board']) { try { openDoc(id); if (ov()) bad.push(id); } catch (e) {} }
+              return { sw: document.documentElement.scrollWidth, iw: innerWidth, bad };
+            })()""")
+            check("36_mobile_360x800_narrow_android_zero_overflow", not ov360["bad"] and ov360["sw"] <= ov360["iw"] + 1, str(ov360))
+
             await cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
             await cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
 
