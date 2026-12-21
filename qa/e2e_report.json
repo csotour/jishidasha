@@ -1,6 +1,6 @@
 {
-  "passed": 70,
-  "total": 70,
+  "passed": 71,
+  "total": 71,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -315,7 +315,7 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 711, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 547, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
@@ -351,6 +351,11 @@
       "name": "38_dossier_guidance_and_modal_selection_bar_guard",
       "pass": true,
       "detail": "{'guideOk': True, 'ledgerGuideOk': True, 'shownWithoutModal': True, 'hiddenWithModal': True}"
+    },
+    {
+      "name": "39_selection_bar_yields_to_contextmenu_and_copy",
+      "pass": true,
+      "detail": "{'shown1': True, 'hidCtx': True, 'shown2': True, 'hidCopy': True}"
     }
   ]
 }

@@ -1068,9 +1068,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.1'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.1'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.1'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.2'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.2'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.2'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1369,6 +1369,28 @@ async def run_all():
               return { guideOk, ledgerGuideOk, shownWithoutModal, hiddenWithModal };
             })()""")
             check("38_dossier_guidance_and_modal_selection_bar_guard", sel_guard["guideOk"] and sel_guard["ledgerGuideOk"] and sel_guard["shownWithoutModal"] and sel_guard["hiddenWithModal"], str(sel_guard))
+
+            # 39. Selection bar yields to native contextmenu (right-click) and copy (Ctrl+C)
+            sel_yield = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              openDoc('js01'); await sleep(50);
+              const row = document.querySelector('#paneABody p') || document.getElementById('paneABody');
+              const tn = row.firstChild && row.firstChild.nodeType === 3 ? row.firstChild : row;
+              const range = document.createRange(); range.setStart(tn, 0); range.setEnd(tn, Math.min(12, tn.textContent.length));
+              const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+              document.dispatchEvent(new Event('selectionchange')); await sleep(220);
+              const bar = document.getElementById('selBar');
+              const shown1 = bar.classList.contains('show');
+              document.getElementById('paneABody').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(40);
+              const hidCtx = !bar.classList.contains('show');
+              document.dispatchEvent(new Event('selectionchange')); await sleep(220);
+              const shown2 = bar.classList.contains('show');
+              document.dispatchEvent(new Event('copy', { bubbles: true, cancelable: true })); await sleep(40);
+              const hidCopy = !bar.classList.contains('show');
+              sel.removeAllRanges();
+              return { shown1, hidCtx, shown2, hidCopy };
+            })()""")
+            check("39_selection_bar_yields_to_contextmenu_and_copy", sel_yield["shown1"] and sel_yield["hidCtx"] and sel_yield["shown2"] and sel_yield["hidCopy"], str(sel_yield))
 
     finally:
         proc.terminate()

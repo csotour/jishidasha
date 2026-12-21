@@ -514,9 +514,12 @@
       const inPane = (e && e.target && e.target.closest && e.target.closest(".pane-body")) || (anchorEl && anchorEl.closest(".pane-body"));
       if (!inPane) { hide(); return; }
       setTimeout(() => {
+        if (document.querySelector(".modal-bg.open, .reveal-flash.show")) { hide(); return; }
         const s = window.getSelection();
         const t = s ? s.toString().replace(/\s+/g, " ").trim() : "";
         if (!t || t.length > 52 || !s.rangeCount) { hide(); return; }
+        // Skip re-layout when the same selection is already shown (avoids flicker with browser native menu)
+        if (bar.classList.contains("show") && t === txt) return;
         const r = s.getRangeAt(0).getBoundingClientRect();
         if (!r || (!r.width && !r.height)) { hide(); return; }
         txt = t; bar.classList.add("show");
@@ -529,6 +532,9 @@
     document.addEventListener("selectionchange", (e) => { if (selTimer) clearTimeout(selTimer); selTimer = setTimeout(() => updateSel(e), 140); });
     document.addEventListener("scroll", hide, { capture: true, passive: true });
     document.addEventListener("mousedown", (e) => { if (!e.target.closest("#selBar")) hide(); });
+    // Yield to native right-click menu and copy action
+    document.addEventListener("contextmenu", hide, { passive: true });
+    document.addEventListener("copy", hide, { passive: true });
     const act = (fn) => (e) => {
       if (e) e.preventDefault();
       const now = Date.now(); if (now - lastAct < 120) return; lastAct = now; fn();
