@@ -73,11 +73,14 @@
 
     const ft = state.ending ? "1997-11-22 06:00 KST"
       : state.unlocked.b2Solved ? "1997-11-22 04:30 KST"
-      : state.unlocked.act2Sealed ? "1997-11-22 02:45 KST"
+      : state.unlocked.act2Sealed ? "1997-11-22 02:50 KST"
+      : state.unlocked.act2Verified ? "1997-11-22 02:26 KST"
       : state.unlocked.act1Sealed ? "1997-11-22 01:15 KST"
       : "1997-11-21 23:45 KST";
     document.getElementById("footTime").textContent = ft;
 
+    const split = document.getElementById("btnSplit");
+    split.textContent = state.paneA === "js07" && !state.unlocked.eastSynced ? "[分屏]" : "[F2 分屏]";
     document.getElementById("btnSplit").classList.toggle("on", !!state.splitOpen);
     document.getElementById("btnSound").textContent = state.soundOn ? "[音:开]" : "[音:关]";
     document.getElementById("btnHum").textContent = (state.humOn && state.soundOn) ? "[低鸣:开]" : "[低鸣:关]";
@@ -116,7 +119,12 @@
     if (state.splitOpen && !state.paneB) state.paneB = state.paneA === "js01" ? "js04" : "js01";
     saveState(); renderPanes();
   });
+  const NON_PIN_RIGHT_DOCS = new Set(["dossier", "board", "dispatch", "find", "endingView"]);
   document.getElementById("btnPinRight").addEventListener("click", () => {
+    if (NON_PIN_RIGHT_DOCS.has(state.paneA)) {
+      tone("err"); setStatus("当前工作台仅支持在主栏操作，请选择原始卷宗或日志放到对照栏。", "err");
+      return;
+    }
     tone("click"); state.paneB = state.paneA; state.splitOpen = true;
     const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
     mobilePaneTab = narrow ? "b" : "a";
@@ -125,6 +133,10 @@
   });
   const swapPanes = () => {
     if (!state.paneB) return;
+    if (NON_PIN_RIGHT_DOCS.has(state.paneA)) {
+      tone("err"); setStatus("当前工作台仅支持在主栏显示，请先切至卷宗后再互换。", "err");
+      return;
+    }
     tone("click"); const t = state.paneA; state.paneA = state.paneB; state.paneB = t;
     saveState(); renderAll();
   };
@@ -169,8 +181,13 @@
     setStatus(state.eyeCare ? "已开启暖色护眼模式。" : "已切回标准终端配色。");
   });
   document.getElementById("btnStrict")?.addEventListener("click", () => {
-    tone("click"); state.strictMode = !state.strictMode; saveState(); renderPanes();
-    setStatus(state.strictMode ? "已切换为严格核查：检索不再联想同义词，3 级答案提示已锁定。" : "已切回标准核查口径。");
+    tone("click");
+    const nextStrict = !state.strictMode;
+    if (state.unlocked.eastSynced) state.usedAssistInRun = true;
+    state.strictMode = nextStrict;
+    saveState(); renderPanes();
+    const midNote = state.strictMode && state.usedAssistInRun ? "（本轮已中途推进或用过辅助，不计入全程严格归档留档）" : "";
+    setStatus(state.strictMode ? `已切换为严格核查：检索不再联想同义词，3 级答案提示已锁定。${midNote}` : "已切回标准核查口径。");
   });
   document.getElementById("revealFlash")?.addEventListener("click", function () {
     clearTimeout(this._t); this.classList.remove("show"); noteOverlayClose("revealFlash");
@@ -195,7 +212,7 @@
       steps: [
         "警方通报车成勋 21:45 刷卡进入 17F，但 17F 传真机在局端标准时 21:55 仍在收件、21:57 才断线；保安班长自述的巡岗时间也与东翼流水对不上。",
         "对照 \\02_WITNESS\\PARK_SUNGIL.txt 的口述与 \\03_RAW_LOGS\\ACCESS_EAST.log 里朴成日两次刷东翼侧门的原始表显。",
-        "东翼门禁比标准时慢 11 分钟（20:01:12 - 19:50:12）。在 ACCESS_EAST.log 将偏移量拨到 +11m 并按 F2 写入基准。"
+        "东翼门禁比标准时慢约 11 分钟（保安口述约 20:01 签班，东翼流水为 19:50:12）。在 ACCESS_EAST.log 将偏移量拨到 +11m 并按 F2 写入基准。"
       ]
     };
     if (!u.mounted12M) return {
@@ -211,7 +228,7 @@
       steps: [
         "19F 上天台的铁门整晚无人刷卡，17F 外墙却有新鲜吊篮胶轮擦痕；12M 碎表停在 21:42，之后却还有死者工牌刷开 17F 的记录。",
         "在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），对照校准后的 ACCESS_EAST.log 与 CAM_12M_DUMP.raw，并参看 KIM_YONGHO.txt 的 19F 墙内副控箱说明。注意：须在电流表格里点选行并用下方按钮摘录，划词复制只是笔记、不算物证。",
-        "21:42 已遇害的人不可能在 21:56（慢表 21:45）自己刷卡。请在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），点选表格中 22:15:00 LOAD_DROP（或 22:15:10 回升）那一行，点表格下方「摘录此采样点」（不是划词复制）；再回 [F5 手记] 写下判断、填齐 21:42 与 21:56，按 [F9 封存第一幕]。"
+        "碎表停在 21:42，17F 刷卡记录校准后是 21:56（慢表 21:45）。门禁只记卡号，谁拿着卡还要查。请在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），点选表格中 22:15:00 LOAD_DROP（或 22:15:10 回升）那一行，点表格下方「摘录此采样点」（不是划词复制）；再回 [F5 手记] 填齐 21:42 与 21:56，按 [F9 封存第一幕]（自由判断可选）。"
       ]
     };
     if (!u.act2Verified) return {
@@ -227,11 +244,11 @@
       steps: [
         "12.00 亿已核平，但 18F 解封名册上三名股东的签字权限与分红方式并不相同，1994 年还另有一笔 0.48 亿续约费。",
         "对照 \\05_18F_SHADOW\\18F_EQUITY_15PCT.raw 的持股比例与签署权限，以及 att05、att07 中的顾问通道和调账备忘。",
-        "在 [F5 手记] 第二幕写下判断，填上穿透总额 12.00 与离岸平台 LIGHTHOUSE-HK，点击 [F10 封存第二幕]。"
+        "在 [F5 手记] 第二幕填上穿透总额 12.00 与离岸平台 LIGHTHOUSE-HK，点击 [F10 封存第二幕]（自由判断可选）。"
       ]
     };
     if (!u.b2Solved) return {
-      title: "第三幕 · 识破假封锁与 B2 营救",
+      title: "第三幕 · 封锁溯源与 B2 营救",
       steps: [
         "02:30 封锁广播署名 KEEPER_0，但 12F 工位早已离线；B2 冷库门当夜被刷开后卡被暂扣，凌晨又有人从 18F 卡柜取走了它。外线断开后，B2 传真回路仍在发周期脉冲。",
         "对照 g01（广播本地表显）与 g02（会话/备用卡柜流水），以及 g04（蓝复写底联）、g05（更名抄件）和 g06/g07/g08（脉冲、摩斯表、旁路算法）。",
@@ -241,17 +258,17 @@
     if (!u.act3Sealed) return {
       title: "第三幕 · 封存核验结论",
       steps: [
-        "B2 营救参数已就绪，但 06:00 终审台仍锁着，手记里第三幕的结论与关键要素还没填齐。",
+        "B2 营救参数已就绪，但 06:00 终审台仍锁着，手记里第三幕的两项关键要素还没填齐。",
         "回查 g05 的更名登记与 g06 的脉冲门号，核对你写在第三幕结论里的姓名与门牌是否一致。",
-        "在 [F5 手记] 第三幕写下判断（或从 F4 导出亲手批注），填上寄件人（崔恩贞或郑秀妍）与被困门牌（B2-204 或 204），点击 [F11 封存第三幕]。"
+        "在 [F5 手记] 核对从控制台带入的寄件人与门牌，点击 [F11 封存第三幕]（自由判断可选，也可从 F4 导出亲手批注）。"
       ]
     };
     return {
       title: "第四幕 · 06:00 双线终审",
       steps: [
-        "06:00 查封令生效前，报道口径、外电抄送与消防破拆三项指令需要同时落定；任何一项缺失都会被终审台驳回。",
-        "全链公开前还须完成终审台内的时基校准与凭证配发：对照 \\02_WITNESS\\PARK_SUNGIL.txt 巡岗口述与 \\01_OFFICIAL\\KT_FAX_17F.fax 局端记录，核查本地设备时钟与 KT 交换机的固定时差；配发文本时只认文本内可独立复核的原始字段，不认概括转述。",
-        "东翼门禁、货梯 C 与 18F 本地机均慢 11 分钟（六行依次填 21:36、21:44、21:54、21:56、22:09、22:15），最少执行者 2 人；外电三段依次配发“逐名股东持股比例与分红权限段”“22:15 380V 载荷消失与单人回升段”“02:38 徐明泽取卡至 02:41 广播段”。"
+        "先定报道口径。全链稿要靠外电送出，冷库破拆要给消防署发报。两路至少办妥一路，按 F12 前分开核对。",
+        "全链公开前还须完成终审台内的时基校准与凭证配发：按每行标注分别核查时钟源，KT 局端记录已经是 KST，不再加偏移；设备本地记录再结合 \\02_WITNESS\\PARK_SUNGIL.txt 与 \\03_RAW_LOGS\\KT_FAX_17F.fax 核准固定时差。终审台可翻阅 18F 通联单附页。逐人核对当晚的行踪和时间；配发文本时只认文本内可独立复核的原始字段，不认概括转述。",
+        "第 1、3、4、6 行（设备本地）慢 11 分钟，第 2、5 行（KT 局端）保持原时刻，六行依次填 21:36、21:44、21:54、21:56、22:18、22:18。22:18:30 一人在 18F 桌机下令抽掉出工单，组长正乘货梯从 19F 返 B1，22:19 交回副控钥匙，故最少执行者 2 人；外电三段依次配发“逐名股东持股比例与分红权限段”“22:15 380V 载荷消失与吊篮回升段”“02:38 徐明泽取卡至 02:41 广播段”。"
       ]
     };
   }
@@ -278,7 +295,9 @@
     noteOverlayOpen("hintModal");
   });
   document.getElementById("btnHintNext").addEventListener("click", () => {
-    tone("click"); hintLvl++; renderHint();
+    tone("click"); hintLvl++;
+    if (!state.strictMode && hintLvl >= 2) { state.usedAssistInRun = true; saveState(); }
+    renderHint();
   });
   document.getElementById("btnHintClose").addEventListener("click", () => {
     document.getElementById("hintModal").classList.remove("open"); noteOverlayClose("hintModal");
@@ -353,8 +372,13 @@
     }
     return null;
   }
+  function blurIfInside(el) {
+    const ae = document.activeElement;
+    if (el && ae && el.contains(ae) && typeof ae.blur === "function") ae.blur();
+  }
   function closeOverlayEl(el) {
     if (!el) return false;
+    blurIfInside(el);
     if (el.id === "cutsceneModal") closeCutscene();
     else if (el.id === "revealFlash") { clearTimeout(el._t); el.classList.remove("show"); }
     else el.classList.remove("open");
@@ -400,16 +424,42 @@
       if (e.key === "ArrowLeft") { e.preventDefault(); navGo(-1); return; }
       if (e.key === "ArrowRight") { e.preventDefault(); navGo(1); return; }
     }
-    const tag = (document.activeElement && document.activeElement.tagName || "").toUpperCase();
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const ae = document.activeElement;
+    const tag = (ae && ae.tagName || "").toUpperCase();
+    const inHiddenModal = ae && ae.closest && ae.closest(".modal-bg:not(.open)");
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || topNow) return;
+    const typing = !inHiddenModal && (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || ae?.isContentEditable);
+    if (typing && !["F9", "F10", "F11"].includes(e.key)) return;
+    if (e.repeat && /^F/.test(e.key)) return;
     if (document.querySelector(".modal-bg.open")) return;
     const u = state.unlocked;
+    const activePane = document.getElementById(mobilePaneTab === "b" && window.matchMedia("(max-width: 960px)").matches ? "paneBBody" : "paneABody");
+    const tags = activePane.querySelectorAll("[data-set-tag]");
+    if (!typing && !u.act2Verified && tags.length && (/^[1-4]$/.test(e.key) || ["ArrowUp", "ArrowDown"].includes(e.key))) {
+      e.preventDefault();
+      if (/^[1-4]$/.test(e.key)) {
+        if (!e.repeat) tags[Number(e.key) - 1].click();
+      } else {
+        const next = state.ledgerSelIdx + (e.key === "ArrowUp" ? -1 : 1);
+        activePane.querySelector('[data-lidx="' + next + '"]')?.click();
+        activePane.querySelector(".ascii-row.sel")?.scrollIntoView({block:"nearest"});
+      }
+      return;
+    }
     if (e.key === "F1") { e.preventDefault(); document.getElementById("btnHint").click(); }
-    else if (e.key === "F2" && state.paneA === "js07" && !u.eastSynced) { e.preventDefault(); const b = document.querySelector('[data-role="apply-clk"]'); if (b) b.click(); }
+    else if (e.key === "F2") {
+      e.preventDefault();
+      if (state.paneA === "js07" && !u.eastSynced) {
+        const b = document.querySelector('[data-role="apply-clk"]');
+        if (b) b.click();
+      } else {
+        document.getElementById("btnSplit")?.click();
+      }
+    }
     else if (e.key === "F4") { e.preventDefault(); openDoc("board"); }
     else if (e.key === "F5") { e.preventDefault(); openDoc("dossier"); }
     else if (e.key === "F8") {
-      const b = document.querySelector('[data-role="verify-ledger"], [data-role="b2-form"] button[type="submit"]');
+      const b = activePane.querySelector('[data-role="verify-ledger"], [data-role="b2-form"] button[type="submit"]');
       if (b) { e.preventDefault(); b.click(); }
     } else if (e.key === "F9") { const b = document.getElementById("btnSeal1"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
     else if (e.key === "F10") { const b = document.getElementById("btnSeal2"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
@@ -428,15 +478,16 @@
     saveModal.classList.add("open");
     noteOverlayOpen("saveModal");
   });
-  document.getElementById("btnCloseSave").addEventListener("click", () => { saveModal.classList.remove("open"); noteOverlayClose("saveModal"); });
+  document.getElementById("btnCloseSave").addEventListener("click", () => { blurIfInside(saveModal); saveModal.classList.remove("open"); noteOverlayClose("saveModal"); });
   document.getElementById("btnCopySave").addEventListener("click", () => {
     const b = document.getElementById("exportBox");
     const fallback = () => {
       try {
         b.focus(); b.select(); b.setSelectionRange(0, b.value.length);
-        document.execCommand("copy");
-        setStatus("记录串已复制。");
-      } catch (e2) { setStatus("复制受限，请手动全选复制。", "err"); }
+        const ok = document.execCommand("copy");
+        if (ok) setStatus("记录串已复制。");
+        else setStatus("浏览器拦截自动复制，已全选记录串，请手动 Ctrl+C 复制。", "err");
+      } catch (e2) { setStatus("复制受限，已选中记录串，请手动 Ctrl+C 复制。", "err"); }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(b.value).then(() => setStatus("记录串已复制。")).catch(fallback);
@@ -452,7 +503,16 @@
       if (!parsed.unlocked || typeof parsed.unlocked !== "object") throw new Error("bad");
       const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked) || ("act2Sealed" in parsed.unlocked) || ("b2Solved" in parsed.unlocked);
       if (!isPart2) throw new Error("bad");
-      state = hydrate(parsed); saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
+      const localArch = loadEndingArchive();
+      const nextState = hydrate(parsed);
+      nextState.bootSeen = true;
+      nextState.achievedEndings = {
+        A: !!(localArch.A || nextState.ending === "A"),
+        B: !!(localArch.B || nextState.ending === "B"),
+        C: !!(localArch.C || nextState.ending === "C")
+      };
+      blurIfInside(saveModal);
+      state = nextState; saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
       tone("ok"); renderAll(); setStatus("记录已恢复。", "ok");
     } catch (e) {
       tone("err");
@@ -480,7 +540,7 @@
   document.getElementById("btnReset").addEventListener("click", () => { resetModal.classList.add("open"); noteOverlayOpen("resetModal"); });
   document.getElementById("btnResetNo").addEventListener("click", () => { resetModal.classList.remove("open"); noteOverlayClose("resetModal"); });
   document.getElementById("btnResetYes").addEventListener("click", () => {
-    stopAllAudio(); closeCutscene();
+    cancelPendingSave(); stopAllAudio(); closeCutscene();
     const preserved = persistEndingArchive(state.achievedEndings);
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -490,7 +550,7 @@
     setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
   });
   document.getElementById("btnResetFull")?.addEventListener("click", () => {
-    stopAllAudio(); closeCutscene();
+    cancelPendingSave(); stopAllAudio(); closeCutscene();
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));

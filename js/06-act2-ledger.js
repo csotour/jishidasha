@@ -9,19 +9,19 @@
       if (tag === r.truth) continue;
       let msg = "";
       if (tag === "NONE") {
-        if (r.id === "L-04" || r.id === "L-10") {
-          msg = `${r.dt}（凭证 ${r.ref}）：尚未定性。请回查 att02 并账增项说明与 att05 后期分录，确认该笔是否与原始出账重复或属于后期核销。`;
-        } else if (r.truth === "BUILD") {
-          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照 att02 土建总包合同与 att05 过桥户流水，确认资金最终是否用于济世大厦主体建设。`;
+        if (r.truth === "BUILD") {
+          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照 att02 土建总包付款与 att05 过桥户底档，确认资金最终是否用于济世大厦主体建设。`;
         } else if (r.truth === "BRIBE") {
-          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照 att05 顾问所工商底档与 att07 分红记录，确认收款方是否具备实际工程业务。`;
+          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照 att05 顾问所工商底档与 att04 跨期对账摘要，确认收款方是否具备实际工程业务。`;
         } else {
           msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未定性。请对照港务局回函（att01）与公开招投标/报关底档（att03），核实该笔是否有真实公对公业务支撑。`;
         }
-      } else if (r.truth === "NONE" && r.id !== "L-04") {
-        msg = `${r.dt}（凭证 ${r.ref}）：被计入了穿透本金，但请回查 att02 / att05 核实该笔是否属于 1985–1987 原始 12 亿出账，还是后期并账、续约或催缴事项。`;
       } else if (r.truth === "NONE" && r.id === "L-04") {
         msg = `${r.dt}（凭证 ${r.ref}）：被单独计入了出账，但请对照 att02 的并账增项说明，核实该机电井变更款是否已在主体工程款中扣抵。`;
+      } else if (r.truth === "NONE" && (r.id === "L-10" || r.id === "L-11")) {
+        msg = `${r.dt}（凭证 ${r.ref}）：被计入了 1985–1987 原始 12 亿出账，但请回查 att07（车成勋调账备忘与 1994 夹页），核实该笔属于零余额呆账核销还是 1994 年后期续约汇款。`;
+      } else if (r.truth === "NONE" && r.id === "L-12") {
+        msg = `${r.dt}（凭证 ${r.ref}）：被计入了 1985–1987 原始 12 亿出账，但请回查 att08（1997.11.18 催缴电传），核实该笔属于 1997 年追加保证金催缴而非早期本金出账。`;
       } else if (r.truth === "LEGIT") {
         msg = `${r.dt}（凭证 ${r.ref}）：被标为黑账，但请对照港务局回函（att01）与公开招投标/报关底档（att03），核实该笔是否有真实公对公业务支撑。`;
       } else if (r.truth === "BUILD" && tag === "LEGIT") {
@@ -31,7 +31,7 @@
       } else if (r.truth === "BUILD" && tag === "BRIBE") {
         msg = `${r.dt}（${r.via}）：对照 att02 与 att05，该过桥户收款后短期内转付大韩东海土建，请复核它属于工程建设还是政法分红。`;
       } else {
-        msg = `${r.dt}（${r.via}）：对照 att05 工商底档与 att07 离岸分红表，该收款方并无土建施工记录，请复核它是否属于建楼款。`;
+        msg = `${r.dt}（${r.via}）：对照 att05 工商底档与 att04 跨期对账摘要，该收款方并无土建施工记录，请复核它是否属于建楼款。`;
       }
       return "ERR: " + msg + suffix;
     }
@@ -74,11 +74,12 @@
           ${[["att01","港务局回函"],["att02","土建结算"],["att03","招投标底档"],["att05","壳公司底档"]].map(([aid, lbl]) => `<button type="button" class="vt-btn ${state.splitOpen && state.paneB === aid ? "on" : ""}" data-cmp-att="${aid}">⇄ ${aid} ${lbl}</button>`).join("")}
         </div>` : ""}
         ${state.ledgerErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.ledgerErr)}</div>` : ""}
+        <div style="font-size:12px;margin:6px 0;color:#b8c8d4">无需计入的行可留空，无须逐行打标。选行后可按 1–4，按 4 将该行记作已核空项。↑ ↓ 换行。</div>
         <div class="ascii-head">${esc(pad("编号", 6) + pad("日期", 12) + pad("金额(亿)", 9) + pad("凭证号", 9) + pad("标记", 8) + "摘要 / 往来单位")}</div>
         ${LEDGER_ROWS.map((r, i) => {
           const tg = state.ledgerTags[r.id] || "";
           const cls = tg === "BUILD" ? "tag-build" : tg === "BRIBE" ? "tag-bribe" : tg === "LEGIT" ? "tag-legit" : "";
-          const line = pad(r.id, 6) + pad(r.dt, 12) + pad(r.amt.toFixed(2), 9) + pad(r.ref, 9) + pad(tagLabel(tg), 8) + `${r.desc} (${r.via})`;
+          const line = pad(r.id, 6) + pad(r.dt, 12) + pad(r.amt.toFixed(2), 9) + pad(r.ref, 9) + pad(!tg && state.ledgerOmitted.includes(r.id) ? "[已核空]" : tagLabel(tg), 8) + `${r.desc} (${r.via})`;
           return `<div class="ascii-row ${i === idx ? "sel" : ""} ${cls}" data-lidx="${i}">${esc(line)}</div>`;
         }).join("")}
         <div class="ascii-action">
@@ -100,7 +101,8 @@
       if (verified) return;
       tone("click");
       const val = btn.getAttribute("data-set-tag");
-      if (!val) delete state.ledgerTags[sel.id];
+      state.ledgerOmitted = state.ledgerOmitted.filter(id => id !== sel.id);
+      if (!val) { delete state.ledgerTags[sel.id]; state.ledgerOmitted.push(sel.id); }
       else state.ledgerTags[sel.id] = val;
       state.ledgerErr = ""; saveState(); renderAll();
     }));
@@ -131,7 +133,7 @@
           saveState();
         }
         if (exact) {
-          if (wasFirst) state.ledgerFirstTry = true;
+          if (wasFirst) { state.ledgerFirstTry = true; recordPart2Note("ledger_first"); }
           state.unlocked.act2Verified = true; state.ledgerErr = "";
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);

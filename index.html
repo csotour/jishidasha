@@ -3,26 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual">
-<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2</title>
-<meta name="description" content="约好十点交底的人，九点四十五却反锁门跳了楼。1997 年 IMF 求援之夜，距报社查封只剩六小时，你接通了一块从济世大厦机房硬拔下来的只读镜像盘。">
+<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2 ｜ 游戏 v3.8.0</title>
+<meta name="application-version" content="3.8.0">
+<meta name="description" content="约好十点交底。九点四十五，他的工牌刷开了会议室的门。十点一刻，他被发现死在楼下。1997 年 IMF 求援之夜，距报社查封只剩六小时，你接通了一块从济世大厦机房硬拔下来的只读镜像盘。">
 <meta name="theme-color" content="#0b1a12">
 <meta property="og:type" content="website">
 <meta property="og:title" content="《东海档案》Ⅱ：济世大厦（1997）">
-<meta property="og:description" content="约好十点交底的人，九点四十五却反锁门跳了楼。1997 年 IMF 求援之夜，在 06:00 查封死线前接入济世大厦只读镜像，查清这栋楼藏了十年的秘密。">
+<meta property="og:description" content="约好十点交底。九点四十五，他的工牌刷开了会议室的门。十点一刻，他被发现死在楼下。1997 年 IMF 求援之夜，在 06:00 查封死线前接入济世大厦只读镜像，查清这栋楼藏了十年的秘密。">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="海报_竖.jpeg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3.6.2">
+<link rel="stylesheet" href="css/style.css?v=3.8.0">
 </head>
 <body class="crt">
-
-<div class="boot gone" id="bootScreen" role="dialog" aria-label="拨号握手">
-  <div class="boot-log" id="bootLog"></div>
-  <div class="boot-foot">
-    <span>COM2 33600/ARQ/PPP · RAID-1 只读 · 1997-11-21 23:45 KST</span>
-    <button type="button" class="vt-btn ok" id="btnSkipBoot">[ENTER] 跳过</button>
-  </div>
-</div>
 
 <header class="tui-top">
   <div class="tui-top-l">
@@ -190,7 +183,7 @@
       <div id="auditBody" style="max-height:68vh; overflow-y:auto;"></div>
       <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px;">
         <span style="font-size:11px; color:#444; margin-right:auto;">《济世大厦》 · 东海档案 Ⅱ ｜ 策划与制作：Bobby</span>
-        <button type="button" class="win-btn" id="btnAuditClose">关闭</button>
+        <button type="button" class="vt-btn" id="btnAuditClose">关闭</button>
       </div>
     </div>
   </div>
@@ -203,7 +196,7 @@
       <div id="cutMedia"></div>
       <div class="cut-scr" id="cutBody"></div>
       <div style="display:flex; justify-content:flex-end;">
-        <button type="button" class="win-btn" id="btnCutClose">确认并继续 [Enter]</button>
+        <button type="button" class="vt-btn" id="btnCutClose">确认并继续 [Enter]</button>
       </div>
     </div>
   </div>
@@ -251,15 +244,15 @@
   <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙 亲妹 · 潜伏济世大厦 12F 四年</div>
 </div>
 
-<script src="js/01-constants-data.js?v=3.6.2"></script>
-<script src="js/02-state-save.js?v=3.6.2"></script>
-<script src="js/03-audio.js?v=3.6.2"></script>
-<script src="js/04-filesystem.js?v=3.6.2"></script>
-<script src="js/05-act1-renderers.js?v=3.6.2"></script>
-<script src="js/06-act2-ledger.js?v=3.6.2"></script>
-<script src="js/07-act3-b2.js?v=3.6.2"></script>
-<script src="js/08-dispatch-endings.js?v=3.6.2"></script>
-<script src="js/09-shell-wiring.js?v=3.6.2"></script>
-<script src="js/10-boot.js?v=3.6.2"></script>
+<script src="js/01-constants-data.js?v=3.8.0"></script>
+<script src="js/02-state-save.js?v=3.8.0"></script>
+<script src="js/03-audio.js?v=3.8.0"></script>
+<script src="js/04-filesystem.js?v=3.8.0"></script>
+<script src="js/05-act1-renderers.js?v=3.8.0"></script>
+<script src="js/06-act2-ledger.js?v=3.8.0"></script>
+<script src="js/07-act3-b2.js?v=3.8.0"></script>
+<script src="js/08-dispatch-endings.js?v=3.8.0"></script>
+<script src="js/09-shell-wiring.js?v=3.8.0"></script>
+<script src="js/10-boot.js?v=3.8.0"></script>
 </body>
 </html>

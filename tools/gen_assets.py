@@ -110,6 +110,9 @@ def stamp_seal(doc, box, text, font, angle=-6, color=(168, 36, 30), seed=87):
     doc.paste(blended, (x0 - 20, y0 - 20))
 
 
+NO_LINE_START = set("，。、；：！？）》】”’,.!?;:)]}")
+
+
 def wrap(draw, text, font, width):
     lines, cur = [], ""
     for ch in text:
@@ -118,8 +121,12 @@ def wrap(draw, text, font, width):
             cur = ""
             continue
         if cur and draw.textlength(cur + ch, font=font) > width:
-            lines.append(cur)
-            cur = ch
+            if ch in NO_LINE_START and len(cur) >= 2:
+                lines.append(cur[:-1])
+                cur = cur[-1] + ch
+            else:
+                lines.append(cur)
+                cur = ch
         else:
             cur += ch
     if cur:
@@ -216,9 +223,10 @@ def gen_1982_deed():
     pd.line((76, 104, 492, 104), fill=(62, 54, 42), width=1)
     pd.text((66, 124), "……龙山沿海旧疗养院旧址及填海毗邻地块……", font=fnt(17), fill=(64, 54, 42))
     pd.text((62, 160), "……准予设立木雕出口厂及配套慈爱院舍……", font=fnt(17), fill=(78, 66, 50))
-    # Soot-blackened handler line: surname before 点灯人 burned away
-    pd.text((252, 336), "点灯人  00 号", font=fnt(23), fill=(22, 19, 16))
-    pd.text((252, 374), "（1982.08.27 残存经办落款）", font=fnt(13), fill=(92, 76, 56))
+    # Soot-blackened handler line: surname burned away, ink code '00 号' + crimson handwritten '点灯人'
+    pd.text((254, 336), "00 号", font=fnt(24, True), fill=(24, 21, 18))
+    pd.text((346, 339), "点灯人", font=fnt(20, kai=True), fill=(156, 34, 28))
+    pd.text((254, 376), "1982.08.27", font=fnt(14), fill=(86, 72, 54))
     # Residual square seal at top-right
     seal_layer = Image.new("RGBA", paper.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(seal_layer)
@@ -428,7 +436,7 @@ def gen_carbon():
         "恩贞收：",
         "厂里今晚刚通知明天一早进“底舱”静修，对外说风浪大推迟船期，可我前天趁领料瞄见朴社长把大伙儿的存折和账本全锁进了里屋，门卫也已经开始收家信了，写信根本寄不出去。",
         "这张单子是我拿库房蓝复写纸偷偷垫在领料单底下拓下来的，托明早六点大铁门上链前出门买菜的杂役塞在帆布包夹层里带出龙山转交给你（千万别回信，厂里查得死）。",
-        "我把厂里这两年转去东海“灯塔”那几笔大额汇款的尾号和底数，抄在咱俩旧铁茶罐底的油纸下面了（罐底刻着咱俩的名字缩写和年份 CE-8305）。妹妹，要是八月底我还没回去，你赶紧去户籍科随妈改了姓，离龙山和五海远远的，好好念书活下去。",
+        "我把厂里这两年转去东海“灯塔”那几笔大额汇款的尾号和底数，抄在咱俩留宿舍那只旧铁茶罐底的油纸下面了（罐底刻着咱俩的名字缩写和年份 CE-8305），明早一并托买菜杂役顺道捎去东海给你。妹妹，要是八月底我还没回去，你赶紧去户籍科随妈改了姓，离龙山和五海远远的，好好念书活下去。",
     ]
     y = 116
     for p in paras:
@@ -465,7 +473,7 @@ def gen_17f_note():
         d.text((70, yy), ln, font=fnt(15), fill=(40, 42, 44))
         yy += 32
     d.text((220, 444), "内审主任  车成勋  绝笔", font=fnt(15), fill=(55, 58, 60))
-    d.text((220, 470), "1997 年 11 月 21 日夜（无手写签名）", font=fnt(13), fill=(95, 98, 100))
+    d.text((220, 470), "1997 年 11 月 21 日夜", font=fnt(14), fill=(72, 75, 78))
     # Toner scratch 28mm from right edge
     d.line((478, 80, 478, 536), fill=(90, 92, 92), width=2)
     d.line((480, 80, 480, 536), fill=(150, 152, 150), width=1)
@@ -477,7 +485,7 @@ def gen_17f_note():
         "   HP LaserJet 4M Plus 老化硒鼓。",
         "",
         "② 600dpi 激光字体排版整齐，",
-        "   14F 内审部仅有针式旧机，",
+        "   14F 内审部仅针式与佳能旧机，",
         "   不可能打出此页。",
         "",
         "③ 全文无亲笔签名，未提妻儿；",
@@ -490,6 +498,103 @@ def gen_17f_note():
         yy += 30
     d.text((48, 566), "17F 桌面检获物证影印件 ｜ 编号 EV-971121-A（报社夜班技术复核）", font=fnt(14), fill=(80, 84, 86))
     return doc
+
+
+def gen_1985_slips():
+    """1985-1987 shredded & reconstructed bank deposit slips + blue carbon stub (amounts torn away, zero ledger spoiler)."""
+    rng = random.Random(19851118)
+    W, H = 880, 640
+    canvas = Image.new("RGB", (W, H), (54, 42, 31))
+    px = canvas.load()
+    for y in range(H):
+        grain = int(6 * math.sin(y * 0.17) + rng.randint(-3, 3))
+        for x in range(W):
+            vig = int(-16 * (((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2) * 0.5)
+            px[x, y] = (max(18, min(95, 58 + grain + vig)), max(14, min(78, 44 + grain + vig)), max(10, min(62, 32 + grain + vig)))
+
+    def make_slip(w, h, rgb, title, ref_no, dt, payee, memo, stamp_txt, seed, tear_right=True, blue_holes=False):
+        im = make_paper(w, h, rgb=rgb, seed=seed, fold=True)
+        d = ImageDraw.Draw(im)
+        ink = (26, 44, 72) if blue_holes else (36, 30, 24)
+        sub = (58, 78, 108) if blue_holes else (84, 74, 58)
+        d.rectangle((22, 18, w - 22, h - 18), outline=sub, width=1)
+        d.text((38, 28), title, font=fnt(19, True), fill=ink)
+        d.text((38, 56), f"凭证号：{ref_no}   ｜   日期：{dt}", font=fnt(14), fill=sub)
+        d.line((36, 80, w - 36, 80), fill=ink, width=2)
+        rows = [
+            ("付款账号", "东海商业银行  匿名过渡户 ****-7749"),
+            ("收款单位", payee),
+            ("款项用途", memo),
+            ("入账附言", "灯塔"),
+            ("实付金额", "KRW"),
+        ]
+        y = 92
+        for k, v in rows:
+            d.rectangle((36, y, 134, y + 40), fill=(rgb[0] - 12, rgb[1] - 10, rgb[2] - 8), outline=sub)
+            d.rectangle((134, y, w - 36, y + 40), outline=sub)
+            d.text((46, y + 11), k, font=fnt(14, True), fill=ink)
+            d.text((146, y + 11), v, font=fnt(14), fill=ink)
+            y += 40
+        d.text((38, h - 42), "东海商业银行  营业部转讫联（第一联）", font=fnt(12), fill=sub)
+        if stamp_txt:
+            stamp_seal(im, (w - 228, h - 156, w - 112, h - 40), stamp_txt, fnt(14, True), angle=-10, color=(166, 38, 32), seed=seed)
+        if blue_holes:
+            for hy in range(34, h - 24, 34):
+                d.ellipse((7, hy, 17, hy + 10), fill=(52, 42, 32))
+                d.ellipse((w - 17, hy, w - 7, hy + 10), fill=(52, 42, 32))
+        rgba = im.convert("RGBA")
+        if tear_right:
+            mask = Image.new("L", (w, h), 255)
+            md = ImageDraw.Draw(mask)
+            # Authentic jagged diagonal tear cutting cleanly across the right-hand amount value box
+            tear_pts = [(202, h), (214, h - 18), (222, h - 34), (242, h - 54),
+                        (268, h - 72), (312, h - 92), (366, h - 108), (430, h - 124), (w, h - 138), (w, h)]
+            md.polygon(tear_pts, fill=0)
+            rgba.putalpha(mask)
+        return rgba
+
+    s_blue = make_slip(
+        520, 350, (212, 226, 240),
+        "东海商业银行 · 蓝色复写存根（代收联）",
+        "BW-8602 / BW-8603", "1986-03 / 1986-09",
+        "韩兴建材代收户 / 东海设备租赁社",
+        "龙山南港防波堤二期预制及护岸续期保证金",
+        None, seed=8602, tear_right=True, blue_holes=True
+    )
+    s_top = make_slip(
+        530, 360, (238, 229, 206),
+        "东海商业银行 · 对公转账回单",
+        "BW-8501", "1985-11-18",
+        "东海海工服务社",
+        "龙山南港一期疏浚防波堤工程履约保证金",
+        "东海商业\n银行转讫", seed=8501, tear_right=True, blue_holes=False
+    )
+    s_bot = make_slip(
+        490, 338, (234, 224, 198),
+        "东海商业银行 · 业务委托回单",
+        "BW-8704 / BW-8705 / BW-8706", "1987-02 — 07",
+        "东海法政咨询所 / 龙山港务顾问社",
+        "南港法务、市政管线及通航清算保证金",
+        "东海商业\n核算备查", seed=8704, tear_right=True, blue_holes=False
+    )
+
+    out = canvas.convert("RGBA")
+    for slip, angle, pos in ((s_blue, 4.2, (326, 46)), (s_bot, -3.5, (280, 278)), (s_top, -1.8, (36, 98))):
+        rot = slip.rotate(angle, resample=Image.BICUBIC, expand=True, fillcolor=(0, 0, 0, 0))
+        sh = Image.new("RGBA", out.size, (0, 0, 0, 0))
+        sh.paste(Image.new("RGBA", rot.size, (0, 0, 0, 150)), (pos[0] + 6, pos[1] + 8), rot.split()[3])
+        sh = sh.filter(ImageFilter.GaussianBlur(7))
+        out = Image.alpha_composite(out, sh)
+        out.alpha_composite(rot, pos)
+
+    out = out.convert("RGB")
+    od = ImageDraw.Draw(out)
+    label = "物证 ATT-01 · 1985–1987 防波堤保证金残联（#12M-04）"
+    tag_font = fnt(14)
+    tag_w = int(od.textlength(label, font=tag_font)) + 20
+    od.rectangle((14, 12, 14 + tag_w, 38), fill=(230, 224, 206), outline=(88, 82, 68))
+    od.text((24, 16), label, font=tag_font, fill=(36, 32, 26))
+    return out
 
 
 def build_images():
@@ -507,6 +612,7 @@ def build_images():
     gen_carbon().save(IMG_DIR / "ev_1987_carbon_letter_web.jpg", quality=87, optimize=True)
     gen_17f_note().save(IMG_DIR / "ev_17f_note_evidence_web.jpg", quality=87, optimize=True)
     gen_1982_deed().save(IMG_DIR / "ev_1982_land_deed_web.jpg", quality=88, optimize=True)
+    gen_1985_slips().save(IMG_DIR / "ev_1985_slips_web.jpg", quality=87, optimize=True)
     for p in sorted(IMG_DIR.glob("*.jpg")):
         with Image.open(p) as im:
             if im.width > 880:

@@ -16,8 +16,8 @@
           <svg viewBox="0 0 640 130" role="img" aria-label="B2 传真测试回路脉冲">
             <rect width="640" height="130" fill="#04080b"/>
             <line x1="16" y1="88" x2="624" y2="88" stroke="#1c303d" stroke-width="1"/>
-            <text x="20" y="24" fill="#6be088" font-size="11" font-family="monospace">第 1 组（求救）：  ---..   ..---   ---..   ..---</text>
-            <text x="20" y="54" fill="#e2b04a" font-size="11" font-family="monospace">第 2 组（门号）：  ..---   -----   ....-</text>
+            <text x="20" y="24" fill="#6be088" font-size="11" font-family="monospace">第 1 组（四位）：  ---..   ..---   ---..   ..---</text>
+            <text x="20" y="54" fill="#e2b04a" font-size="11" font-family="monospace">第 2 组（三位）：  ..---   -----   ....-</text>
             <polyline fill="none" stroke="#6be088" stroke-width="1.8" data-morse-wave points="${morseSvgPoints(MORSE_SEQ)}"/>
             <text x="20" y="114" fill="#7c93a6" font-size="10" font-family="monospace">回路每 45 秒重复 | 线路状态：市话已物理断开</text>
           </svg>
@@ -45,16 +45,16 @@
         </div>
 
         <div style="color:#9eb5c7; font-size:12px; margin-bottom:12px; line-height:1.7;">
-          核清 02:30 假封锁令、寄件人身份和 B2 脉冲后，把下面五项逐一填上，才能拼出 119 消防破拆报文。
+          ${solved ? "门禁与回路记录相符。02:39 外线断开后，老姜利用冷库传真机的测试键短接求救。姓名和门牌已转抄到 F5 手记，消防报文仍待终审签发。" : "核对 02:30 封锁令的署名与实际操作人，再查寄件人和 B2 脉冲。核准五项后生成消防破拆报文。"}
         </div>
 
         <form data-role="b2-form">
           <div class="prompt-line">
             <span style="color:#e2b04a; min-width:138px;">02:30 广播对应标准时&gt;</span>
-            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM (如 02:41 或 0241)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
+            <input type="text" data-b2="lockTime" value="${esc(solved ? "02:41 KST" : state.b2LockTime)}" placeholder="HH:MM (如 23:10 或 2310)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
-            <span style="color:#e2b04a; min-width:138px;">伪造封锁令实际操作人&gt;</span>
+            <span style="color:#e2b04a; min-width:138px;">封锁令实际操作人&gt;</span>
             <input type="text" data-b2="lockBy" value="${esc(solved ? "徐明泽" : state.b2LockBy)}" placeholder="3 字姓名" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${solved ? "disabled" : ""}>
           </div>
           <div class="prompt-line">
@@ -71,7 +71,7 @@
           </div>
           ${state.b2Err ? `<div style="color:#e06458; font-size:12px; margin-bottom:10px;">${esc(state.b2Err)}</div>` : ""}
           <div class="ascii-action">
-            <span>${solved ? (state.unlocked.act3Sealed ? "第三幕已封存，可进入 06:00 终审台。" : "假封锁已拆穿，营救报文已就绪，请先回 F5 封存第三幕手记。") : "提示：请核对 18F 独立终端的表显漂移、备用卡取用记录、当前日期与最新温感。"}</span>
+            <span>${solved ? (state.unlocked.act3Sealed ? "第三幕已封存，\\07_ACT4_DISPATCH 已开放。" : "04:30　口令已验，门仍关着。营救报文待发。第三幕记录待封存，\\07_ACT4_DISPATCH 维持写保护。") : "提示：请核对 18F 独立终端的表显漂移、备用卡取用记录、当前日期与最新温感。"}</span>
             ${solved
               ? (state.unlocked.act3Sealed
                   ? `<button type="button" class="vt-btn ok" data-role="go-dispatch">[前往 06:00 终审台]</button>`
@@ -101,19 +101,11 @@
     if (form && !solved) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const nm = normWide(state.b2Name).replace(/\s+/g, "");
-        const dr = normWide(state.b2Door).replace(/\s+/g, "");
-        const cd = normWide(state.b2Code).replace(/\s+/g, "");
-        const lt = normWide(state.b2LockTime).replace(/\s+/g, "").replace(/KST$/, "");
-        const lb = normWide(state.b2LockBy).replace(/\s+/g, "");
-        const okName = nm.includes("崔恩贞") || nm.includes("郑秀妍");
-        const okDoor = dr === "204" || dr === "B2-204" || dr === "B2204";
-        const okCode = cd === "204248";
-        const ltMatch = lt.match(/^0?2:?([0-5]\d)(?::([0-5]\d))?$/);
-        const okLockTime = !!ltMatch && ltMatch[1] === "41" && (!ltMatch[2] || ltMatch[2] === "00");
-        const okLockBy = lb.includes("徐明泽");
+        if (state.unlocked.b2Solved) return;
+        const { okName, okDoor, okCode, okLockTime, okLockBy } = checkRescue(state);
         const okLock = okLockTime && okLockBy;
         if (okName && okDoor && okCode && okLock) {
+          carryRescue(state);
           state.unlocked.b2Solved = true; state.b2Err = ""; state.b2Fails = 0;
           if ((state.b2Attempts || 0) === 0) recordPart2Note("b2_first");
           document.body.classList.add("jitter");

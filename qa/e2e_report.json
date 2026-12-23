@@ -1,6 +1,6 @@
 {
-  "passed": 71,
-  "total": 71,
+  "passed": 77,
+  "total": 77,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -54,6 +54,11 @@
     },
     {
       "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "06b_shadow_clock_after_trace_log",
       "pass": true,
       "detail": ""
     },
@@ -118,6 +123,11 @@
       "detail": ""
     },
     {
+      "name": "11d_dual_dispatch_hint_and_independent_crew_evidence",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "11c_dispatch_masks_unachieved_endings_and_no_live_scoreboard",
       "pass": true,
       "detail": ""
@@ -129,6 +139,16 @@
     },
     {
       "name": "13_act4_full_without_wire_hard_reject",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "13a_only_calibrated_rows_keep_draft_focus_and_open_sources",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "13a2_mobile_touch_and_appendix_no_crew_spoiler",
       "pass": true,
       "detail": ""
     },
@@ -315,7 +335,7 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1348, 'bottom': 813, 'vh': 844}, after={'top': 711, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1398, 'bottom': 813, 'vh': 844}, after={'top': 547, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
@@ -356,6 +376,16 @@
       "name": "39_selection_bar_yields_to_contextmenu_and_copy",
       "pass": true,
       "detail": "{'shown1': True, 'hidCtx': True, 'shown2': True, 'hidCopy': True}"
+    },
+    {
+      "name": "40_v363_adversarial_audit_guards",
+      "pass": true,
+      "detail": "{'noAuditSpoiler': True, 'noFakeBadge': True, 'f2Toggled': True, 'dossierNotPinnedB': True, 'pwrLocked': True, 'maintHits': 1}"
+    },
+    {
+      "name": "41_v370_optional_notes_dag_clock_sources_unicode_inputs",
+      "pass": true,
+      "detail": "{'optionalDag': True, 'unicodeDoor': True, 'unicodePlatform': True, 'sourceLabels': True, 'rescueChecked': True}"
     }
   ]
 }

@@ -105,7 +105,6 @@
   }
 
 
-  let humNode = null;
   const REAL_MEDIA = {
     ambience: "assets/audio/ambience.mp3",
     handshake: "assets/audio/handshake.mp3",
@@ -148,16 +147,6 @@
     if (!state.soundOn || !state.humOn) {
       if (!state.soundOn) stopAllAudio();
       else if (ambAudio) { try { ambAudio.pause(); } catch (e) {} }
-      if (humNode) {
-        try {
-          if (humNode.timer) clearInterval(humNode.timer);
-          humNode.gain.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.12);
-          setTimeout(() => {
-            try { humNode.osc1.stop(); humNode.osc2.stop(); if (humNode.noise) humNode.noise.stop(); } catch (e) {}
-            humNode = null;
-          }, 150);
-        } catch (e) { humNode = null; }
-      }
       return;
     }
     try {
@@ -190,16 +179,6 @@
           "> 7749 专户 1985-87 十二亿总账已挂载。"
         ]
       },
-      act2_hijack: {
-        cls: "cut-scr warn",
-        vid: null,
-        sfx: "hijack",
-        title: "!! 18F 独立审计机 // 终端劫持 !!",
-        lines: [
-          "> 02:41 KST 机房继电器跳闸：18F 独立终端正试图写回权限锁",
-          "> 广播时间戳显示 02:30:00（本地慢表 11 分钟）"
-        ]
-      },
       act3_b2: {
         cls: "cut-scr",
         vid: REAL_MEDIA.b2_door,
@@ -215,11 +194,11 @@
         cls: "cut-scr",
         vid: REAL_MEDIA.dawn_port,
         sfx: "fax_tx",
-        title: "传真 / 外电发稿 // 06:00 东海同步发稿完成",
+        title: "查封前指令 // 06:00 收发记录",
         lines: [
           "> 33600/ARQ/PPP 传真载波握手完成……",
-          "> 汉城总社 / 驻韩外电 / 东海消防署回执已落盘",
-          "> 1997-11-22 06:00 KST —— 同步发稿与破拆指令已执行。"
+          state.ending === "A" ? "> 全链稿未发出 / 消防署已收报" : state.ending === "B" ? "> 外电已收全链稿 / 消防报文未发" : "> 外电已收全链稿 / 消防署已收报",
+          "> 1997-11-22 06:00 KST —— 查封令生效，收发记录封存。"
         ]
       }
     };

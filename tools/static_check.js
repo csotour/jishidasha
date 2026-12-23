@@ -51,7 +51,7 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.6.2');
+  .map((m) => m[1]).filter((v) => v !== '3.8.0');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 
 // 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)
@@ -98,14 +98,18 @@ const requiredCanon = [
   '02:38:44 KST',
   '暂扣工卡，待晨会统一处理、不得提前声张',
   '1997-11-22 04:30 KST',
-  '1997-11-22 02:45 KST',
+  '1997-11-22 02:26 KST',
   '各部作品存档独立，此处仅支持本部《济世大厦》存档码',
   '1982 年龙山沿海 00 号土地划拨令',
   '点灯人',
   'CE-8305',
   '2002 年 8 月 27 日 24:00',
   '据报社 1994 年旧档整理',
-  '21:42 已遇害的人不可能在 21:56',
+  '12M 碎表停摆时刻（KST）',
+  '坠落所致损伤形成于死后',
+  '1801 桌机摘机，未转接',
+  '内保组长独自出轿厢',
+  '两路至少办妥一路',
   '水平推拉幕墙窗',
   '港口工程局公开招投标中标及结汇底档',
   '中心机房会话与总务备用卡柜夜间流水',
@@ -113,6 +117,10 @@ const requiredCanon = [
   '结局 A《未归档》'
 ];
 const forbiddenCanon = [
+  '21:42 已遇害',
+  '车成勋遇害时刻',
+  '任何一项缺失都会被终审台驳回',
+  '执行 06:00 同步发稿与破拆',
   '老姜 21:58',
   '21:58 藏卡',
   '04:12 KST',
@@ -146,6 +154,15 @@ const forbiddenCanon = [
   '91 年你来找我、94 年见报前你又来过那会儿，电视里天天放赵奉吉',
   '请回 [F5',
   '请回 F5',
+  '请先回 F5',
+  '并回 [F5',
+  'placeholder="HH:MM (如 21:42)"',
+  'placeholder="HH:MM (如 21:56)"',
+  'placeholder="HH:MM (如 02:41',
+  'placeholder="如 B2-204',
+  '02:30(慢表)',
+  'class="win-btn"',
+  '\\01_OFFICIAL\\KT_FAX_17F.fax',
   '跨周目',
   '不与其他作品互通',
   '本部独立'
@@ -181,6 +198,18 @@ if (danglingIds.length) errors.push(`Dangling getElementById targets: ${dangling
 if (!js.includes('inputmode="numeric"') || !js.includes('autocapitalize="characters"')) {
   errors.push('Missing mobile inputmode/autocapitalize hints on code/PLC inputs');
 }
+// 8. Unused orphan assets check
+const allAssetFiles = [];
+const walkAssets = (dir) => {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkAssets(full);
+    else allAssetFiles.push(path.relative(root, full).split(path.sep).join('/'));
+  }
+};
+walkAssets(path.join(root, 'assets'));
+const unusedAssets = allAssetFiles.filter((rel) => !combined.includes(rel));
+if (unusedAssets.length) errors.push(`Unused orphan assets: ${unusedAssets.join(', ')}`);
 
 const report = {
   htmlLines: html.split(/\r?\n/).length,

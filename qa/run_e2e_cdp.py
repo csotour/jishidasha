@@ -261,18 +261,23 @@ async def run_all():
               document.querySelector('div.ascii-row[data-pidx="4"]').click(); // 22:15:00 LOAD_DROP
               document.querySelector('[data-role="clip-pwr"]').click();
               document.querySelector('[data-doc="dossier"]').click();
-              const blockedBeforeKeys = document.getElementById('btnSeal1').disabled;
+              const clickableBeforeKeys = !document.getElementById('btnSeal1').disabled
+                && document.getElementById('seal1DeathTime').closest('label').textContent.includes('碎表停摆时刻');
               const box = document.getElementById('conclusionBox');
-              box.value = '东翼慢表11分钟，车成勋21:42在12M遇害后被吊篮外送至17F伪造自杀。';
+              box.value = '';
               box.dispatchEvent(new Event('input', { bubbles: true }));
               const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
               setKey('seal1DeathTime', '21:42');
               setKey('seal1SwipeTime', '21:45');
-              const wrongKeyBlocked = document.getElementById('btnSeal1').disabled;
+              const wrongKeyClickable = !document.getElementById('btnSeal1').disabled;
+              document.getElementById('seal1SwipeTime').focus();
+              document.dispatchEvent(new KeyboardEvent('keydown', {key:'F9', bubbles:true}));
+              const inlineErr = document.getElementById('sealErr1').textContent.includes('尚未同时核准') && !state.unlocked.act1Sealed;
               setKey('seal1SwipeTime', '２１：５６');
+              const errCleared = document.getElementById('sealErr1').textContent === '';
               const keysOk = !document.getElementById('btnSeal1').disabled;
               document.getElementById('btnSeal1').click();
-              return blocked && blockedBeforeKeys && wrongKeyBlocked && keysOk;
+              return blocked && clickableBeforeKeys && wrongKeyClickable && inlineErr && errCleared && keysOk && state.conclusionText === '';
             })()""")
             await asyncio.sleep(0.15)
             check("05_act1_requires_key_power_clip_to_seal", act1_gate)
@@ -281,6 +286,8 @@ async def run_all():
 
             # 06. Act 2: all attachments available upfront (no forced error), no ledger spoiler tags, then tag & verify
             ledger_ok = await cdp.js("""(() => {
+              document.getElementById('btnCutClose').click();
+              document.getElementById('revealFlash').click();
               document.querySelector('[data-doc="ledger"]').click();
               const allAttOpen = ['att01','att02','att03','att04','att05','att06','att_oh_int','att07','att08'].every(id => !!document.querySelector(`[data-doc="${id}"]`));
               const txt = document.getElementById('paneABody').textContent;
@@ -294,7 +301,8 @@ async def run_all():
               const cmpOk = !!document.getElementById('paneB') && !document.getElementById('paneB').classList.contains('hidden')
                 && document.getElementById('paneBPath').textContent.includes('att01') || document.getElementById('paneBPath').textContent.length > 0;
               document.querySelector('[data-lidx="0"]').click();
-              document.querySelector('[data-set-tag="LEGIT"]').click();
+              document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}));
+              const keyTag = document.getElementById('paneABody').querySelector('[data-lidx="0"]').textContent.includes('剔除');
               document.querySelector('[data-role="verify-ledger"]').click();
               const errTxt = document.getElementById('paneABody').textContent;
               const anchorOk = errTxt.includes('1985-11-18') && errTxt.includes('att02') && !errTxt.includes('已对') && !errTxt.includes('应标');
@@ -304,27 +312,36 @@ async def run_all():
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
               document.querySelector('[data-role="verify-ledger"]').click();
-              return allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
+              return keyTag && allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
             })()""")
             check("06_act2_all_attachments_hardcore_ledger_12b_verify", ledger_ok)
+            alert_clock = await cdp.js("""(() => {
+              document.querySelector('[data-doc="alert18f"]').click();
+              return document.getElementById('footTime').textContent.includes('02:26 KST')
+                && document.getElementById('paneABody').textContent.includes('02:25:12 KST');
+            })()""")
+            check("06b_shadow_clock_after_trace_log", alert_clock)
 
             await cdp.js("document.querySelector('[data-doc=\"dossier\"]').click()")
             await asyncio.sleep(0.1)
             act2_keys_ok = await cdp.js("""(() => {
               const box = document.getElementById('conclusionAct2Box');
-              box.value = '五海12亿经7749分流：7.5亿建济世大厦，4.5亿流向赵奉吉与具泰成暗股庇护。';
+              box.value = '';
               box.dispatchEvent(new Event('input', { bubbles: true }));
               const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
               setKey('seal2Amount', '11.50');
               setKey('seal2Platform', 'LIGHTHOUSE-HK');
-              const wrongAmtBlocked = document.getElementById('btnSeal2').disabled;
+              const wrongAmtClickable = !document.getElementById('btnSeal2').disabled;
+              document.getElementById('btnSeal2').click();
+              const inlineErr = document.getElementById('sealErr2').textContent.includes('尚未同时核准');
               setKey('seal2Amount', '12.00亿');
               setKey('seal2Platform', 'JISE-18F');
-              const wrongPlatBlocked = document.getElementById('btnSeal2').disabled;
-              setKey('seal2Platform', 'lighthouse-hk');
+              const wrongPlatClickable = !document.getElementById('btnSeal2').disabled;
+              setKey('seal2Platform', 'lighthouse−hk');
+              const errCleared = document.getElementById('sealErr2').textContent === '';
               const keysOk = !document.getElementById('btnSeal2').disabled;
               document.getElementById('btnSeal2').click();
-              return wrongAmtBlocked && wrongPlatBlocked && keysOk;
+              return wrongAmtClickable && wrongPlatClickable && inlineErr && errCleared && keysOk && state.conclusionAct2 === '';
             })()""")
             check("06b_act2_seal_requires_amount_and_offshore_platform", act2_keys_ok)
             await asyncio.sleep(0.15)
@@ -351,7 +368,7 @@ async def run_all():
               document.getElementById('btnSave').click();
               document.getElementById('importBox').value = raw;
               document.getElementById('btnImportSave').click();
-              return !document.querySelector('[data-doc="dispatch"]') && !document.getElementById('paneABody').textContent.includes('执行 06:00');
+              return !document.querySelector('[data-doc="dispatch"]') && !document.getElementById('paneABody').textContent.includes('签发查封前指令');
             })()""")
             check("07c_act4_cannot_be_opened_before_act3_seal", gate_ok)
 
@@ -404,7 +421,8 @@ async def run_all():
             morse_ok = await cdp.js("""(() => {
               document.querySelector('[data-doc="g06"]').click();
               const pts = document.querySelector('[data-morse-wave]').getAttribute('points').trim().split(/\\s+/);
-              return pts.length === 35 * 4 + 2;
+              return pts.length === 35 * 4 + 2 && document.getElementById('footTime').textContent.includes('02:50 KST')
+                && document.getElementById('paneABody').textContent.includes('02:50 KST');
             })()""")
             check("08_morse_svg_waveform_has_35_pulses", morse_ok)
 
@@ -492,21 +510,39 @@ async def run_all():
               const hasSealBtn = !!document.querySelector('[data-role="go-seal3"]');
               document.querySelector('[data-role="go-seal3"]').click();
               const box = document.getElementById('conclusionAct3Box');
-              box.value = '02:41徐明泽伪造封锁令，KEEPER_0即崔恩贞，老姜被困B2-204。';
+              box.value = '';
               box.dispatchEvent(new Event('input', { bubbles: true }));
               const setKey = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+              const carried = document.getElementById('seal3Sender').value === '郑秀妍' && document.getElementById('seal3Door').value === '204';
               setKey('seal3Sender', '郑秀妍');
               setKey('seal3Door', 'B2-203');
-              const wrongDoorBlocked = document.getElementById('btnSeal3').disabled;
+              const wrongDoorClickable = !document.getElementById('btnSeal3').disabled;
+              document.getElementById('btnSeal3').click();
+              const inlineErr = document.getElementById('sealErr3').textContent.includes('尚未同时核准');
               setKey('seal3Sender', '徐明泽');
               setKey('seal3Door', '204');
-              const wrongSenderBlocked = document.getElementById('btnSeal3').disabled;
+              const wrongSenderClickable = !document.getElementById('btnSeal3').disabled;
               setKey('seal3Sender', '崔恩贞');
+              setKey('seal3Door', 'Ｂ２−２０４');
+              const errCleared = document.getElementById('sealErr3').textContent === '';
               const keysOk = !document.getElementById('btnSeal3').disabled;
               document.getElementById('btnSeal3').click();
-              return hasSealBtn && wrongDoorBlocked && wrongSenderBlocked && keysOk && document.getElementById('paneAPath').textContent.includes('DISPATCH_0600');
+              return carried && hasSealBtn && wrongDoorClickable && wrongSenderClickable && inlineErr && errCleared && keysOk && state.conclusionAct3 === '' && document.getElementById('paneAPath').textContent.includes('DISPATCH_0600');
             })()""")
             check("11_act3_b2_solved_and_f11_seal_unlocks_act4", b2_ok)
+
+            support = await cdp.js("""(() => {
+              document.querySelector('[data-doc="g_18f_wire"]').click();
+              const text = document.getElementById('paneABody').textContent;
+              document.querySelector('[data-doc="dispatch"]').click();
+              document.getElementById('btnHint').click();
+              const hint = document.getElementById('hintBody').textContent;
+              document.getElementById('btnHintClose').click();
+              return text.includes('1801 桌机摘机，未转接') && text.includes('22:18:30') && text.includes('组长独自出轿厢')
+                && hint.includes('两路至少办妥一路') && !hint.includes('任何一项缺失')
+                && document.querySelector('[data-role="exec-dispatch"]').textContent.includes('签发查封前指令');
+            })()""")
+            check("11d_dual_dispatch_hint_and_independent_crew_evidence", support)
 
             dispatch_clean = await cdp.js("""(() => {
               const t = document.getElementById('paneABody').textContent;
@@ -528,6 +564,38 @@ async def run_all():
             })()""")
             check("13_act4_full_without_wire_hard_reject", rej2)
 
+            copy_prior = await cdp.js("""(() => {
+              const row = k => document.querySelector('[data-tl-kst="' + k + '"]');
+              const copy = () => document.querySelector('[data-role="copy-calibrated"]').click();
+              row('c1').value = '2100';
+              row('c1').dispatchEvent(new Event('input', {bubbles:true}));
+              copy();
+              if (row('c1').value !== '2100' || row('c4').value !== '21:56' || row('c6').value !== '22:18') return false;
+              row('c1').value = '';
+              copy();
+              if (document.activeElement !== row('c2') || row('c1').value !== '21:36') return false;
+              row('c2').value = '2144';
+              row('c2').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+              return document.activeElement === row('c3') && !row('c3').value && !row('c5').value
+                && !document.querySelector('[data-tl-crew]').value && !row('c4').disabled
+                && document.querySelector('.tl-tools details').textContent.includes('持续按住下行键')
+                && document.querySelector('.dispatch-receipt').textContent.includes('空白');
+            })()""")
+            check("13a_only_calibrated_rows_keep_draft_focus_and_open_sources", copy_prior)
+
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width":390, "height":844, "deviceScaleFactor":1, "mobile":True})
+            await asyncio.sleep(0.25)
+            mobile_cal = await cdp.js("""(() => {
+              const panel = document.getElementById('paneABody');
+              const details = panel.querySelector('.tl-tools details');
+              details.open = true;
+              const targets = [...panel.querySelectorAll('[data-tl-kst], [data-tl-crew], .tl-tools summary, [data-role="copy-calibrated"]')];
+              return targets.length === 9 && targets.every(el=>el.getBoundingClientRect().height >= 44)
+                && details.scrollWidth <= details.clientWidth + 1 && !/共犯结构|CO_CONSPIRACY/.test(panel.textContent);
+            })()""")
+            check("13a2_mobile_touch_and_appendix_no_crew_spoiler", mobile_cal)
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width":1440, "height":900, "deviceScaleFactor":1, "mobile":False})
+            await asyncio.sleep(0.25)
             # 13b. Full + wire dispatch is blocked until co-conspirator timeline & wire citations pass
             gate_block = await cdp.js("""(() => {
               document.querySelector('[data-toggle="wire"]').click();
@@ -539,20 +607,22 @@ async def run_all():
             # 13c. Zero-teaching KST timebase calibration: unconverted slow time -> crew=1 -> crew=2 pass
             tl_slow = await cdp.js("""(() => {
               const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
-              const ans = { c1:'21:36', c2:'21:44', c3:'21:54', c4:'21:56', c5:'22:09', c6:'22:15' };
+              const ans = { c1:'21:36', c2:'21:44', c3:'21:54', c4:'21:56', c5:'22:18', c6:'22:18' };
               for (const [k, v] of Object.entries(ans)) setVal(`[data-tl-kst="${k}"]`, v);
               setVal('[data-tl-kst="c1"]', '21:25');
               setVal('[data-tl-crew]', '2');
               document.querySelector('[data-role="verify-timeline"]').click();
               const errTxt = document.querySelector('[data-role="verify-timeline"]').parentElement.previousElementSibling.textContent;
-              return errTxt.includes('ELEV_C_PLC.log') && errTxt.includes('时钟源') && !errTxt.includes('11');
+              const sourceOk = TIMELINE_RECORDS.map(r => r.clock).join('|') === '设备本地|KT 局端|设备本地|设备本地|KT 局端|设备本地'
+                && [...document.querySelectorAll('.tl-clock')].map(n => n.textContent).join('|') === '设备本地|KT 局端|设备本地|设备本地|KT 局端|设备本地';
+              return sourceOk && errTxt.includes('ELEV_C_PLC.log') && errTxt.includes('时钟源') && !errTxt.includes('11');
             })()""")
             tl_solo = await cdp.js("""(() => {
               const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
               setVal('[data-tl-kst="c1"]', '21:36');
               setVal('[data-tl-crew]', '1');
               document.querySelector('[data-role="verify-timeline"]').click();
-              return document.getElementById('paneABody').textContent.includes('空间耗时关系不符');
+              return !state.unlocked.timelineVerified && document.getElementById('paneABody').textContent.includes('桌机录音和机电班交接簿');
             })()""")
             tl_pass = await cdp.js("""(() => {
               const el = document.querySelector('[data-tl-crew]'); el.value = '2'; el.dispatchEvent(new Event('input', {bubbles:true}));
@@ -592,8 +662,14 @@ async def run_all():
 
             end_b = await cdp.js("""(() => {
               document.querySelector('[data-role="exec-dispatch"]').click();
+              const warned = document.getElementById('paneABody').textContent.includes('二次确认')
+                && document.getElementById('paneABody').textContent.includes('可能因失温遇难')
+                && !document.getElementById('paneABody').textContent.includes('进入结局 B')
+                && state.ending === null && !document.querySelector('[data-doc="endingView"]');
+              document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
-              return document.getElementById('paneABody').textContent.includes('《烧毁的 12M》');
+              const text = document.getElementById('paneABody').textContent;
+              return warned && text.includes('《烧毁的 12M》') && text.includes('05:58') && !text.includes('05:44 消防破拆');
             })()""")
             check("14_act4_ending_B_burn_12m", end_b)
             end_a = await cdp.js("""(() => {
@@ -603,7 +679,7 @@ async def run_all():
               document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
               const txt = document.getElementById('paneABody').textContent;
-              const isA = txt.includes('《替罪羊的坠落》')
+              const isA = txt.includes('《替罪羊的坠落》') && txt.includes('05:48') && !txt.includes('05:58 全链报道发出')
                 && txt.includes('结局 C《未归档》')
                 && !txt.includes('真结局');
               return { ok: isA, pane: document.getElementById('paneAPath').textContent, hasTitle: txt.includes('《替罪羊的坠落》'), hasUnarchC: txt.includes('结局 C《未归档》'), hasTrue: txt.includes('真结局'), head: txt.slice(0, 200) };
@@ -615,6 +691,8 @@ async def run_all():
               document.querySelector('[data-role="exec-dispatch"]').click();
               document.getElementById('btnCutClose').click();
               const isC = document.getElementById('paneABody').textContent.includes('《海面天亮》')
+                && document.getElementById('paneABody').textContent.includes('坠落所致损伤形成于死后')
+                && !document.getElementById('paneABody').textContent.includes('21:42 在 12M 遇害')
                 && document.getElementById('paneABody').textContent.includes('2002 年 8 月 27 日 24:00')
                 && document.getElementById('paneABody').textContent.includes('本次核查附记')
                 && document.getElementById('paneABody').textContent.includes('7749 账目一次核平')
@@ -1068,9 +1146,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.6.2'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.6.2'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.6.2'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.8.0'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.8.0'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.8.0'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1232,7 +1310,7 @@ async def run_all():
               document.querySelector('[data-scope="full"]').click();
               document.querySelector('[data-toggle="wire"]').click();
               document.querySelector('[data-toggle="fire"]').click(); await sleep(40);
-              const kst = { c1: '21:36', c2: '21:44', c3: '21:54', c4: '21:56', c5: '22:09', c6: '22:15' };
+              const kst = { c1: '21:36', c2: '21:44', c3: '21:54', c4: '21:56', c5: '22:18', c6: '22:18' };
               for (const k of Object.keys(kst)) setV(document.querySelector('[data-tl-kst="' + k + '"]'), kst[k]);
               setV(document.querySelector('[data-tl-crew]'), '2');
               document.querySelector('[data-role="verify-timeline"]').click(); await sleep(50);
@@ -1391,6 +1469,82 @@ async def run_all():
               return { shown1, hidCtx, shown2, hidCopy };
             })()""")
             check("39_selection_bar_yields_to_contextmenu_and_copy", sel_yield["shown1"] and sel_yield["hidCtx"] and sel_yield["shown2"] and sel_yield["hidCopy"], str(sel_yield))
+
+            # 40. v3.6.3 adversarial audit guards: audit spoiler mask, sealed 380V clip delete lock, F2 split toggle, non-pin workbench guard, deduped maint_log search, forged achievedEndings rejected
+            adv_ok = await cdp.js("""(async () => {
+              const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+              // Reset cleanly (including archive) to test opening audit modal has zero Act 2/3/4 spoiler
+              document.getElementById('btnReset').click(); await sleep(30);
+              document.getElementById('btnResetFull').click(); await sleep(40);
+              document.getElementById('btnAudit').click(); await sleep(30);
+              const auditOpenTxt = document.getElementById('auditBody').textContent;
+              const noAuditSpoiler = !auditOpenTxt.includes('12.00 亿') && !auditOpenTxt.includes('B2 营救') && !auditOpenTxt.includes('六条设备') && auditOpenTxt.includes('尚未解开的留档');
+              document.getElementById('btnAuditClose').click(); await sleep(30);
+
+              // Forged achievedEndings in save import must NOT pollute local ending archive
+              document.getElementById('btnSave').click(); await sleep(20);
+              const fakeSave = { unlocked: { eastSynced: false }, achievedEndings: { A: true, B: true, C: true }, ending: 'C' };
+              document.getElementById('importBox').value = btoa(unescape(encodeURIComponent(JSON.stringify(fakeSave))));
+              document.getElementById('btnImportSave').click(); await sleep(40);
+              const archAfterFake = JSON.parse(localStorage.getItem('jise_net_ending_archive_v1') || '{}');
+              const noFakeBadge = !archAfterFake.A && !archAfterFake.B && !archAfterFake.C;
+
+              // F2 toggles split pane outside unsynced js07; pinning dossier to right pane is blocked
+              openDoc('js01'); await sleep(30);
+              const splitBefore = state.splitOpen;
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })); await sleep(30);
+              const f2Toggled = state.splitOpen !== splitBefore;
+              openDoc('dossier'); await sleep(30);
+              document.getElementById('btnPinRight').click(); await sleep(30);
+              const dossierNotPinnedB = state.paneB !== 'dossier';
+
+              // Sealed Act 1 locks pwr_4 clip from deletion
+              state.unlocked.eastSynced = true; state.unlocked.mounted12M = true; state.unlocked.act1Sealed = true;
+              state.clips = [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }, { id: 'sel_x', src: 'JS01', text: 'note' }];
+              state.conclusionText = '17F 坠亡系 12M 遇害后由吊篮伪造';
+              state.seal1DeathTime = '21:42'; state.seal1SwipeTime = '21:56';
+              saveState(); renderAll(); await sleep(40);
+              const delBtns = document.querySelectorAll('[data-del-clip]');
+              const pwrLocked = delBtns.length === 1 && document.getElementById('paneABody').textContent.includes('[已封存]');
+
+              // Searching Bobby returns maint_log exactly once
+              document.getElementById('findInput').value = 'Bobby';
+              document.getElementById('findForm').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+              await sleep(40);
+              const maintHits = (state.findHits || []).filter(h => h.id === 'maint_log').length;
+              return { noAuditSpoiler, noFakeBadge, f2Toggled, dossierNotPinnedB, pwrLocked, maintHits };
+            })()""")
+            check(
+                "40_v363_adversarial_audit_guards",
+                adv_ok["noAuditSpoiler"] and adv_ok["noFakeBadge"] and adv_ok["f2Toggled"]
+                and adv_ok["dossierNotPinnedB"] and adv_ok["pwrLocked"] and adv_ok["maintHits"] == 1,
+                str(adv_ok),
+            )
+
+            # 41. v3.7.0: optional freehand conclusions survive DAG hydration; clock sources stay explicit; Unicode punctuation is safe
+            v370_ok = await cdp.js("""(() => {
+              const hydrated = hydrate({
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true, act3Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                conclusionText: '', conclusionAct2: '', conclusionAct3: '',
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK',
+                b2Name: '郑秀妍', b2Door: '204', b2LockTime: '0241', b2LockBy: '徐明泽', b2Code: '204248',
+                seal3Sender: '郑秀妍', seal3Door: 'B2-204'
+              });
+              const optionalDag = hydrated.unlocked.act1Sealed && hydrated.unlocked.act2Sealed && hydrated.unlocked.act3Sealed
+                && hydrated.conclusionText === '' && hydrated.conclusionAct2 === '' && hydrated.conclusionAct3 === '';
+              const unicodeDoor = normWide('Ｂ２−２０４') === 'B2-204'
+                && hasAct3SealKeys({ seal3Sender: '崔恩贞', seal3Door: 'Ｂ２−２０４' });
+              const unicodePlatform = hasAct2SealKeys({ seal2Amount: '１２．００', seal2Platform: 'ＬＩＧＨＴＨＯＵＳＥ−ＨＫ' });
+              const sourceLabels = TIMELINE_RECORDS.filter(r => r.clock === 'KT 局端').map(r => r.id).join(',') === 'c2,c5'
+                && TIMELINE_RECORDS.every(r => r.clock === 'KT 局端' || r.clock === '设备本地');
+              const tampered = hydrate({...hydrated, b2Code: '204249'});
+              const rescueChecked = !tampered.unlocked.b2Solved && !tampered.unlocked.act3Sealed
+                && !hasAct3SealKeys({seal3Sender:'崔恩贞徐明泽', seal3Door:'204'});
+              return { optionalDag, unicodeDoor, unicodePlatform, sourceLabels, rescueChecked };
+            })()""")
+            check("41_v370_optional_notes_dag_clock_sources_unicode_inputs", all(v370_ok.values()), str(v370_ok))
 
     finally:
         proc.terminate()

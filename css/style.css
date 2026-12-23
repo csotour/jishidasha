@@ -89,27 +89,6 @@
     100% { transform: translate(0, 0); }
   }
 
-  /* Legacy Boot Screen */
-  .boot {
-    position: fixed; inset: 0; z-index: 950;
-    background: #000000; color: #55ff55; padding: 26px 24px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    font-family: var(--mono);
-    transition: opacity 0.2s ease;
-  }
-  .boot.fade { opacity: 0; pointer-events: none; }
-  .boot.gone { display: none; }
-  .boot-log { max-width: 720px; font-size: 13px; line-height: 1.9; white-space: pre-wrap; }
-  .boot-foot {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    border-top: 1px solid #2b6b3a; padding-top: 10px; font-size: 12px; color: #55cc66;
-  }
-  .cur {
-    display: inline-block; width: 8px; height: 14px; background: #55ff55;
-    vertical-align: middle; animation: blink 0.7s step-end infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-
   /* 1997 Windows NT 4.0 / Win95 Application Chrome (Titlebar + Raised 3D Toolbar) */
   .tui-top {
     background: var(--win-face);
@@ -1066,4 +1045,12 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
   .fkey, .b-mini, .b-pill, .vt-btn, .dir-file, .key-btn { min-height:34px; padding:5px 8px; -webkit-tap-highlight-color:transparent; }
   .b-hdr { min-height:28px; }
   input, textarea { -webkit-tap-highlight-color:transparent; }
+}
+.tl-tools { margin: 8px 0; font-size: 12px; color: #adcbb5; }
+.tl-tools summary, .tl-tools button.vt-btn { cursor: pointer; min-height: 40px; white-space: normal; }
+.tl-tools summary { line-height: 40px; }
+.tl-tools .mono-block { white-space: pre-wrap; overflow-wrap: anywhere; color: #c7ddca; line-height: 1.7; }
+.dispatch-receipt { margin: 10px 0; padding: 8px; border-left: 2px solid #c6a256; color: #dfc283; font-size: 12px; line-height: 1.8; }
+@media (max-width: 720px), (pointer: coarse) {
+  .tl-tools summary, .tl-tools button.vt-btn, .tl-row input, .tl-crew-row input { min-height: 44px; }
 }

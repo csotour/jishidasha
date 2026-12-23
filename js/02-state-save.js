@@ -34,6 +34,7 @@
     plcErr: "",
     ledgerSelIdx: 0,
     ledgerTags: {},
+    ledgerOmitted: [],
     ledgerErr: "",
     ledgerAttempted: false,
     ledgerFirstTry: false,
@@ -66,6 +67,7 @@
     eyeCare: false,
     humOn: false,
     strictMode: false,
+    usedAssistInRun: false,
     maintFound: false,
     clips: [],
     conclusionText: "",
@@ -77,6 +79,9 @@
     seal2Platform: "",
     seal3Sender: "",
     seal3Door: "",
+    sealErr1: "",
+    sealErr2: "",
+    sealErr3: "",
     findQuery: "",
     findHits: null,
     soundOn: true,
@@ -109,6 +114,7 @@
       });
     }
     s.plcCmd = str(p.plcCmd, "", 80);
+    s.ledgerOmitted = LEDGER_ROWS.filter(r => !s.ledgerTags[r.id] && Array.isArray(p.ledgerOmitted) && p.ledgerOmitted.includes(r.id)).map(r => r.id);
     s.b2Name = str(p.b2Name, "", 24);
     s.b2Door = str(p.b2Door, "", 16);
     s.b2Code = str(p.b2Code, "", 16);
@@ -162,6 +168,7 @@
     s.eyeCare = !!p.eyeCare;
     s.humOn = !!p.humOn;
     s.strictMode = !!p.strictMode;
+    s.usedAssistInRun = !!p.usedAssistInRun;
     s.maintFound = !!p.maintFound;
     s.clips = Array.isArray(p.clips)
       ? p.clips.filter((c) => c && typeof c.text === "string").slice(0, 36).map((c) => ({
@@ -175,6 +182,9 @@
     s.seal2Platform = str(p.seal2Platform, "", 64);
     s.seal3Sender = str(p.seal3Sender, "", 32);
     s.seal3Door = str(p.seal3Door, "", 32);
+    s.sealErr1 = str(p.sealErr1, "", 240);
+    s.sealErr2 = str(p.sealErr2, "", 240);
+    s.sealErr3 = str(p.sealErr3, "", 240);
     if (Array.isArray(p.boardCards)) {
       s.boardCards = p.boardCards.slice(0, 36).map((c, idx) => ({
         id: str(c.id, "bc_" + idx, 32),
@@ -230,23 +240,39 @@
   function hasAct3SealKeys(s) {
     const nm = normWide(s.seal3Sender).replace(/\s+/g, "");
     const dr = normWide(s.seal3Door).replace(/\s+/g, "");
-    return (nm.includes("崔恩贞") || nm.includes("郑秀妍")) && (dr === "204" || dr === "B2-204" || dr === "B2204");
+    return (nm === "崔恩贞" || nm === "郑秀妍") && (dr === "204" || dr === "B2-204" || dr === "B2204");
+  }
+
+  function checkRescue(s) {
+    const clean = value => normWide(value).replace(/\s+/g, "");
+    const nm = clean(s.b2Name), dr = clean(s.b2Door);
+    return {
+      okLockTime: /^0?2:?41(?::00)?(?:KST)?$/.test(clean(s.b2LockTime)),
+      okLockBy: clean(s.b2LockBy) === "徐明泽",
+      okName: nm === "崔恩贞" || nm === "郑秀妍",
+      okDoor: ["204", "B2-204", "B2204"].includes(dr),
+      okCode: clean(s.b2Code) === "204248"
+    };
+  }
+
+  function carryRescue(s) {
+    s.seal3Sender = s.b2Name.trim();
+    s.seal3Door = s.b2Door.trim();
   }
 
   function convergeUnlocks(s) {
     const u = s.unlocked;
     const keyPwr = s.clips.some((c) => c && (c.id === "pwr_4" || c.id === "pwr_5"));
-    const hasConclusion1 = (s.conclusionText || "").trim().length >= 10;
-    const hasConclusion2 = (s.conclusionAct2 || "").trim().length >= 10;
-    const hasConclusion3 = (s.conclusionAct3 || "").trim().length >= 10;
     if (!u.eastSynced) u.mounted12M = false;
-    if (!(u.eastSynced && u.mounted12M && keyPwr && hasConclusion1 && hasAct1SealKeys(s))) u.act1Sealed = false;
+    if (!(u.eastSynced && u.mounted12M && keyPwr && hasAct1SealKeys(s))) u.act1Sealed = false;
     if (!u.act1Sealed) u.act2Verified = false;
-    if (!(u.act1Sealed && u.act2Verified && hasConclusion2 && hasAct2SealKeys(s))) u.act2Sealed = false;
-    if (!u.act2Sealed) u.b2Solved = false;
-    if (!(u.act2Sealed && u.b2Solved && hasConclusion3 && hasAct3SealKeys(s))) u.act3Sealed = false;
-    const tlAns = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:09", c6: "22:15" };
-    const tlOk = Object.keys(tlAns).every((k) => s.timelineKst[k] === tlAns[k]) && s.timelineCrew === "2";
+    if (!(u.act1Sealed && u.act2Verified && hasAct2SealKeys(s))) u.act2Sealed = false;
+    if (!u.act2Sealed || !Object.values(checkRescue(s)).every(Boolean)) u.b2Solved = false;
+    if (u.b2Solved && !s.seal3Sender && !s.seal3Door) carryRescue(s);
+    if (!(u.act2Sealed && u.b2Solved && hasAct3SealKeys(s))) u.act3Sealed = false;
+    const tlAns = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:18", c6: "22:18" };
+    const tlLegacy = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:09", c6: "22:15" };
+    const tlOk = (Object.keys(tlAns).every((k) => s.timelineKst[k] === tlAns[k]) || Object.keys(tlLegacy).every((k) => s.timelineKst[k] === tlLegacy[k])) && s.timelineCrew === "2";
     const wcOk = s.wireCitations.equity === "raw_equity" && s.wireCitations.murder17f === "raw_pwr" && s.wireCitations.lockdownB2 === "raw_session";
     if (!u.act3Sealed || !tlOk) u.timelineVerified = false;
     if (!u.act3Sealed || !wcOk) u.wireVerified = false;
@@ -332,6 +358,11 @@
     const endCnt = ["A", "B", "C"].filter((k) => arch[k]).length;
     const noteCnt = PART2_AUDIT_NOTES.filter((n) => arch.notes[n.id]).length;
     const full = endCnt === 3 && noteCnt === PART2_AUDIT_NOTES.length;
+    const anyEnd = endCnt > 0;
+    const canRevealNote = (n) => {
+      if (arch.notes[n.id] || anyEnd || !n.revealGate) return true;
+      return !!(state && state.unlocked && state.unlocked[n.revealGate]);
+    };
     box.innerHTML = `
       <div style="border:1px dashed #6b5a35; background:#f5f1e6; padding:8px 10px; font-size:12px; line-height:1.65; margin-bottom:10px;">
         <strong>归档核查口径：</strong>
@@ -349,9 +380,12 @@
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:6px;">
         ${PART2_AUDIT_NOTES.map((n) => {
           const on = !!arch.notes[n.id];
+          const revealed = canRevealNote(n);
+          const titleTxt = revealed ? n.title : "［尚未解开的留档］";
+          const descTxt = revealed ? n.desc : (n.maskDesc || "推进调查后自动显现核查条件。");
           return `<div style="padding:6px 8px; border:1px solid ${on ? "#2d6b43" : "#b5afa0"}; background:${on ? "#e7f3ea" : "#efece2"}; font-size:12px;">
-            <strong>${on ? "[已录]" : "[未录]"} ${esc(n.title)}</strong>
-            <div style="font-size:11.5px; color:#555; margin-top:2px;">${esc(n.desc)}</div>
+            <strong>${on ? "[已录]" : "[未录]"} ${esc(titleTxt)}</strong>
+            <div style="font-size:11.5px; color:#555; margin-top:2px;">${esc(descTxt)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -375,7 +409,11 @@
   const navHist = [state.paneA || "js04"];
   let navPos = 0;
   let _saveStateTimer = null;
+  function cancelPendingSave() {
+    if (_saveStateTimer) { clearTimeout(_saveStateTimer); _saveStateTimer = null; }
+  }
   function saveState() {
+    cancelPendingSave();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     if (state && state.achievedEndings && (state.achievedEndings.A || state.achievedEndings.B || state.achievedEndings.C)) {
       state.achievedEndings = persistEndingArchive(state.achievedEndings);

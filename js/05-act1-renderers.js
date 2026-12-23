@@ -169,11 +169,11 @@
                <button type="submit" class="vt-btn ok">执行</button>`}
         </form>
         ${state.plcErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.plcErr)}</div>` : ""}
-        <div class="ascii-head">${esc(pad("标准时", 10) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
+        <div class="ascii-head">${esc(pad("原始表显", 10) + pad("校准(+11m)", 12) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
         ${ELEV_ROWS.map((r, i) => {
           const kst = shiftTime(r.slow, 11);
           const clipped = state.clips.some((c) => c.id === `elev_${i}`);
-          const line = pad(kst, 10) + pad(r.route, 10) + pad(r.rev, 8) + pad(r.delta, 18) + pad(r.load, 8) + r.flag;
+          const line = pad(r.slow, 10) + pad(kst, 12) + pad(r.route, 10) + pad(r.rev, 8) + pad(r.delta, 18) + pad(r.load, 8) + r.flag;
           return `<div class="ascii-row ${i === state.elevSelIdx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-elev-row="${i}">${esc(line)}</div>`;
         }).join("")}
         <div class="ascii-action">
@@ -216,7 +216,7 @@
     const idx = state.pwrSelIdx;
     const cur = PWR_ROWS[idx] || PWR_ROWS[0];
     const pts = [
-      { x: 60, y: 185 }, { x: 118, y: 151 }, { x: 185, y: 106 },
+      { x: 60, y: 185 }, { x: 118, y: 175 }, { x: 185, y: 106 },
       { x: 320, y: 168 }, { x: 430, y: 170 }, { x: 488, y: 68 }, { x: 582, y: 185 }
     ];
     el.innerHTML = `
@@ -239,7 +239,7 @@
             <text x="42" y="149" fill="#6f8799" font-size="9.5" text-anchor="end">5A</text>
             <text x="42" y="189" fill="#6f8799" font-size="9.5" text-anchor="end">0A</text>
             <polyline fill="none" stroke="#649ac2" stroke-width="2"
-              points="60,185 112,185 118,151 160,151 166,106 276,106 284,168 426,168 430,171 446,68 552,68 560,185 600,185"/>
+              points="60,185 112,185 118,175 160,175 166,106 276,106 284,168 426,168 430,171 446,68 552,68 560,185 600,185"/>
             ${pts.map((p, i) => `
               <g style="cursor:pointer;" data-pidx="${i}">
                 <circle cx="${p.x}" cy="${p.y}" r="${i === idx ? 6.5 : 4}" fill="${i === idx ? "#6be088" : "#e2b04a"}" stroke="#04080b" stroke-width="1.5"/>
@@ -331,103 +331,181 @@
   function drawCctvCanvas(canvas, fIdx, gain) {
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
-    ctx.fillStyle = gain ? "#030c05" : "#051008";
+    ctx.fillStyle = gain ? "#030b05" : "#040f07";
     ctx.fillRect(0, 0, W, H);
 
-    const gHi = gain ? "#8bffa8" : "#5fd47c";
-    const gMid = gain ? "#45a65d" : "#2e7340";
-    const gDim = gain ? "#1a4a27" : "#12331b";
-    const gDark = "#07170b";
+    const gHi = gain ? "#96ffb2" : "#62d980";
+    const gMid = gain ? "#46a65e" : "#2b6e3c";
+    const gDim = gain ? "#1a4826" : "#113019";
+    const gDark = "#06140a";
+
+    // Subtle facade curtain-wall mullions with night sky specular gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, gain ? "rgba(38,98,54,0.22)" : "rgba(22,60,34,0.16)");
+    skyGrad.addColorStop(1, "rgba(2,8,4,0.35)");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
 
     ctx.strokeStyle = gDim;
-    ctx.lineWidth = 1.2;
-    for (let x = 70; x <= 530; x += 65) {
-      ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x + (x - 300) * 0.06, H - 12); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    for (let x = 64; x <= 536; x += 68) {
+      ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x + (x - 300) * 0.055, H - 10); ctx.stroke();
     }
-    for (let y = 36; y <= 284; y += 52) {
-      ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(560, y); ctx.stroke();
+    for (let y = 34; y <= 286; y += 52) {
+      ctx.beginPath(); ctx.moveTo(36, y); ctx.lineTo(564, y); ctx.stroke();
     }
+    // 17F dark glass spandrel panels flanking the window
+    ctx.fillStyle = "rgba(10,32,16,0.45)";
+    ctx.fillRect(68, 88, 126, 104);
+    ctx.fillRect(402, 88, 126, 104);
 
-    ctx.fillStyle = gDark;
-    ctx.fillRect(200, 88, 195, 104);
+    // 17F Lighthouse Room sliding window bay
+    ctx.fillStyle = "#020804";
+    ctx.fillRect(200, 88, 196, 104);
     ctx.strokeStyle = gMid;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(200, 88, 195, 104);
-    // Horizontal sliding sash pushed fully to the left track (no outward casement swing)
-    ctx.fillStyle = "rgba(6,18,10,0.72)";
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(200, 88, 196, 104);
+    // Left half: horizontal sliding sash pushed fully to the left track with faint glass reflection
+    const glassGrad = ctx.createLinearGradient(200, 88, 298, 192);
+    glassGrad.addColorStop(0, "rgba(75,180,104,0.18)");
+    glassGrad.addColorStop(0.55, "rgba(10,32,16,0.52)");
+    glassGrad.addColorStop(1, "rgba(40,120,62,0.12)");
+    ctx.fillStyle = glassGrad;
     ctx.fillRect(200, 88, 98, 104);
     ctx.strokeStyle = gHi; ctx.lineWidth = 1.6;
     ctx.strokeRect(200, 88, 98, 104);
-    ctx.beginPath(); ctx.moveTo(298, 88); ctx.lineTo(298, 192); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(206, 100); ctx.lineTo(238, 132); ctx.moveTo(214, 96); ctx.lineTo(250, 132);
+    ctx.strokeStyle = "rgba(130,245,160,0.16)"; ctx.lineWidth = 1; ctx.stroke();
+
+    // Aluminum sill rail & rubber bumper marks below sill (15cm under 55.90m)
+    ctx.fillStyle = gMid;
+    ctx.fillRect(194, 190, 208, 4);
     ctx.strokeStyle = gHi;
     ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(155, 192); ctx.lineTo(445, 192); ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(148, 192); ctx.lineTo(452, 192); ctx.stroke();
     ctx.setLineDash([]);
 
-    const gondolaY = fIdx === 0 ? 74 : fIdx === 1 ? 196 : 118;
+    const gondolaY = fIdx === 0 ? 78 : fIdx === 1 ? 196 : 114;
+    // Dual steel hoist cables (taut, slight wind sway on frame 0/1)
+    const sway = fIdx === 1 ? 2 : fIdx === 0 ? -2 : 0;
     ctx.strokeStyle = gHi;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(232, 0); ctx.lineTo(232, gondolaY); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(362, 0); ctx.lineTo(362, gondolaY); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(232, 0); ctx.lineTo(232 + sway, gondolaY - 26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(364, 0); ctx.lineTo(364 + sway, gondolaY - 26); ctx.stroke();
 
-    ctx.fillStyle = gDark;
-    ctx.fillRect(222, gondolaY - 26, 150, 28);
-    ctx.strokeStyle = gHi;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(222, gondolaY - 26, 150, 28);
-    ctx.beginPath();
-    ctx.moveTo(222, gondolaY - 12); ctx.lineTo(372, gondolaY - 12);
-    ctx.strokeStyle = gMid; ctx.lineWidth = 1; ctx.stroke();
+    // Helper: draw realistic low-light human silhouette (head + coat shoulders + torso)
+    const drawStandingSilhouette = (cx, baseY, hScale = 1) => {
+      ctx.save();
+      ctx.fillStyle = gain ? "#0a2512" : "#071a0c";
+      ctx.strokeStyle = gHi;
+      ctx.lineWidth = 1.3;
+      const headY = baseY - 46 * hScale;
+      ctx.beginPath(); ctx.ellipse(cx, headY, 7 * hScale, 8.5 * hScale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 15 * hScale, baseY);
+      ctx.lineTo(cx - 13 * hScale, baseY - 28 * hScale);
+      ctx.quadraticCurveTo(cx - 12 * hScale, baseY - 36 * hScale, cx - 4 * hScale, baseY - 37 * hScale);
+      ctx.lineTo(cx + 4 * hScale, baseY - 37 * hScale);
+      ctx.quadraticCurveTo(cx + 12 * hScale, baseY - 36 * hScale, cx + 13 * hScale, baseY - 28 * hScale);
+      ctx.lineTo(cx + 15 * hScale, baseY);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
 
+    // Silhouettes inside/over gondola BEFORE front guardrail so rail overlaps naturally
     if (fIdx === 0) {
-      ctx.fillStyle = gMid;
-      ctx.beginPath(); ctx.arc(285, gondolaY - 40, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(274, gondolaY - 31, 22, 22);
+      drawStandingSilhouette(282 + sway, gondolaY - 4, 0.92);
     } else if (fIdx === 1) {
-      ctx.fillStyle = gain ? "#0b2412" : "#081a0d";
+      // Standing operator leaning slightly forward
+      drawStandingSilhouette(272 + sway, gondolaY - 2, 1.0);
+      // Tilted second silhouette going over the sill edge (pure low-light night vision silhouette)
+      ctx.save();
+      ctx.fillStyle = gain ? "#0a2512" : "#071a0c";
       ctx.strokeStyle = gHi;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(276, 134, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(336 + sway, 174, 7.5, 7, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(264, 174); ctx.lineTo(268, 145); ctx.lineTo(286, 145); ctx.lineTo(298, 158);
-      ctx.lineTo(288, 174); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(334, 166, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(296, 160); ctx.lineTo(328, 158); ctx.lineTo(342, 186); ctx.lineTo(314, 192);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = gHi;
-      ctx.beginPath(); ctx.moveTo(346, 178); ctx.lineTo(346, 214); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(341, 208); ctx.lineTo(346, 215); ctx.lineTo(351, 208); ctx.stroke();
+      ctx.moveTo(294 + sway, 168);
+      ctx.quadraticCurveTo(314 + sway, 160, 330 + sway, 169);
+      ctx.lineTo(348 + sway, 198);
+      ctx.lineTo(324 + sway, 206);
+      ctx.lineTo(300 + sway, 186);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Subtle motion-blur ghost streaks downward (low shutter speed night CCTV)
+      ctx.strokeStyle = gain ? "rgba(150,255,178,0.42)" : "rgba(98,217,128,0.34)";
+      ctx.lineWidth = 1.2;
+      for (const ox of [328, 336, 344]) {
+        ctx.beginPath(); ctx.moveTo(ox + sway, 198); ctx.lineTo(ox + sway, 224); ctx.stroke();
+      }
+      ctx.restore();
     } else {
-      ctx.fillStyle = gMid;
-      ctx.beginPath(); ctx.arc(294, gondolaY - 42, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(283, gondolaY - 33, 22, 24);
-      ctx.fillStyle = gHi;
-      ctx.font = "11px monospace";
-      ctx.fillText("17F 窗台：无人", 242, 184);
+      drawStandingSilhouette(294, gondolaY - 4, 0.95);
     }
 
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    // Gondola basket with top/mid guardrail, side winch drums & rubber wall bumper wheels
+    const gx = 220 + sway;
+    ctx.fillStyle = "rgba(6,20,10,0.82)";
+    ctx.fillRect(gx, gondolaY - 12, 156, 14);
+    ctx.strokeStyle = gHi;
+    ctx.lineWidth = 1.9;
+    ctx.strokeRect(gx, gondolaY - 28, 156, 30);
+    ctx.strokeStyle = gMid; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(gx, gondolaY - 15); ctx.lineTo(gx + 156, gondolaY - 15);
+    for (let px = gx + 26; px < gx + 156; px += 26) {
+      ctx.moveTo(px, gondolaY - 28); ctx.lineTo(px, gondolaY + 2);
+    }
+    ctx.stroke();
+    // Side rubber bumper wheels (spacing matches 1.4m marks in SCENE_17F_EXAM.doc)
+    ctx.fillStyle = gHi;
+    ctx.fillRect(gx - 4, gondolaY - 8, 4, 8);
+    ctx.fillRect(gx + 156, gondolaY - 8, 4, 8);
+
+    // 7-Beaufort sea wind streaks + CRT scanlines + film/sensor grain
     let seed = (fIdx + 1) * 9137 + (gain ? 41 : 7);
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    for (let i = 0; i < (gain ? 420 : 220); i++) {
-      const gx = Math.floor(rand() * W), gy = Math.floor(rand() * H);
-      ctx.fillStyle = rand() > 0.5 ? "rgba(120,255,155,0.14)" : "rgba(0,0,0,0.22)";
-      ctx.fillRect(gx, gy, rand() > 0.8 ? 3 : 1, 1);
+    ctx.strokeStyle = gain ? "rgba(145,255,172,0.12)" : "rgba(100,220,130,0.08)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 28; i++) {
+      const wx = rand() * W, wy = rand() * H, wl = 14 + rand() * 28;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + wl, wy + wl * 0.24); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.30)";
+    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+    for (let i = 0; i < (gain ? 520 : 280); i++) {
+      const gx2 = Math.floor(rand() * W), gy2 = Math.floor(rand() * H);
+      ctx.fillStyle = rand() > 0.5 ? "rgba(130,255,165,0.14)" : "rgba(0,0,0,0.24)";
+      ctx.fillRect(gx2, gy2, rand() > 0.82 ? 3 : 1, 1);
     }
 
-    const grad = ctx.createRadialGradient(W / 2, H / 2, 110, W / 2, H / 2, 340);
+    // Subtle horizontal VHS/CCTV sync tear line
+    const tearY = fIdx === 0 ? 58 : fIdx === 1 ? 236 : 162;
+    ctx.fillStyle = "rgba(150,255,180,0.09)";
+    ctx.fillRect(0, tearY, W, 2);
+
+    const grad = ctx.createRadialGradient(W / 2, H / 2, 105, W / 2, H / 2, 345);
     grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, "rgba(0,0,0,0.62)");
+    grad.addColorStop(1, "rgba(0,0,0,0.66)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    // Minimal 1997 CCTV OSD corner brackets & telemetry
+    ctx.strokeStyle = gMid; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(10, 26); ctx.lineTo(10, 10); ctx.lineTo(26, 10);
+    ctx.moveTo(W - 26, 10); ctx.lineTo(W - 10, 10); ctx.lineTo(W - 10, 26);
+    ctx.moveTo(10, H - 26); ctx.lineTo(10, H - 10); ctx.lineTo(26, H - 10);
+    ctx.moveTo(W - 26, H - 10); ctx.lineTo(W - 10, H - 10); ctx.lineTo(W - 10, H - 26);
+    ctx.stroke();
+
     ctx.fillStyle = gHi;
     ctx.font = "bold 12px monospace";
-    ctx.fillText("● 录像中   CAM-04 东翼 17F 外立面（裙楼放大）", 16, 22);
-    ctx.fillText(CCTV_FRAMES[fIdx].ts, 16, H - 14);
-    ctx.fillText(`标高:55.90m  增益:${gain ? "高" : "标准"}  风力:7级`, W - 266, H - 14);
+    ctx.fillText("● REC   CAM-04 东翼 17F 外立面（裙楼长焦）", 18, 24);
+    ctx.fillText(CCTV_FRAMES[fIdx].ts, 18, H - 14);
+    ctx.fillText(`55.90m  增益:${gain ? "高" : "标准"}  7级风`, W - 216, H - 14);
   }
 
   function renderCctv17(el) {
