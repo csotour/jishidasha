@@ -51,8 +51,11 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.8.0');
+  .map((m) => m[1]).filter((v) => v !== '3.9.1');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
+if (/\.dispatch-receipt\s*\{[^}]*border-left\s*:/i.test(css)) {
+  errors.push('AI-callout left border detected on .dispatch-receipt');
+}
 
 // 2. Asset references (HTML/JS use assets/..., CSS uses ../assets/...)
 const appAssetRefs = [...new Set([...combined.matchAll(/(?<!\.\.\/)assets\/(?:images|audio|video|fonts)\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))];
@@ -114,7 +117,8 @@ const requiredCanon = [
   '港口工程局公开招投标中标及结汇底档',
   '中心机房会话与总务备用卡柜夜间流水',
   '12F 财务科私人工作簿残页',
-  '结局 A《未归档》'
+  '结局 A《未归档》',
+  '封条落地前别断线'
 ];
 const forbiddenCanon = [
   '21:42 已遇害',
@@ -165,7 +169,9 @@ const forbiddenCanon = [
   '\\01_OFFICIAL\\KT_FAX_17F.fax',
   '跨周目',
   '不与其他作品互通',
-  '本部独立'
+  '本部独立',
+  '拿朴班长的两次巡岗',
+  '从下方选取一条停靠记录'
 ];
 const missingCanon = requiredCanon.filter((s) => !combined.includes(s));
 const foundForbidden = forbiddenCanon.filter((s) => combined.includes(s));

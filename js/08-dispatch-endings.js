@@ -26,6 +26,27 @@
   ];
   let dispatchAbandonPending = false;
 
+  function focusCorrection(field) {
+    if (!field) return;
+    const pane = field.closest(".pane-body");
+    pane?.querySelector(".local-err")?.remove();
+    const note = (field.closest("[data-check]") || pane)?.querySelector("[data-tl-error], [data-wire-error], [id^=sealErr]:not(:empty), [data-b2-error]");
+    if (note) {
+      const row = field.closest(".tl-row, .claim-field, .prompt-line, [data-wire-row]");
+      if (row && Math.abs(note.getBoundingClientRect().top - field.getBoundingClientRect().top) > pane.clientHeight / 3) {
+        const tip = document.createElement("div");
+        tip.className = "local-err";
+        tip.textContent = note.textContent;
+        row.after(tip);
+        field.addEventListener("input", () => tip.remove(), {once:true});
+      }
+    }
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:"center"});
+    field.setAttribute("aria-invalid", "true");
+    field.addEventListener("input", () => field.removeAttribute("aria-invalid"), {once:true});
+  }
+
   function renderDispatch(el) {
     const u = state.unlocked;
     if (!u.act3Sealed) {
@@ -35,7 +56,7 @@
     const citeById = (wid) => WIRE_CANDIDATES.find((c) => c.id === wid);
     const pickerOpen = state._pickerOpen || "";
     const showFullGates = state.dispatchScope === "full";
-    const canCopy = () => !u.timelineVerified && u.act1Sealed && u.eastSynced && u.mounted12M && hasAct1SealKeys(state);
+    const canCopy = () => !state.strictMode && !u.timelineVerified && u.act1Sealed && u.eastSynced && u.mounted12M && hasAct1SealKeys(state);
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
@@ -56,17 +77,19 @@
         </button>
 
         ${showFullGates ? `
-          <div style="border:1px solid #2b5438; background:#061009; padding:10px 12px; margin:10px 0 12px;">
+          <section class="check-section" data-check="time">
+            ${u.timelineVerified ? `<button type="button" class="vt-btn review-check" data-review="timeReviewOpen" aria-expanded="${state.timeReviewOpen}">① 时基与分工　已校准封存　${state.timeReviewOpen ? "收起 ▴" : "复核 ▾"}</button>` : ""}
+            <div ${u.timelineVerified && !state.timeReviewOpen ? "hidden" : ""}>
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-bottom:1px solid #1f3d29; padding-bottom:6px; margin-bottom:8px;">
               <strong style="color:#e2b04a;">① 原始记录时基校准（NIGHT_SHIFT.wrk）</strong>
               <span style="font-size:11px; color:${u.timelineVerified ? "#6be088" : "#8cb599"};">${u.timelineVerified ? "✓ 已校准封存" : "待校准"}</span>
             </div>
             <div style="font-size:11.5px; color:#9ec7aa; margin-bottom:8px; line-height:1.65;">
-              外电技术核校要求：分别核验下列 6 条记录的时钟源，需要时折算为 KT 标准时（KST，可直接输入四位数字），并核定当晚最少执行者人数。
+              外电技术核校要求：分别核验下列 6 条记录的时钟源，需要时折算为 KT 标准时（KST，可直接输入四位数字），再找出同一秒必须在两处现场操作的证据。
             </div>
             <div class="tl-tools">
-              ${canCopy() ? '<button type="button" class="vt-btn" data-role="copy-calibrated">抄入货梯、门禁校时记录（仅空栏）</button>' : ""}
-              <details><summary>翻看 18F 通联单附页</summary>${STATIC_DOCS.g_18f_wire.body.slice(1).join("")}</details>
+              ${canCopy() ? '<button type="button" class="vt-btn" data-role="copy-calibrated">带入 KT 原时、货梯与门禁校时（仅空栏）</button>' : ""}
+              <details ${state.appendixOpen ? "open" : ""}><summary>翻看 18F 通联单附页</summary>${STATIC_DOCS.g_18f_wire.body.slice(1).join("")}</details>
             </div>
             <div style="font-size:11px; color:#5d7d68; margin-bottom:4px;">设备日志 ｜ 时钟源 ｜ 原始表显摘录</div>
             ${TIMELINE_RECORDS.map((r, idx) => `
@@ -77,28 +100,38 @@
                 <input type="text" data-tl-kst="${r.id}" aria-label="第 ${idx+1} 行 ${esc(r.src)} 标准时" inputmode="numeric" value="${esc(state.timelineKst[r.id] || "")}" placeholder="HH:MM" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 82px; min-width:82px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
               </div>
             `).join("")}
-            <div class="prompt-line tl-crew-row" style="margin-top:8px;">
-              <span style="color:#e2b04a; font-size:11.5px;">当晚最少执行者人数（含指挥与现场执行，请核对 18F 通联单两张附页）&gt;</span>
-              <input type="text" data-tl-crew aria-label="最少执行者人数" value="${esc(state.timelineCrew || "")}" placeholder="人数" maxlength="2" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.timelineVerified ? "disabled" : ""} style="flex:0 0 64px; min-width:64px; text-align:center; border:1px solid #2b5438; padding:2px 4px;">
+            <div class="proof-block">
+              ${claimField("callProof", "哪一项能确定发令人的位置？", [
+                ["trunk","18F 分机接入保安来电"],["voice","1801 桌机未转接，男声下令"],
+                ["caller","保安室值班员通报吊篮"],["end","通话在 22:18:39 结束"]
+              ], u.timelineVerified)}
+              ${claimField("liftProof", "发令的同一秒，另一处在做什么？", [
+                ["key","B1 值班员接回副控钥匙"],["power","值班员向理事通报吊篮"],
+                ["hold","货梯轿内持续按住下行键"],["winch","19F 操作员切断吊篮电源"]
+              ], u.timelineVerified)}
+              ${u.timelineVerified ? "两处同时有人，至少两人参与。" : ""}
             </div>
             ${state.timelineErr ? `<div data-tl-error role="alert" style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.timelineErr)}</div>` : ""}
             <div style="text-align:right; margin-top:6px;">
-              <button type="button" class="vt-btn ok" data-role="verify-timeline" ${u.timelineVerified ? "disabled" : ""}>${u.timelineVerified ? "时基与人数已封存" : "[核验时基与人数]"}</button>
+              <button type="button" class="vt-btn ok" data-role="verify-timeline" ${u.timelineVerified ? "disabled" : ""}>${u.timelineVerified ? "时基与分工已封存" : "[核验时基与分工]"}</button>
             </div>
-          </div>
+            </div>
+          </section>
 
-          <div style="border:1px solid #2b5438; background:#061009; padding:10px 12px; margin:10px 0 12px;">
+          <section class="check-section" data-check="wire">
+            ${u.wireVerified ? `<button type="button" class="vt-btn review-check" data-review="wireReviewOpen" aria-expanded="${state.wireReviewOpen}">② 外电凭证　三段已签发　${state.wireReviewOpen ? "收起 ▴" : "复核 ▾"}</button>` : ""}
+            <div ${u.wireVerified && !state.wireReviewOpen ? "hidden" : ""}>
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-bottom:1px solid #1f3d29; padding-bottom:6px; margin-bottom:8px;">
               <strong style="color:#e2b04a;">② 外电稿凭证片段配发（WIRE_CITATIONS.wrk）</strong>
               <span style="font-size:11px; color:${u.wireVerified ? "#6be088" : "#8cb599"};">${u.wireVerified ? "✓ 已签发" : "待配发"}</span>
             </div>
             <div style="font-size:11.5px; color:#9ec7aa; margin-bottom:8px; line-height:1.65;">
-              外电驻韩分社来函：三项实名指控各须附 1 段可独立复核的原始记录文本（从下列 8 段已摘录文本中配发，每段限用一次）。
+              外电驻韩分社来函：三项实名指控各须附 1 段可独立复核的原始记录文本（从编辑部汇编的 8 段原文及摘要中配发，每段限用一次）。
             </div>
             ${WIRE_SLOTS.map((w) => {
               const cur = citeById(state.wireCitations[w.id]);
               const open = pickerOpen === "wc:" + w.id;
-              return `<div style="margin-bottom:6px;">
+              return `<div data-wire-row style="margin-bottom:6px;">
                 <div style="display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap;">
                   <span style="min-width:140px; color:#e2b04a; font-size:11.5px;">${w.sec} ${esc(w.title)}</span>
                   <span style="flex:1; min-width:180px; font-size:11.5px; color:${cur ? "#d5efe0" : "#5d7d68"};">${cur ? esc(cur.text) : "［未附文本片段］"}</span>
@@ -111,11 +144,12 @@
                 </div>` : ""}
               </div>`;
             }).join("")}
-            ${state.wireErr ? `<div style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.wireErr)}</div>` : ""}
+            ${state.wireErr ? `<div data-wire-error role="alert" style="color:#e06458; font-size:11.5px; margin-top:6px;">${esc(state.wireErr)}</div>` : ""}
             <div style="text-align:right; margin-top:6px;">
               <button type="button" class="vt-btn ok" data-role="verify-wire" ${u.wireVerified ? "disabled" : ""}>${u.wireVerified ? "外电片段已签发" : "[核验配发文本]"}</button>
             </div>
-          </div>
+            </div>
+          </section>
         ` : ""}
 
         <div style="color:#e2b04a; font-size:11.5px; margin:14px 0 6px;">[线② · 同步营救与外电] (B2 营救报文: ${u.b2Solved ? "崔恩贞 / B2-204 / 204248 就绪" : "尚未在 B2 控制台解出"})</div>
@@ -130,6 +164,7 @@
 
         <div class="dispatch-receipt" aria-live="polite">
           04:30　值班登记 ｜ B2 最后温感 −11°C（02:50） ｜ 门磁未报开启<br>
+          报道　${state.dispatchScope === "full" ? "全链公开" : state.dispatchScope === "seo_only" ? "保守发稿" : "未选口径"}　／　时序 ${u.timelineVerified ? "已核" : "未核"}　／　原件 ${u.wireVerified ? "已核" : "未核"}<br>
           待发收件栏　消防署：${state.dispatchFire ? "已附门号及口令" : "空白"}　／　外电：${state.dispatchWire ? "已列入抄送" : "空白"}
         </div>
 
@@ -138,13 +173,26 @@
           <span class="end-badge ${state.achievedEndings.B ? "got" : ""}">${state.achievedEndings.B ? "结局 B《烧毁12M》 ✓" : "结局 B《未归档》"}</span>
           <span class="end-badge ${state.achievedEndings.C ? "got" : ""}">${state.achievedEndings.C ? "结局 C《海面天亮》 ✓" : "结局 C《未归档》"}</span>
         </div>
-        <div class="ascii-action">
-          <span>先定报道口径，再核对外电与消防的收件栏。</span>
+        <div class="ascii-action dispatch-sign">
+          <span>${state.dispatchScope === "full" ? "全链公开" : state.dispatchScope ? "保守发稿" : "口径未定"}　原件${u.wireVerified ? "已核" : "未核"}　外电${state.dispatchWire ? "待发" : "未选"}　消防${state.dispatchFire ? "待发" : "未选"}</span>
           <button type="button" class="vt-btn warn" data-role="exec-dispatch">[F12 签发查封前指令]</button>
         </div>
       </div>
     `;
 
+    const appendix = el.querySelector(".tl-tools details");
+    appendix?.addEventListener("toggle", () => {
+      if (!appendix.isConnected) return;
+      state.appendixOpen = appendix.open; saveStateDebounced();
+    });
+    el.querySelectorAll("[data-review]").forEach(button => button.addEventListener("click", () => {
+      const key = button.dataset.review;
+      state[key] = !state[key];
+      button.nextElementSibling.hidden = !state[key];
+      button.setAttribute("aria-expanded", String(state[key]));
+      button.textContent = button.textContent.split("　").slice(0,2).join("　") + (state[key] ? "　收起 ▴" : "　复核 ▾");
+      saveState();
+    }));
     el.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => {
       dispatchAbandonPending = false;
       tone("click"); state.dispatchScope = b.getAttribute("data-scope"); state.dispatchErr = ""; state.ending = null;
@@ -158,7 +206,8 @@
       state.dispatchErr = ""; state.ending = null; saveState(); renderAll();
     }));
 
-    const timeFields = Array.from(el.querySelectorAll("[data-tl-kst], [data-tl-crew]"));
+    bindClaims(el);
+    const timeFields = Array.from(el.querySelectorAll("[data-tl-kst], [data-claim]"));
     const verifyTime = el.querySelector('[data-role="verify-timeline"]');
     const nextTime = (start) => {
       const ordered = timeFields.slice(start).concat(timeFields.slice(0, start));
@@ -166,10 +215,11 @@
     };
     el.querySelector('[data-role="copy-calibrated"]')?.addEventListener("click", () => {
       if (!canCopy()) return;
-      // Use the same calibrated equipment records displayed in Act I.
+      // Keep KT in standard time and copy only evidence already on the desk.
       const lift = flag => shiftTime(ELEV_ROWS.find(row => row.flag === flag).slow, 11).slice(0, 5);
       const swipe = normWide(state.seal1SwipeTime).replace(/\D/g, "").slice(0, 4);
       const records = { c1: lift("UNREG_STOP"), c4: swipe.slice(0, 2) + ":" + swipe.slice(2), c6: lift("RETURN") };
+      TIMELINE_RECORDS.filter(r => r.clock === "KT 局端").forEach(r => { records[r.id] = r.raw.slice(0, 5); });
       let copied = 0;
       for (const field of timeFields) {
         const value = records[field.dataset.tlKst];
@@ -180,7 +230,7 @@
       }
       saveState();
       nextTime(0);
-      setStatus(copied ? "抄入 " + copied + " 条。核验前仍可改写。" : "货梯和门禁栏已有记录，保留原稿。");
+      setStatus(copied ? "抄入 " + copied + " 条。核验前仍可改写。" : "相应栏已有记录，保留原稿。");
     });
     timeFields.forEach((field, i) => {
       field.addEventListener("input", () => el.querySelector("[data-tl-error]")?.remove());
@@ -191,20 +241,16 @@
       });
     });
 
-    // Hardcore gate 1: Zero-teaching KST timebase calibration + crew count
+    // Calibrate independently before comparing simultaneous on-site duties.
     el.querySelectorAll("[data-tl-kst]").forEach((inp) => inp.addEventListener("input", () => {
       state.timelineKst = { ...state.timelineKst, [inp.getAttribute("data-tl-kst")]: inp.value };
       state.unlocked.timelineVerified = false; state.timelineErr = "";
       saveStateDebounced();
     }));
-    el.querySelector("[data-tl-crew]")?.addEventListener("input", (e) => {
-      state.timelineCrew = e.target.value;
-      state.unlocked.timelineVerified = false; state.timelineErr = "";
-      saveStateDebounced();
-    });
     if (verifyTime && !u.timelineVerified) {
       verifyTime.addEventListener("click", () => {
         const keepAppendix = el.querySelector(".tl-tools details")?.open;
+        state.appendixOpen = !!keepAppendix;
         const refreshTimes = () => {
           renderDispatch(el);
           if (keepAppendix) el.querySelector(".tl-tools details").open = true;
@@ -219,62 +265,70 @@
         let correction = empty;
         if (empty) {
           state.timelineErr = `ERR: 第 ${TIMELINE_RECORDS.indexOf(empty) + 1} 行（${empty.src}）KST 时刻未填写或格式无效（填 HHMM 或 HH:MM）。`;
-        } else if (!normWide(state.timelineCrew).trim()) {
-          state.timelineErr = "ERR: 尚未填写当晚最少执行者人数。";
         } else {
           const bad = TIMELINE_RECORDS.find((r) => filled[r.id] !== r.kst);
           if (bad) {
             correction = bad;
             state.timelineKst = { ...state.timelineKst, ...filled };
             state.timelineErr = `ERR: 第 ${TIMELINE_RECORDS.indexOf(bad) + 1} 行（${bad.src}）的 KST 时刻与独立时标（21:42 碎表停摆 / 22:15 吊篮卸载）或同设备运行方向冲突，请复核该行标注的时钟源。`;
-          } else if (normWide(state.timelineCrew).replace(/\D/g, "") !== "2") {
+          } else if (!presenceOk(state)) {
             state.timelineKst = { ...state.timelineKst, ...filled };
             state.timelineErr = "ERR: 请对照 18F 通联单附页中的桌机录音和机电班交接簿，再核对货梯返程时刻。";
           } else {
             state.timelineKst = { ...state.timelineKst, ...filled };
             state.timelineCrew = "2";
+            state.timeReviewOpen = false;
             state.unlocked.timelineVerified = true; state.timelineErr = "";
             if ((state.timelineAttempts || 0) === 0) recordPart2Note("timeline_first");
             tone("stamp"); saveState(); refreshTimes();
+            el.querySelector('[data-check="time"]').scrollIntoView({block:"start"});
             setStatus("原始记录时基校准与执行者人数核验通过。", "ok");
             return;
           }
         }
         state.timelineAttempts = (state.timelineAttempts || 0) + 1;
         tone("err"); saveState(); refreshTimes();
-        el.querySelector(correction ? `[data-tl-kst="${correction.id}"]` : "[data-tl-crew]")?.focus();
+        focusCorrection(el.querySelector(correction ? `[data-tl-kst="${correction.id}"]` :
+          (state.callProof !== REVIEW_KEYS.callProof ? '[data-claim="callProof"]' : '[data-claim="liftProof"]')));
         setStatus("时基校准未通过。", "err");
       });
     }
 
-    // Hardcore gate 2: Blind wire citation matching (no filenames shown)
+    // Keep the sources blind during wire citation matching.
     el.querySelectorAll("[data-wc-pick]").forEach((b) => b.addEventListener("click", () => {
       tone("click");
       const key = "wc:" + b.getAttribute("data-wc-pick");
+      if (appendix) state.appendixOpen = appendix.open;
       state._pickerOpen = state._pickerOpen === key ? "" : key;
-      renderDispatch(el);
+      saveState(); renderDispatch(el);
+      el.querySelector(`[data-wc-pick="${b.dataset.wcPick}"]`)?.scrollIntoView({block:"nearest"});
     }));
     el.querySelectorAll("[data-wc-set]").forEach((b) => b.addEventListener("click", () => {
       tone("click");
       const [sid, cid] = b.getAttribute("data-wc-set").split(":");
       state.wireCitations = { ...state.wireCitations, [sid]: cid };
-      state.unlocked.wireVerified = false;
+      state.unlocked.wireVerified = false; state.wireReviewOpen = false; dispatchAbandonPending = false;
       state.wireErr = ""; state._pickerOpen = "";
       saveState(); renderDispatch(el);
+      el.querySelector(`[data-wc-pick="${sid}"]`)?.scrollIntoView({block:"center"});
     }));
     const vwc = el.querySelector('[data-role="verify-wire"]');
     if (vwc && !u.wireVerified) {
       vwc.addEventListener("click", () => {
+        let correction;
         const empty = WIRE_SLOTS.find((w) => !state.wireCitations[w.id]);
         if (empty) {
+          correction = empty;
           state.wireErr = `ERR: ${empty.sec} 尚未配发文本片段，外电分社不予签发。`;
         } else {
           const used = WIRE_SLOTS.map((w) => state.wireCitations[w.id]);
           if (new Set(used).size !== used.length) {
+            correction = WIRE_SLOTS[used.findIndex((id,i) => used.indexOf(id) !== i)];
             state.wireErr = "ERR: 同一段文本被重复配发至多个章节，外电分社不予签发。";
           } else {
             const bad = WIRE_SLOTS.find((w) => state.wireCitations[w.id] !== w.ans);
             if (bad) {
+              correction = bad;
               const why = {
                 equity: "缺少逐名股东的持股比例、实缴金额与签章权限记录",
                 murder17f: "缺少 22:15 前后 380V 馈线载荷消失与吊篮回升的连续物理参数",
@@ -283,15 +337,19 @@
               state.wireErr = `ERR: 外电分社退稿 —— ${bad.sec} 所附文本${why}，无法独立复核，请重新配发。`;
             } else {
               state.unlocked.wireVerified = true; state.wireErr = "";
+              state.wireReviewOpen = false; state._pickerOpen = "";
               if ((state.wireAttempts || 0) === 0) recordPart2Note("wire_first");
               tone("stamp"); saveState(); renderDispatch(el);
+              el.querySelector('[data-check="wire"]').scrollIntoView({block:"start"});
               setStatus("外电稿三项凭证片段配发核验通过，具备全链公开发稿条件。", "ok");
               return;
             }
           }
         }
         state.wireAttempts = (state.wireAttempts || 0) + 1;
+        state._pickerOpen = "";
         tone("err"); saveState(); renderDispatch(el);
+        focusCorrection(el.querySelector(`[data-wc-pick="${correction.id}"]`));
         setStatus("外电片段配发未通过。", "err");
       });
     }
@@ -305,7 +363,7 @@
       }
       if (state.dispatchScope === "full" && state.dispatchWire && (!u.timelineVerified || !u.wireVerified)) {
         const missing = [];
-        if (!u.timelineVerified) missing.push("【时序与人数核验】");
+        if (!u.timelineVerified) missing.push("【时序与分工核验】");
         if (!u.wireVerified) missing.push("【外电稿原始凭证引用核验】");
         state.dispatchErr = `外电发稿拦截：全链公开前须先通过上方 ${missing.join(" 与 ")}，否则稿件会因证据链不完整被外电分社退回。`;
         tone("err"); renderAll();
@@ -924,6 +982,33 @@
     });
   }
 
+  // Only the selected claims travel with a draft. Their source pages stay available.
+  function claimField(key, label, options, locked) {
+    return `<label class="claim-field">${label}
+      <select data-claim="${key}" ${locked ? "disabled" : ""}>
+        <option value="">待核对</option>
+        ${options.map(([v, text]) => `<option value="${v}" ${state[key] === v ? "selected" : ""}>${text}</option>`).join("")}
+      </select>
+    </label>`;
+  }
+  function bindClaims(el) {
+    el.querySelectorAll("[data-claim]").forEach(input => input.addEventListener("input", () => {
+      if (input.disabled) return;
+      const key = input.dataset.claim;
+      state[key] = input.value;
+      if (key === "pressOrder" || key === "shareRight" || key === "signatory") {
+        const err = key === "pressOrder" ? "sealErr1" : "sealErr2";
+        state[err] = "";
+        el.querySelector("#" + err).textContent = "";
+      } else {
+        state.timelineCrew = "";
+        state.timelineErr = "";
+        el.querySelector("[data-tl-error]")?.remove();
+      }
+      saveState();
+    }));
+  }
+
   function renderDossier(el) {
     const u = state.unlocked;
     const pwrClipped = hasKeyPwrClip();
@@ -937,37 +1022,59 @@
         </div>
 
         <div class="txt-sec">-- 第一幕：17F 坠亡疑点 --</div>
-        <div class="txt-line ${u.eastSynced ? "done" : ""}">? 东翼显示车成勋 21:45 进 17F，传真机 21:55 还在收件、21:57 才断线。</div>
-        <div class="txt-line ${u.mounted12M ? "done" : ""}">? 12F 到 14F 中间多出三米多高差，货梯 C 在 20.50 圈停过一次。</div>
-        <div class="txt-line ${pwrClipped ? "done" : ""}">? 19F 上天台的门整晚没人刷过，人是怎么从 17F 窗外掉下去的。</div>
+        <div class="txt-line ${u.eastSynced ? "done" : ""}">${u.eastSynced ? "车成勋的卡在 17F 刷过。门禁表显 21:45，校准后是 21:56。谁拿着卡？" : "警方说车成勋 21:45 进了 17 楼。东翼的钟准吗？得找一笔刷卡，看看别处记的是几点。"}</div>
+        ${!u.eastSynced ? sourceLinks([["js07","东翼门禁流水"],["js08","KT 话单与传真"]]) :
+           !u.mounted12M ? `<div class="txt-line">总务部说两层之间再没别的地方。货梯中途停在哪儿？</div>${sourceLinks([["js02","总务部说明"],["js09","东翼剖面图"],["js10","货梯 C"]])}` :
+           `<div class="txt-line ${pwrClipped ? "done" : ""}">窗台上没留下鞋印。窗外的设备当晚动过吗？</div>${sourceLinks([["js12","井道缓存"],["js_scene","现场勘验"],["js11","380V 吊篮电流"]])}`}
         <textarea class="buf-edit" id="conclusionBox" placeholder="可选：写下你对今晚 17F 坠亡的判断；留空不影响封存……" ${u.act1Sealed ? "disabled" : ""}>${esc(state.conclusionText)}</textarea>
         <div class="seal-keys">
-          <label>12M 碎表停摆时刻（KST）<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM (如 23:10)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.act1Sealed ? "disabled" : ""}></label>
+          <label>${u.mounted12M ? "12M 碎表停摆时刻（KST）" : "纸条上表停的时刻（KST）"}<input type="text" id="seal1DeathTime" value="${esc(state.seal1DeathTime)}" placeholder="HH:MM (如 23:10)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" ${u.act1Sealed ? "disabled" : ""}></label>
           <label>校准后 17F 刷卡标准时<input type="text" id="seal1SwipeTime" value="${esc(state.seal1SwipeTime)}" placeholder="HH:MM (如 23:20)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${u.act1Sealed ? "disabled" : ""}></label>
         </div>
+        ${u.eastSynced ? `<div class="proof-block">
+          ${claimField("pressOrder", "18F 打印任务提交与 17F 刷卡，哪件事在先？", [
+            ["door108","先刷卡，相隔 1 分 48 秒"], ["print708","先提交，相隔 12 分 48 秒"],
+            ["print108","先提交，相隔 1 分 48 秒"], ["door708","先刷卡，相隔 9 分 12 秒"]
+          ], u.act1Sealed)}
+          ${u.act1Sealed ? "" : sourceLinks([["js_note","遗书与打印队列"],["js07","门禁原表"]])}
+        </div>` : ""}
         <div id="sealErr1" role="alert" style="color:#e06458; font-size:12px; line-height:1.65; margin-top:6px;">${esc(state.sealErr1)}</div>
         <div class="ascii-action" style="margin-top:6px;">
-          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" : (readyAct1 ? "原始记录已齐，填准两项关键要素即可封存；自由判断可留空。" : (state.clips.length > 0 ? `摘录夹已有 ${state.clips.length} 条划词笔记，但还缺 380V 电流采样行：请在左侧 \\03_RAW_LOGS\\PWR_380V_RF.csv 点选 22:15 LOAD_DROP（或 22:15:10 回升）行，点表格下方「摘录此采样点」（划词复制不算物证）。` : "先校好东翼时钟、挂载隐藏设备井，再到左侧 \\03_RAW_LOGS\\PWR_380V_RF.csv 点选 22:15 吊篮载重骤降行，点表格下方「摘录此采样点」。"))}</span>
+          <span>${u.act1Sealed ? "第一幕已封存；\\04_ACT2_LEDGER 已挂载。" :
+            !u.eastSynced ? "先核准东翼时钟。" : !u.mounted12M ? "核对货梯记录，调出停靠处的缓存。" :
+            readyAct1 ? "物证已附。核对停表、门禁和打印顺序后封存。" :
+            "还缺电流原件。在 PWR_380V_RF.csv 选中能说明载重变化的行，点「摘录此采样点为物证」。划词笔记另存。"}</span>
           ${u.act1Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal1" ${readyAct1 ? "" : "disabled"}>[F9 封存第一幕]</button>`}
         </div>
 
         ${u.act1Sealed ? `
-          <div class="txt-sec">-- 第二幕：7749 资金与 18F 暗股 --</div>
-          <div class="txt-line ${u.act2Verified ? "done" : ""}">? 7749 账户 12.00 亿里，哪几笔建了济世大厦、哪几笔流向了政治庇护与暗股。</div>
+          <div class="txt-sec" ${!u.act2Sealed ? "data-current" : ""}>-- 第二幕：7749 资金与 18F 暗股 --</div>
+          <div class="txt-line ${u.act2Verified ? "done" : ""}">7749 专户的款项，哪些付给了施工方，哪些经由顾问转走？</div>
           <textarea class="buf-edit" id="conclusionAct2Box" placeholder="可选：写下你对资金来源与政治庇护关系的判断；留空不影响封存……" ${u.act2Sealed ? "disabled" : ""}>${esc(state.conclusionAct2)}</textarea>
           <div class="seal-keys">
             <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" inputmode="decimal" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
             <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act2Sealed ? "disabled" : ""}></label>
           </div>
-          <div id="sealErr2" role="alert" style="color:#e06458; font-size:12px; line-height:1.65; margin-top:6px;">${esc(state.sealErr2)}</div>
+          ${u.act2Verified ? `<div class="proof-block">
+          <div>车成勋的 38 张存根都没署名。末页夹着 11 月 19 日的便签。</div>
+          <div>“九年了，我不能再替他们烧第二回。”</div>
+          ${u.act2Sealed ? "" : sourceLinks([["att07","备忘与存根"],["js_kang_log","1994 暗访手记"],["eq18f","股东签章页"]])}
+          <label class="claim-field">1994 年中止侦查令的签发人
+            <input data-claim="signatory" value="${esc(state.signatory)}" maxlength="18" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+          ${claimField("shareRight", "股东名册给了此人什么权益？", [
+            ["sign60","60%　经营签字权"], ["div25","25%　只领分红"], ["sign15","15%　经营签字权"],
+            ["div15","15%　只领分红"], ["sign25","25%　经营签字权"]
+          ], u.act2Sealed)}
+        </div>` : ""}
+        <div id="sealErr2" role="alert" style="color:#e06458; font-size:12px; line-height:1.65; margin-top:6px;">${esc(state.sealErr2)}</div>
           <div class="ascii-action" style="margin-top:6px;">
-            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "12.00 亿穿透已核平，填准两项关键要素即可封存；自由判断可留空。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 核对全部 12 笔去向再验算。无需计入的行可留空。")}</span>
+            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "核账结果已带入。请核实签发人与股东的关系。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 核对全部 12 笔去向再验算。无需计入的行可留空。")}</span>
             ${u.act2Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal2" ${u.act2Verified ? "" : "disabled"}>[F10 封存第二幕]</button>`}
           </div>
         ` : ""}
 
         ${u.act2Sealed ? `
-          <div class="txt-sec">-- 第三幕：KEEPER_0 真身与 B2 求救 --</div>
+          <div class="txt-sec" data-current>-- 第三幕：KEEPER_0 真身与 B2 求救 --</div>
           <div class="txt-line ${u.b2Solved ? "done" : ""}">? 02:30 封锁令真伪、KEEPER_0 真实身份、B2 脉冲坐标与本地消防旁路口令。</div>
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="可选：写下你对 KEEPER_0 身份与被困坐标的判断；留空不影响封存……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
           <div class="seal-keys">
@@ -1012,6 +1119,17 @@
       saveState();
       const node = el.querySelector("#" + key);
       if (node) node.textContent = msg;
+      const targets = {
+        sealErr1: ["#seal1DeathTime","#seal1SwipeTime","[data-claim=pressOrder]"],
+        sealErr2: ["#seal2Amount","#seal2Platform","[data-claim=signatory]","[data-claim=shareRight]"],
+        sealErr3: ["#seal3Sender","#seal3Door"]
+      };
+      const fields = targets[key].map(selector => el.querySelector(selector)).filter(Boolean);
+      const missing = fields.find(input => !input.value.trim());
+      const valid = {...validSealFields(state), pressOrder: pressOk(state),
+        signatory: state.signatory.replace(/\s/g, "") === REVIEW_KEYS.signatory,
+        shareRight: state.shareRight === REVIEW_KEYS.shareRight};
+      focusCorrection(missing || fields.find(field => !valid[field.id || field.dataset.claim]));
       tone("err"); setStatus("封存未执行，请查看当前手记内的核对提示。", "err");
     };
     const c1 = el.querySelector("#conclusionBox");
@@ -1029,6 +1147,7 @@
         saveState();
       });
     };
+    bindClaims(el);
     bindSealInput("seal1DeathTime", "seal1DeathTime", "btnSeal1", () => readyAct1, "sealErr1");
     bindSealInput("seal1SwipeTime", "seal1SwipeTime", "btnSeal1", () => readyAct1, "sealErr1");
     bindSealInput("seal2Amount", "seal2Amount", "btnSeal2", () => !!u.act2Verified, "sealErr2");
@@ -1042,9 +1161,13 @@
         if (!hasAct1SealKeys(state)) {
           showSealError("sealErr1", "封存未执行：两项时刻尚未同时核准。请复核 12M 碎表停摆记录与校准后的 17F 门禁流水；可输入 HH:MM 或 HHMM。"); return;
         }
+        if (!pressOk(state)) {
+          showSealError("sealErr1", "退稿　打印机跟哪一台钟走？把提交与开门对到同一时基，保留秒数。"); return;
+        }
         state.sealErr1 = "";
         state.unlocked.act1Sealed = true;
         state.paneA = "ledger"; state.paneB = "att02"; state.splitOpen = true;
+        state.seen.ledger = state.seen.att02 = true;
         tone("stamp"); saveState(); renderAll();
         playCutscene("act1_seal");
         setStatus("第一幕已封存；已挂载 \\04_ACT2_LEDGER（12M 保证金残页与 7749 主表）。", "ok");
@@ -1058,6 +1181,9 @@
       s2.addEventListener("click", () => {
         if (!hasAct2SealKeys(state)) {
           showSealError("sealErr2", "封存未执行：总额与离岸平台尚未同时核准。请复核已核平的 7749 账目和 18F 股东名册，不要另计后期并账、续约或催缴条目。"); return;
+        }
+        if (!interestOk(state)) {
+          showSealError("sealErr2", "退稿　总额不能证明谁从压案中获益。把中止令签发人与名册逐名比对，留意分红和签字权的区别。"); return;
         }
         state.sealErr2 = "";
         state.unlocked.act2Sealed = true;
@@ -1083,7 +1209,7 @@
         }
         state.sealErr3 = "";
         state.unlocked.act3Sealed = true;
-        state.paneA = "dispatch";
+        state.paneA = "dispatch"; state.seen.dispatch = true;
         tone("stamp"); saveState(); renderAll();
         setStatus("第三幕已封存；已切入 \\07_ACT4_DISPATCH\\DISPATCH_0600.tty。", "ok");
       });

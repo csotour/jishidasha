@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual">
-<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2 ｜ 游戏 v3.8.0</title>
-<meta name="application-version" content="3.8.0">
+<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2 ｜ 游戏 v3.9.1</title>
+<meta name="application-version" content="3.9.1">
 <meta name="description" content="约好十点交底。九点四十五，他的工牌刷开了会议室的门。十点一刻，他被发现死在楼下。1997 年 IMF 求援之夜，距报社查封只剩六小时，你接通了一块从济世大厦机房硬拔下来的只读镜像盘。">
 <meta name="theme-color" content="#0b1a12">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="海报_竖.jpeg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3.8.0">
+<link rel="stylesheet" href="css/style.css?v=3.9.1">
 </head>
 <body class="crt">
 
@@ -35,11 +35,11 @@
     <button type="button" class="fkey" id="btnHint">[F1 提示]</button>
     <button type="button" class="fkey" id="btnFont">[大字]</button>
     <button type="button" class="fkey hide-sm" id="btnEye" title="柔和暖灰护眼模式">[护眼]</button>
-    <button type="button" class="fkey hide-sm" id="btnStrict" title="严格核查：关闭检索同义词联想，锁定第 3 级答案提示">[核查:标准]</button>
+    <button type="button" class="fkey hide-sm" id="btnStrict" title="严格核查关闭同义词联想、第 3 级答案提示和终审时间自动带入">[核查:标准]</button>
     <button type="button" class="fkey hide-sm" id="btnHum">[低鸣:关]</button>
     <button type="button" class="fkey" id="btnSound">[音:开]</button>
     <button type="button" class="fkey hide-sm" id="btnCRT">[扫描:开]</button>
-    <button type="button" class="fkey" id="btnAudit" title="查看本部结局印章与核查留档">[核查留档]</button>
+    <button type="button" class="fkey" id="btnAudit" title="切换核查模式，查看结局印章与核查留档">[核查留档]</button>
     <button type="button" class="fkey" id="btnSave">[存档]</button>
     <button type="button" class="fkey" id="btnReset">[重置]</button>
   </div>
@@ -137,13 +137,14 @@
       <span>JISE-NET v3.2 远程核查终端</span>
       <span>1997-11-21 23:45 KST</span>
     </div>
-    <div class="boot-line dim">【前情电传回溯 · 1994 东海《灯塔之下》】</div>
-    <div class="boot-line">1994.06.14  《灯塔之下》见报，检方查封济世大厦 18F 走过场，未触及 12M。</div>
-    <div class="boot-line">1994.06.15  01:42 老姜来电：“天亮以后别一个人出门。”清晨于东海港失联，你被调入地下资料室。</div>
-    <div class="boot-line" style="margin-bottom:14px;">1994.06.16  地检署次长具泰成签发中止侦查令。三年半后，IMF 求援宣布之夜，一个匿名牛皮纸箱送到了报社夜班台。</div>
-    <div class="boot-line amb">&gt; MOUNT \\JISE-RAID1 [硬件写保护：开] ... OK</div>
-    <div class="boot-line ok">&gt; ATDT 0391-532-1899 (56K 外置 MODEM)</div>
-    <div class="boot-line ok" style="margin-bottom:10px;">&gt; CONNECT 33600/ARQ/PPP // 会话已建立（查封最后期限：06:00）</div>
+    <div class="boot-line dim">东海日报　夜班台　／　济世大厦坠亡案</div>
+    <div class="boot-lead">车成勋说，十点以后，他要把账交给老姜。<br>门禁显示，九点四十五，他的工牌刷开了十七楼会议室的门。<br>十点一刻，巡逻保安在楼下发现了他的尸体。</div>
+    <div class="boot-line">1994.06.14　《灯塔之下》见报。检方查封济世大厦 18F，没查到底账。</div>
+    <div class="boot-line">06.15　01:42 老姜来电：“天亮以后别一个人出门。”清晨，他在东海港失联。你被调入地下资料室。</div>
+    <div class="boot-line">06.16　地检署次长具泰成签发中止侦查令。</div>
+    <div class="boot-line">三年半后的今晚，报社收到一只牛皮纸箱。箱盖里夹着半张铅笔条。</div>
+    <div class="boot-line amb">明晨 06:00　查封报社　／　还剩 6 小时 15 分</div>
+    <div class="boot-line ok boot-link">&gt; RAID1 只读　ATDT 0391-532-1899　CONNECT 33600/ARQ/PPP</div>
     <div class="boot-line ok" id="bootP1Line" style="display:none; margin-bottom:12px; color:#8ef0a8;"></div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:11px; color:#6b8773; line-height:1.7;">
@@ -180,7 +181,14 @@
   <div class="cut-box" style="width:min(680px, 94vw);">
     <div class="win-dlg-bar"><span id="auditTitle">《济世大厦》核查留档</span><span>[档]</span></div>
     <div class="win-dlg-body">
-      <div id="auditBody" style="max-height:68vh; overflow-y:auto;"></div>
+      <div class="audit-mode">
+        <div><strong id="auditMode" aria-live="polite"></strong>
+          <button type="button" class="vt-btn" id="btnAuditMode" aria-describedby="auditModeInfo auditEligibility">切换模式</button>
+        </div>
+        <div id="auditModeInfo">严格核查关闭同义词联想、第 3 级答案提示和终审时间自动带入。</div>
+        <div id="auditEligibility"></div>
+      </div>
+      <div id="auditBody"></div>
       <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px;">
         <span style="font-size:11px; color:#444; margin-right:auto;">《济世大厦》 · 东海档案 Ⅱ ｜ 策划与制作：Bobby</span>
         <button type="button" class="vt-btn" id="btnAuditClose">关闭</button>
@@ -241,18 +249,19 @@
 <div class="reveal-flash" id="revealFlash" role="status" aria-live="assertive">
   <div class="rv-tag">身份已确认 // 1990-04-12 户籍核验</div>
   <div class="rv-main">KEEPER_0 ＝ 崔恩贞（郑秀妍）</div>
-  <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙 亲妹 · 潜伏济世大厦 12F 四年</div>
+  <div class="rv-sub">1987 五海遇难者 OH-003 崔恩熙的妹妹，已在济世大厦 12F 工作四年。</div>
+  <div class="rv-sub rv-letter">1987　“恩贞收”<br>1997　“只要把茶罐带出这栋楼，姐当年拼死抄下的底数就烧不掉了。”</div>
 </div>
 
-<script src="js/01-constants-data.js?v=3.8.0"></script>
-<script src="js/02-state-save.js?v=3.8.0"></script>
-<script src="js/03-audio.js?v=3.8.0"></script>
-<script src="js/04-filesystem.js?v=3.8.0"></script>
-<script src="js/05-act1-renderers.js?v=3.8.0"></script>
-<script src="js/06-act2-ledger.js?v=3.8.0"></script>
-<script src="js/07-act3-b2.js?v=3.8.0"></script>
-<script src="js/08-dispatch-endings.js?v=3.8.0"></script>
-<script src="js/09-shell-wiring.js?v=3.8.0"></script>
-<script src="js/10-boot.js?v=3.8.0"></script>
+<script src="js/01-constants-data.js?v=3.9.1"></script>
+<script src="js/02-state-save.js?v=3.9.1"></script>
+<script src="js/03-audio.js?v=3.9.1"></script>
+<script src="js/04-filesystem.js?v=3.9.1"></script>
+<script src="js/05-act1-renderers.js?v=3.9.1"></script>
+<script src="js/06-act2-ledger.js?v=3.9.1"></script>
+<script src="js/07-act3-b2.js?v=3.9.1"></script>
+<script src="js/08-dispatch-endings.js?v=3.9.1"></script>
+<script src="js/09-shell-wiring.js?v=3.9.1"></script>
+<script src="js/10-boot.js?v=3.9.1"></script>
 </body>
 </html>

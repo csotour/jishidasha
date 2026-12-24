@@ -7,6 +7,12 @@
     paneA: "js04",
     paneB: "js01",
     splitOpen: true,
+    reading: {},
+    appendixOpen: false,
+    timeReviewOpen: false,
+    wireReviewOpen: false,
+    diagramZoom: false,
+    _pickerOpen: "",
     unlocked: {
       eastSynced: false,
       mounted12M: false,
@@ -27,10 +33,18 @@
     accSelIdx: 0,
     elevSelIdx: 0,
     pwrSelIdx: 1,
-    bpFocus: "12M",
+    bpFocus: "12F",
+    proofVersion: 1,
+    pressOrder: "",
+    signatory: "",
+    shareRight: "",
+    callProof: "",
+    liftProof: "",
     cctvFrame: 1,
     cctvGain: false,
     plcCmd: "",
+    plcAwaiting: false,
+    plcFloor: "",
     plcErr: "",
     ledgerSelIdx: 0,
     ledgerTags: {},
@@ -88,10 +102,32 @@
     crtOn: true
   };
 
+  // Both the live form and a restored draft use the same command grammar.
+  function plcTarget(command) {
+    const parts = normWide(command).replace(/[<>【】\[\]「」]/g, " ").trim().split(/\s+/);
+    if (parts.length !== 2) return "";
+    const isCard = v => /^JS-?0412$/.test(v);
+    return isCard(parts[0]) ? parts[1] : isCard(parts[1]) ? parts[0] : "";
+  }
+  function plcMeasurement(target) {
+    // A prompt acknowledges the format only. Validate the measurement and floor together.
+    return target !== "12M" && /^(?:\d{1,2}(?:\.\d{1,2})?[RM]|\d{1,2}\.\d{1,2})$/.test(target);
+  }
+
   function hydrate(raw) {
     const p = raw && typeof raw === "object" ? raw : {};
     const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
     const str = (v, fb = "", max = 200) => typeof v === "string" ? v.slice(0, max) : fb;
+    // Optional presentation settings. No view flag participates in evidence validation.
+    if (p.reading && typeof p.reading === "object") {
+      for (const [key, value] of Object.entries(p.reading).slice(0, 100)) {
+        if (/^doc_[a-zA-Z0-9_]{1,40}$/.test(key) && Number.isFinite(value) && value >= 0) {
+          s.reading[key] = Math.min(100000, Math.round(value));
+        }
+      }
+    }
+    for (const key of ["appendixOpen", "timeReviewOpen", "wireReviewOpen", "diagramZoom"]) s[key] = p[key] === true;
+    if (["wc:equity", "wc:murder17f", "wc:lockdownB2"].includes(p._pickerOpen)) s._pickerOpen = p._pickerOpen;
     s.paneA = str(p.paneA, "js04", 32);
     s.paneB = p.paneB ? str(p.paneB, "js01", 32) : null;
     s.splitOpen = p.splitOpen === undefined ? true : !!p.splitOpen;
@@ -104,7 +140,7 @@
     s.elevSelIdx = Number.isFinite(p.elevSelIdx) ? Math.max(0, Math.min(ELEV_ROWS.length - 1, p.elevSelIdx)) : 0;
     s.pwrSelIdx = Number.isFinite(p.pwrSelIdx) ? Math.max(0, Math.min(PWR_ROWS.length - 1, p.pwrSelIdx)) : 1;
     s.ledgerSelIdx = Number.isFinite(p.ledgerSelIdx) ? Math.max(0, Math.min(LEDGER_ROWS.length - 1, p.ledgerSelIdx)) : 0;
-    s.bpFocus = BP_LAYERS.some((b) => b.id === p.bpFocus) ? p.bpFocus : "12M";
+    s.bpFocus = BP_LAYERS.some((b) => b.id === p.bpFocus) ? p.bpFocus : "12F";
     s.cctvFrame = Number.isFinite(p.cctvFrame) ? Math.max(0, Math.min(2, Math.round(p.cctvFrame))) : 1;
     s.cctvGain = !!p.cctvGain;
     if (p.ledgerTags && typeof p.ledgerTags === "object") {
@@ -114,6 +150,8 @@
       });
     }
     s.plcCmd = str(p.plcCmd, "", 80);
+    s.plcAwaiting = p.plcAwaiting === true && s.unlocked.eastSynced && !s.unlocked.mounted12M && plcMeasurement(plcTarget(s.plcCmd));
+    if (s.plcAwaiting) s.plcFloor = str(p.plcFloor, "", 16);
     s.ledgerOmitted = LEDGER_ROWS.filter(r => !s.ledgerTags[r.id] && Array.isArray(p.ledgerOmitted) && p.ledgerOmitted.includes(r.id)).map(r => r.id);
     s.b2Name = str(p.b2Name, "", 24);
     s.b2Door = str(p.b2Door, "", 16);
@@ -128,7 +166,7 @@
       return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
     };
     if (p.timelineKst && typeof p.timelineKst === "object") {
-      ["c1", "c2", "c3", "c4", "c5", "c6"].forEach((k) => { s.timelineKst[k] = normHm(p.timelineKst[k]); });
+      ["c1", "c2", "c3", "c4", "c5", "c6"].forEach((k) => { s.timelineKst[k] = normHm(p.timelineKst[k]) || str(p.timelineKst[k], "", 8); });
     } else if (p.timelineSlots && typeof p.timelineSlots === "object") {
       ["s1", "s2", "s3", "s4", "s5", "s6"].forEach((k, i) => {
         const legacy = { s1: "c1", s2: "c2", s3: "c3", s4: "c4", s5: "c5", s6: "c6" };
@@ -170,8 +208,9 @@
     s.strictMode = !!p.strictMode;
     s.usedAssistInRun = !!p.usedAssistInRun;
     s.maintFound = !!p.maintFound;
+    // The board's 36-card limit must not truncate the notebook (including a sealed sample).
     s.clips = Array.isArray(p.clips)
-      ? p.clips.filter((c) => c && typeof c.text === "string").slice(0, 36).map((c) => ({
+      ? p.clips.filter((c) => c && typeof c.text === "string").map((c) => ({
           id: str(c.id, "", 40), src: str(c.src, "", 40), text: str(c.text, "", 180)
         }))
       : [];
@@ -221,26 +260,47 @@
     s.conclusionAct3 = str(p.conclusionAct3, "", 600);
     s.soundOn = p.soundOn === undefined ? true : !!p.soundOn;
     s.crtOn = p.crtOn === undefined ? true : !!p.crtOn;
+    // A previously stamped desk keeps its approval. Never infer an answer from a draft.
+    const old = p.proofVersion === undefined;
+    for (const [key, answer] of Object.entries(REVIEW_KEYS)) {
+      const approved = key === "pressOrder" ? s.unlocked.act1Sealed :
+        ["signatory", "shareRight"].includes(key) ? s.unlocked.act2Sealed : s.unlocked.timelineVerified;
+      s[key] = old && approved ? answer : str(p[key], "", 32);
+    }
+    if (old && !s.unlocked.mounted12M && !s.seen.js09) s.bpFocus = "12F";
+    for (const id of [s.paneA, s.paneB]) {
+      if (["js02", "js_press", "js_memo"].includes(id)) s.seen[id] = true;
+    }
     convergeUnlocks(s);
+    if (s.unlocked.eastSynced) carrySwipe(s);
+    if (s.unlocked.act2Verified) carryLedger(s);
     if (s.ending) s.achievedEndings[s.ending] = true;
     return s;
   }
 
   /* Enforce canonical unlock DAG so crafted/imported saves cannot skip clock sync or Act 1 */
+  function validSealFields(s) {
+    const clean = value => normWide(value || "").replace(/\s+/g, "");
+    return {
+      seal1DeathTime: /^21:?42(?::00)?$/.test(clean(s.seal1DeathTime).replace(/KST$/, "")),
+      seal1SwipeTime: /^21:?56(?::00)?$/.test(clean(s.seal1SwipeTime).replace(/KST$/, "")),
+      seal2Amount: /^12(?:\.0{1,2})?$/.test(clean(s.seal2Amount).replace(/亿韩元|亿元|亿$/, "")),
+      seal2Platform: /^LIGHTHOUSE-?HK(?:HOLDINGLTD\.?)?$/.test(clean(s.seal2Platform)),
+      seal3Sender: ["崔恩贞","郑秀妍"].includes(clean(s.seal3Sender)),
+      seal3Door: ["204","B2-204","B2204"].includes(clean(s.seal3Door))
+    };
+  }
   function hasAct1SealKeys(s) {
-    const t1 = normWide(s.seal1DeathTime).replace(/\s+/g, "").replace(/KST$/, "");
-    const t2 = normWide(s.seal1SwipeTime).replace(/\s+/g, "").replace(/KST$/, "");
-    return /^21:?42(?::00)?$/.test(t1) && /^21:?56(?::00)?$/.test(t2);
+    const v = validSealFields(s);
+    return v.seal1DeathTime && v.seal1SwipeTime;
   }
   function hasAct2SealKeys(s) {
-    const amt = normWide(s.seal2Amount).replace(/\s+/g, "").replace(/亿韩元|亿元|亿$/, "");
-    const plat = normWide(s.seal2Platform).replace(/\s+/g, "");
-    return /^12(?:\.0{1,2})?$/.test(amt) && /^LIGHTHOUSE-?HK(?:HOLDINGLTD\.?)?$/.test(plat);
+    const v = validSealFields(s);
+    return v.seal2Amount && v.seal2Platform;
   }
   function hasAct3SealKeys(s) {
-    const nm = normWide(s.seal3Sender).replace(/\s+/g, "");
-    const dr = normWide(s.seal3Door).replace(/\s+/g, "");
-    return (nm === "崔恩贞" || nm === "郑秀妍") && (dr === "204" || dr === "B2-204" || dr === "B2204");
+    const v = validSealFields(s);
+    return v.seal3Sender && v.seal3Door;
   }
 
   function checkRescue(s) {
@@ -260,13 +320,35 @@
     s.seal3Door = s.b2Door.trim();
   }
 
+  const REVIEW_KEYS = {
+    pressOrder: "print108", signatory: "具泰成", shareRight: "div15",
+    callProof: "voice", liftProof: "hold"
+  };
+  function pressOk(s) { return s.pressOrder === REVIEW_KEYS.pressOrder; }
+  function interestOk(s) {
+    return s.signatory.replace(/\s/g, "") === REVIEW_KEYS.signatory && s.shareRight === REVIEW_KEYS.shareRight;
+  }
+  function presenceOk(s) { return s.callProof === REVIEW_KEYS.callProof && s.liftProof === REVIEW_KEYS.liftProof; }
+  function carrySwipe(s) {
+    const row = ACCESS_ROWS.find(r => r.loc === "EAST-17F-LIGHTHOUSE");
+    if (!s.seal1SwipeTime) s.seal1SwipeTime = shiftTime(row.slow, 11).slice(0, 5);
+  }
+  function ledgerBalanced(s) {
+    return LEDGER_ROWS.every(r => (s.ledgerTags[r.id] || "NONE") === r.truth);
+  }
+  function carryLedger(s) {
+    if (!s.seal2Amount) s.seal2Amount = "12.00";
+    if (!s.seal2Platform) s.seal2Platform = "LIGHTHOUSE-HK";
+  }
+
   function convergeUnlocks(s) {
     const u = s.unlocked;
     const keyPwr = s.clips.some((c) => c && (c.id === "pwr_4" || c.id === "pwr_5"));
     if (!u.eastSynced) u.mounted12M = false;
-    if (!(u.eastSynced && u.mounted12M && keyPwr && hasAct1SealKeys(s))) u.act1Sealed = false;
-    if (!u.act1Sealed) u.act2Verified = false;
-    if (!(u.act1Sealed && u.act2Verified && hasAct2SealKeys(s))) u.act2Sealed = false;
+    if (!(u.eastSynced && u.mounted12M && keyPwr && hasAct1SealKeys(s) && pressOk(s))) u.act1Sealed = false;
+    // Earlier compact saves can lack the breakdown. Validate it whenever it exists.
+    if (!u.act1Sealed || (Object.keys(s.ledgerTags).length && !ledgerBalanced(s))) u.act2Verified = false;
+    if (!(u.act1Sealed && u.act2Verified && hasAct2SealKeys(s) && interestOk(s))) u.act2Sealed = false;
     if (!u.act2Sealed || !Object.values(checkRescue(s)).every(Boolean)) u.b2Solved = false;
     if (u.b2Solved && !s.seal3Sender && !s.seal3Door) carryRescue(s);
     if (!(u.act2Sealed && u.b2Solved && hasAct3SealKeys(s))) u.act3Sealed = false;
@@ -274,9 +356,14 @@
     const tlLegacy = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:09", c6: "22:15" };
     const tlOk = (Object.keys(tlAns).every((k) => s.timelineKst[k] === tlAns[k]) || Object.keys(tlLegacy).every((k) => s.timelineKst[k] === tlLegacy[k])) && s.timelineCrew === "2";
     const wcOk = s.wireCitations.equity === "raw_equity" && s.wireCitations.murder17f === "raw_pwr" && s.wireCitations.lockdownB2 === "raw_session";
-    if (!u.act3Sealed || !tlOk) u.timelineVerified = false;
+    if (!u.act3Sealed || !tlOk || !presenceOk(s)) u.timelineVerified = false;
     if (!u.act3Sealed || !wcOk) u.wireVerified = false;
     if (!u.act2Verified) s.ledgerFirstTry = false;
+    // A restored public wire must still have both sign-offs.
+    if ((s.ending === "C" || s.ending === "B") && (!u.timelineVerified || !u.wireVerified)) {
+      s.ending = null;
+      s.endingLines = null;
+    }
     if (!u.act3Sealed) {
       s.dispatchScope = null;
       s.dispatchFire = false;
@@ -409,17 +496,31 @@
   const navHist = [state.paneA || "js04"];
   let navPos = 0;
   let _saveStateTimer = null;
+  let lastSaved = null;
+  try { lastSaved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
   function cancelPendingSave() {
     if (_saveStateTimer) { clearTimeout(_saveStateTimer); _saveStateTimer = null; }
   }
   function saveState() {
     cancelPendingSave();
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      const record = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, record);
+      lastSaved = record;
+    } catch (e) {}
     if (state && state.achievedEndings && (state.achievedEndings.A || state.achievedEndings.B || state.achievedEndings.C)) {
       state.achievedEndings = persistEndingArchive(state.achievedEndings);
     }
   }
+  function flushPendingSave() {
+    if (!_saveStateTimer) return;
+    cancelPendingSave();
+    // A late scroll or backgrounding event must not resurrect a cleared or replaced save.
+    try {
+      if (lastSaved === localStorage.getItem(STORAGE_KEY)) saveState();
+    } catch (_) {}
+  }
   function saveStateDebounced() {
     if (_saveStateTimer) clearTimeout(_saveStateTimer);
-    _saveStateTimer = setTimeout(() => { _saveStateTimer = null; saveState(); }, 280);
+    _saveStateTimer = setTimeout(flushPendingSave, 280);
   }

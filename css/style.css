@@ -274,6 +274,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .dir-file[data-doc^="att"] > span:first-child { white-space: normal; }
   .dir-file:hover { background: #e4e8f2; color: #000000; }
   .dir-file.active {
     background: var(--win-navy);
@@ -291,7 +292,7 @@
     color: #ffff00;
     font-weight: 700;
   }
-  .dir-file.unread::before {
+  .dir-file.unread:not(:has(.new-file))::before {
     content: "*";
     position: absolute;
     left: 7px;
@@ -679,6 +680,18 @@
   .ascii-row.tag-bribe { color: #f5b378; }
   .ascii-row.tag-legit { color: #788f80; text-decoration: line-through; }
 
+  .ledger-row, .ledger-heading {
+    display: grid;
+    grid-template-columns: minmax(10ch, 1fr) minmax(0, 2.2fr) minmax(11ch, 1fr);
+    gap: 0.6em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ledger-row strong, .ledger-row small { display: block; }
+  .ledger-row strong { font-variant-numeric: tabular-nums; }
+  .ledger-row small { font-size: 0.95em; color: #a4b6ac; }
+  .ledger-row.sel small { color: #d6e6ff; }
+
   .ascii-action {
     margin-top: 10px;
     padding-top: 8px;
@@ -1050,7 +1063,167 @@ body.eye-care .pane-body { filter: brightness(0.94) sepia(0.08); }
 .tl-tools summary, .tl-tools button.vt-btn { cursor: pointer; min-height: 40px; white-space: normal; }
 .tl-tools summary { line-height: 40px; }
 .tl-tools .mono-block { white-space: pre-wrap; overflow-wrap: anywhere; color: #c7ddca; line-height: 1.7; }
-.dispatch-receipt { margin: 10px 0; padding: 8px; border-left: 2px solid #c6a256; color: #dfc283; font-size: 12px; line-height: 1.8; }
+.dispatch-receipt { margin: 10px 0; padding: 8px 0; border-block: 1px dashed #9d8242; color: #dfc283; font-size: 12px; line-height: 1.8; }
 @media (max-width: 720px), (pointer: coarse) {
   .tl-tools summary, .tl-tools button.vt-btn, .tl-row input, .tl-crew-row input { min-height: 44px; }
+}
+
+/* Night desk. Fit the current pane, including side-by-side desktop documents. */
+.boot-card { max-height: 94dvh; overflow-y: auto; }
+.boot-lead { color: #f0f4df; font-size: 15px; line-height: 1.9; margin: 10px 0 15px; }
+.boot-link { font-size: 11px; overflow-wrap: anywhere; }
+.old-files summary { cursor: pointer; }
+.dir-file .new-file::before { content: "新"; }
+.log-tip { font-size: 12px; line-height: 1.6; color: #bcdbcb; margin-bottom: 6px; }
+.dir-file .new-file { color: #844300; background: #ffe49a; padding: 0 3px; margin-right: 4px; }
+.terminal-slip, .proof-block {
+  margin: 10px 0; padding: 8px 0; color: #c6ddca; font-size: 13px; line-height: 1.75;
+  border-block: 1px dashed #40634a; overflow-wrap: anywhere;
+}
+.terminal-slip strong { color: #ffd982; }
+.source-links { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.source-links .vt-btn { white-space: normal; color: #c4f1cc; background: #0d2115; }
+.sheet .source-links .vt-btn { color: #003875; background: var(--win-face); }
+.sheet .source-links .vt-btn:hover { background: #cccccc; }
+.claim-field { display: block; margin: 6px 0; font-size: 13px; color: #bbd6c4; }
+.claim-field input, .claim-field select {
+  display: block; margin-top: 3px; background: #050e08; color: #e2f8e4;
+  border: 1px solid #477153; padding: 6px; width: 100%; max-width: 34em;
+  border-radius: 0; font: 13px var(--mono);
+}
+.claim-field select:focus, .claim-field input:focus { outline: 1px solid var(--phos); }
+.vt-screen:has(.log-heading) { container-type: inline-size; }
+.log-heading { display: none; }
+.ascii-row[data-acc-row], .ascii-row[data-elev-row], .ascii-row[data-pidx] {
+  display: flex; gap: 3px 12px; flex-wrap: wrap; padding: 6px; white-space: normal;
+  font-variant-numeric: tabular-nums; line-height: 1.55; overflow-wrap: anywhere; min-width: 0;
+}
+.ascii-row:is([data-acc-row],[data-elev-row]) span:first-child::before { content: "表显 "; }
+.ascii-row:is([data-acc-row],[data-elev-row]) span:nth-child(2)::before { content: "→ "; }
+.ascii-row:is([data-acc-row],[data-elev-row]) span:nth-child(2)::after { content: " 校准"; }
+.ascii-row[data-elev-row] span:nth-child(5)::before { content: "高差 "; }
+.ascii-row[data-elev-row] span:nth-child(6)::before { content: "载荷 "; }
+@container (max-width: 620px) {
+  .ascii-row:is([data-acc-row],[data-elev-row]) span:nth-child(3) { flex-basis: 100%; }
+}
+@media (max-width: 960px) {
+  .boot-card { padding: 13px 15px; }
+  .boot-lead { font-size: 14px; line-height: 1.7; }
+  .claim-field input, .claim-field select { min-height: 44px; font-size: 16px; }
+  .source-links .vt-btn, .old-files summary { min-height: 44px; }
+}
+
+.rv-letter { margin-top: 18px; max-width: 34em; line-height: 1.9; }
+.ascii-action .source-links { margin: 0; }
+@media (max-width: 960px) {
+  .ascii-row[data-pidx], .ascii-row[data-acc-row], .ascii-row[data-elev-row] { min-height: 44px; font-size: 13px; }
+  .reveal-flash .rv-sub { max-width: 88vw; }
+}
+
+/* Night desk controls: keep the active entry and the posting controls together. */
+.pane-body { overflow-anchor: none; }
+.vt-screen:has(.ledger-actions) { overflow: visible; }
+.pane-body .ledger-actions {
+  position: sticky; inset-block-end: 0; z-index: 7; display: grid;
+  grid-template-columns: minmax(0,1fr); gap: 5px; background: #08160e;
+  margin: 8px 0 0; padding: 7px 0; border-top: 1px solid #50815d;
+  box-shadow: 0 -3px 0 #040906;
+}
+.ledger-active { font-size: 12px; color: #e0efdf; line-height: 1.45; overflow-wrap: anywhere; }
+.ledger-feedback { max-height: 7em; overflow: auto; color: #ffa487; line-height: 1.5; font-size: 12px; }
+.ledger-tags, .ledger-nav { display: grid; gap: 4px; }
+.ledger-tags { grid-template-columns: 1fr 1.45fr 1.45fr 1fr; }
+.ledger-nav { grid-template-columns: repeat(4, 1fr) 1.45fr; }
+.ledger-actions .vt-btn {
+  padding: 4px 2px; min-width: 0; white-space: normal; font-size: 12px; min-height: 32px; line-height: 1.2;
+}
+.compare-tray:not([hidden]) {
+  display: grid; position: absolute; inset: auto 0 100%; padding: 6px;
+  gap: 5px; background: #0b1b11; border: 1px solid #54725c; max-height: 31dvh; overflow-y: auto;
+}
+.compare-tray .vt-btn { text-align: left; padding-left: 9px; }
+.pane-body .vt-btn[aria-pressed=true], .ledger-actions [aria-expanded=true] {
+  background: #113d2b; color: #ddffdd; border: 2px inset #789880;
+}
+.pane-body .ledger-row.sel { outline: 1px solid #d3b263; outline-offset: -1px; }
+.diagram { overflow: auto; }
+.diagram.zoomed svg { width: max(150%, 830px); max-width: none; }
+.diagram-keys { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; margin: 8px 0; }
+.diagram-keys .vt-btn { min-height: 34px; white-space: normal; padding: 2px; }
+.diagram-info { line-height: 1.65; }
+.check-section { border: 1px solid #2b5438; background: #061009; padding: 10px 12px; margin: 10px 0 12px; scroll-margin-top: 8px; }
+.review-check { width: 100%; white-space: normal; text-align: left; }
+.review-check[aria-expanded=true] { margin-bottom: 10px; }
+.pane-body [aria-invalid=true] { outline: 1px solid #ffa487; outline-offset: 1px; }
+.pane-body button:focus-visible { outline: 2px solid #fff5bc; outline-offset: 1px; }
+button:enabled:active { filter: brightness(.82); }
+.ascii-row:active { background-color: #214a35; }
+@keyframes clip-confirm { 0%, 60% { outline: 2px solid #ffdd77; outline-offset:-2px; background-color: #39532c; } }
+.clip-flash { animation: clip-confirm .72s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .clip-flash { animation: none; outline: 2px solid #ffdd77; }
+}
+@media (max-width: 960px), (pointer: coarse) {
+  #btnNavBack, #btnNavFwd { min-width: 44px; }
+  .pane-bar .fkey, .mpt-btn, .pane-body .vt-btn, .dir-file, .pane-body .opt-line,
+  #btnMobDir, #btnNote, #btnHint, #btnBoard, #btnSave, .fkey { min-height: 44px; }
+  .pane-body .ledger-actions { padding-bottom: max(5px,env(safe-area-inset-bottom,0px)); gap: 4px; }
+  .ledger-tags .vt-btn, .ledger-nav .vt-btn { font-size: 11.5px; }
+  .ledger-feedback { max-height: 5em; }
+  .diagram-keys .vt-btn { font-size: 12px; }
+}
+@media (max-width: 960px) and (max-height: 540px) {
+  .pane-body .ledger-actions { position: relative; inset-block-end: auto; }
+  .pane-bar .fkey, .mpt-btn, .fkey, .tui-top .fkey:is(#btnMobDir, #btnNote, #btnHint, #btnBoard, #btnSave) { min-height: 32px; }
+}
+
+@media (max-width: 960px) {
+  .tui-top-l { height: auto; min-height: 24px; }
+}
+@media (max-width:960px), (pointer:coarse) {
+  .pane-bar { height: auto; min-height: 44px; gap: 4px; padding: 0 2px; }
+  .pane-bar .fkey { flex-shrink: 0; }
+  .pane-path { min-width:0; flex: 1; }
+  .pane-body .ledger-tags .vt-btn, .pane-body .ledger-nav .vt-btn { min-height:44px; }
+}
+@media (max-width: 960px) and (max-height: 540px) {
+  .pane-bar { min-height: 32px; }
+  .pane-bar .fkey { min-height: 32px; }
+}
+
+.row-code { white-space: nowrap; }
+.local-err { font-size: 12px; line-height: 1.55; color: #ffa487; padding: 4px 0; }
+.pane-body [data-lidx], .pane-body .ascii-row { scroll-margin-bottom: 140px; }
+.pane-body [data-claim], .pane-body .prompt-line input { scroll-margin-block: 14px; }
+.pane-body [data-wire-row] .opt-line { font-size: 12px !important; line-height: 1.55; }
+@media (max-width: 960px) {
+  .pane-body [data-wc-set] { min-height: 44px; }
+  .pane-body .dispatch-sign { gap: 5px; }
+}
+
+@media (max-width: 480px) {
+  .ledger-screen .ledger-help { display:none; }
+  .ledger-screen.vt-screen { padding: 9px 10px 12px; }
+  .ledger-screen .vt-banner { margin-bottom: 5px; padding-bottom: 3px; }
+  .ledger-screen .ledger-totals { padding: 4px 5px; margin: 0; }
+  .ledger-screen .ledger-heading { font-size: 11px; }
+  .ledger-screen .ledger-actions { padding: 4px 0; }
+}
+@media (max-width: 340px) {
+  .ledger-screen .ledger-heading { display: none; }
+  .ledger-tags .vt-btn { font-size: 11px; }
+}
+
+.plc-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #cce0d2; line-height: 1.55; margin-bottom: 6px; }
+.plc-guide .source-links { margin: 0; }
+[data-plc-error]:not(:empty) { color: #ffa487; font-size: 12px; margin: 0 0 10px; }
+#auditModal .cut-box { display: flex; flex-direction: column; }
+#auditModal .win-dlg-body { display: flex; flex-direction: column; }
+#auditBody { max-height: 60vh; overflow-y: auto; min-height: min(18dvh, 100px); }
+.audit-mode { font-size: 12px; line-height: 1.5; margin: 0 0 8px; }
+.audit-mode > div:first-child { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+#auditEligibility { color: #523000; }
+@media (max-width: 960px), (pointer: coarse) {
+  #btnAuditMode, #btnAuditClose { min-height: 44px; min-width: 52px; }
+  [data-role="plc-form"] input { min-height: 44px; font-size: 16px; }
 }

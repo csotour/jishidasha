@@ -45,7 +45,7 @@
         </div>
 
         <div style="color:#9eb5c7; font-size:12px; margin-bottom:12px; line-height:1.7;">
-          ${solved ? "门禁与回路记录相符。02:39 外线断开后，老姜利用冷库传真机的测试键短接求救。姓名和门牌已转抄到 F5 手记，消防报文仍待终审签发。" : "核对 02:30 封锁令的署名与实际操作人，再查寄件人和 B2 脉冲。核准五项后生成消防破拆报文。"}
+          ${solved ? "旧库传真机仍在发信。B1 岗哨送下去的男人，会是老姜吗？姓名和门牌已转抄到 F5 手记，消防报文仍待终审签发。" : "核对 02:30 封锁令的署名与实际操作人，再查寄件人和 B2 脉冲。核准五项后生成消防破拆报文。"}
         </div>
 
         <form data-role="b2-form">
@@ -69,7 +69,7 @@
             <span style="color:#e2b04a; min-width:138px;">6 位消防旁路口令&gt;</span>
             <input type="text" data-b2="code" value="${esc(solved ? "204248" : state.b2Code)}" placeholder="门号3位 + 本地算法校验3位" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${solved ? "disabled" : ""}>
           </div>
-          ${state.b2Err ? `<div style="color:#e06458; font-size:12px; margin-bottom:10px;">${esc(state.b2Err)}</div>` : ""}
+          ${state.b2Err ? `<div data-b2-error role="alert" style="color:#e06458; font-size:12px; margin-bottom:10px;">${esc(state.b2Err)}</div>` : ""}
           <div class="ascii-action">
             <span>${solved ? (state.unlocked.act3Sealed ? "第三幕已封存，\\07_ACT4_DISPATCH 已开放。" : "04:30　口令已验，门仍关着。营救报文待发。第三幕记录待封存，\\07_ACT4_DISPATCH 维持写保护。") : "提示：请核对 18F 独立终端的表显漂移、备用卡取用记录、当前日期与最新温感。"}</span>
             ${solved
@@ -127,7 +127,14 @@
             if (!okLock) errs.push("假封锁尚未拆穿（把 18F 独立终端慢表折算成 KST，再看 02:38 备用卡谁取走的）");
             state.b2Err = "ERR: " + errs.join("；") + "。" + (state.b2Fails >= 3 ? "这些参数并非随机暗号，均可在大厦已挂载的日志、底联与维保手册中查到依据。" : "");
           }
-          tone("err"); saveState(); renderAll();
+          tone("err"); saveState(); renderB2Console(el);
+          const fields = [...el.querySelectorAll("[data-b2]")];
+          const blank = fields.find(input => !input.value.trim());
+          const invalid = [okLockTime,okLockBy,okName,okDoor,okCode].indexOf(false);
+          // First two complete submissions disclose only the existing aggregate count.
+          const target = blank || (state.b2Fails >= 3 ? fields[invalid] : null);
+          if (target) focusCorrection(target);
+          else el.querySelector('[data-role="b2-form"] .ascii-action')?.scrollIntoView({block:"end"});
           setStatus("B2 营救参数校验未通过。", "err");
         }
       });

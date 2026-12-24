@@ -1,6 +1,6 @@
 {
-  "passed": 77,
-  "total": 77,
+  "passed": 85,
+  "total": 85,
   "results": [
     {
       "name": "01_initial_load_images",
@@ -36,6 +36,11 @@
       "name": "03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "03c_plc_measurement_needs_matching_floor_and_old_mount_survives",
+      "pass": true,
+      "detail": "{'oldMount': True, 'draft': True, 'stale': True, 'wrongFloor': True, 'editClears': True, 'wrongMeasure': True, 'badCard': True, 'double': True, 'mixed': True}"
     },
     {
       "name": "04_act1_cctv17_frames_and_gain",
@@ -158,7 +163,7 @@
       "detail": ""
     },
     {
-      "name": "13c_coconspirator_timeline_slowclock_solo_reject_duo_pass",
+      "name": "13c_coconspirator_timeline_slowclock_wrong_pair_reject_simultaneous_pass",
       "pass": true,
       "detail": "slow=True, solo=True, pass=True"
     },
@@ -335,12 +340,12 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 202, 'clientH': 637, 'scrollH': 1398, 'bottom': 813, 'vh': 844}, after={'top': 547, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 471, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
       "pass": true,
-      "detail": "{'pos': 'sticky', 'dvh': '844px', 'vh': 844, 'r0Bottom': 691, 'r1Top': 615, 'r1Bottom': 691}"
+      "detail": "{'pos': 'sticky', 'dvh': '844px', 'vh': 844, 'r0Bottom': 801, 'r1Top': 699, 'r1Bottom': 785}"
     },
     {
       "name": "33_soft_keyboard_resize_keeps_input_focus_and_dom",
@@ -386,6 +391,41 @@
       "name": "41_v370_optional_notes_dag_clock_sources_unicode_inputs",
       "pass": true,
       "detail": "{'optionalDag': True, 'unicodeDoor': True, 'unicodePlatform': True, 'sourceLabels': True, 'rescueChecked': True}"
+    },
+    {
+      "name": "42_v390_migration_and_evidence_retained",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "42_v390_migration_and_evidence_draft",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "42_v390_migration_and_evidence_print",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "42_v390_migration_and_evidence_ledger",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "42_v390_migration_and_evidence_equity",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "42_v390_migration_and_evidence_pair",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "43_v391_redteam_polish_guards",
+      "pass": true,
+      "detail": "{'hasUrgency': True, 'neutralOpen': True, 'paperBtnStyled': True, 'noLeftBar': True, 'stdHasCopy': True, 'strictNoCopy': True}"
     }
   ]
 }

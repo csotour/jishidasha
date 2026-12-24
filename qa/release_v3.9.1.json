@@ -1,0 +1,527 @@
+{
+  "package": {
+    "filename": "jishidasha-qiandao-v3.9.1.zip",
+    "bytes": 4820985,
+    "sha256": "0ed01db06f288b848a834417410618f73f3bf5555e6925dbda32b74a717da8b9",
+    "entries": 48,
+    "uncompressed_bytes": 5144751,
+    "crc_ok": true,
+    "runtime_identical": true,
+    "official_selfcheck_must_fix": 0
+  },
+  "engine": "Microsoft Edge, desktop 1366x820 and emulated touch 390x844",
+  "e2e": {
+    "passed": 85,
+    "total": 85,
+    "results": [
+      {
+        "name": "01_initial_load_images",
+        "pass": true,
+        "detail": "{'total': 2, 'loaded': 2}"
+      },
+      {
+        "name": "01b_boot_overlay_1994_and_dialup_enter",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "01c_unread_lightbox_hints_font_hum",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "01d_opening_js04_no_spoiler_coords_and_no_b2_temp",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "02_act1_clock_sync_11m",
+        "pass": true,
+        "detail": "tbClock=东翼:+11m"
+      },
+      {
+        "name": "03_act1_js0412_mount_12m_and_plc_boundary",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "03c_plc_measurement_needs_matching_floor_and_old_mount_survives",
+        "pass": true,
+        "detail": "{'oldMount': True, 'draft': True, 'stale': True, 'wrongFloor': True, 'editClears': True, 'wrongMeasure': True, 'badCard': True, 'double': True, 'mixed': True}"
+      },
+      {
+        "name": "04_act1_cctv17_frames_and_gain",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "05_act1_requires_key_power_clip_to_seal",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "05b_act1_seal_unlock_act2_and_still_hides_b2_temp",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "06b_shadow_clock_after_trace_log",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "06b_act2_seal_requires_amount_and_offshore_platform",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "07_act2_seal_unlocks_act3_but_keeps_act4_gated",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "07b_act2_seal_0241_hijack_modal",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "07c_act4_cannot_be_opened_before_act3_seal",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "07d_import_skip_act1_bad_seal_key_and_direct_ending_C_converged_by_DAG",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "08_morse_svg_waveform_has_35_pulses",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "09_act3_b2_anti_bruteforce_aggregate_then_guided",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "09b_act3_b2_nonzero_seconds_024130_rejected",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "10_global_mute_strict_compliance",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "11a_act3_b2_fullwidth_0241_and_reveal_after_cutscene_click_dismiss",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "11b_act3_b2_hhmmss_024100_accepted",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "11_act3_b2_solved_and_f11_seal_unlocks_act4",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "11d_dual_dispatch_hint_and_independent_crew_evidence",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "11c_dispatch_masks_unachieved_endings_and_no_live_scoreboard",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "12_act4_unselected_hard_reject",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "13_act4_full_without_wire_hard_reject",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "13a_only_calibrated_rows_keep_draft_focus_and_open_sources",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "13a2_mobile_touch_and_appendix_no_crew_spoiler",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "13b_full_wire_blocked_until_new_gates_pass",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "13c_coconspirator_timeline_slowclock_wrong_pair_reject_simultaneous_pass",
+        "pass": true,
+        "detail": "slow=True, solo=True, pass=True"
+      },
+      {
+        "name": "13d_wire_citations_hearsay_reject_raw_pass",
+        "pass": true,
+        "detail": "news=True, acc=True, pass=True"
+      },
+      {
+        "name": "14_act4_ending_B_burn_12m",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "15_act4_ending_A_scapegoat",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "16_act4_true_ending_C_and_png_card",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "16b_all_3_ending_badges_collected",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "16c_qiming_strict_maintlog_landscape_modal_reset_audio",
+        "pass": true,
+        "detail": "maint=True/True, strict=True, land=True, audio=True"
+      },
+      {
+        "name": "17_kang94_available_standalone_without_part1_save",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "18_legal_full_save_over_32kb_roundtrips_standalone",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "19_malicious_over_128kb_save_rejected",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "20_malicious_xss_save_escaped",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "21_viewport_390x844_no_horiz_overflow",
+        "pass": true,
+        "detail": "{'sw': 390, 'iw': 390, 'topL': True}"
+      },
+      {
+        "name": "21_viewport_820x1180_no_horiz_overflow",
+        "pass": true,
+        "detail": "{'sw': 820, 'iw': 820, 'topL': True}"
+      },
+      {
+        "name": "21_viewport_960x768_no_horiz_overflow",
+        "pass": true,
+        "detail": "{'sw': 960, 'iw': 960, 'topL': True}"
+      },
+      {
+        "name": "21_viewport_1440x900_no_horiz_overflow",
+        "pass": true,
+        "detail": "{'sw': 1440, 'iw': 1440, 'topL': True}"
+      },
+      {
+        "name": "21b_mobile_dual_pane_compare_tabs",
+        "pass": true,
+        "detail": "{'tabsVisible': True, 'bShownFirst': True, 'aShown': True, 'bShownAgain': True, 'swappedOk': True, 'closed': True}"
+      },
+      {
+        "name": "22_grep_search_oh019_and_fulltext",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "23_f4_dedupe_pin_empty_notes_and_export_player_note_only",
+        "pass": true,
+        "detail": "{'dedup': True, 'pinnedAll': True, 'pinnedNotesEmpty': True, 'cVal': '[已印证] 19F 无刷卡如何运尸？ — 19F 墙内副控箱可绕过天台门禁'}"
+      },
+      {
+        "name": "23a_f4_occluded_link_tag_hit_test_and_strip_edit",
+        "pass": true,
+        "detail": "{'ok': True, 'tagsZ': 6, 'cardZ': 5, 'hitTag': True, 'editOpened': True, 'afterEdit': '时间冲突', 'stripOpened': True, 'deleted': True}"
+      },
+      {
+        "name": "23b_f4_custom_card_title_note_xss_escaped",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "24_mute_stops_morse_and_esc_closes_modal_and_touch_css",
+        "pass": true,
+        "detail": "{'playing': True, 'stopped': True, 'escClosed': True, 'touchCss': 'none'}"
+      },
+      {
+        "name": "24b_esc_topmost_only_cutscene_video_cleared_and_titlebar_x_close",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25_park_id_age_consistent_and_spoiler_notes_removed",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25b_legacy_save_without_part1Import_survives_reload",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25c_nav_back_forward_history",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25d_synonym_grep_and_clickable_doc_ref",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25e_no_cross_save_autodetect_and_p1_import_rejected",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25g_part1_and_part3_save_codes_explicit_independence_notice",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25h_synonyms_no_person_name_or_conclusion_translation",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "25f_darkroom_lightbox_eyecare_and_ending_archive_survives_reset",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "26_console_zero_errors",
+        "pass": true,
+        "detail": "[]"
+      },
+      {
+        "name": "27_page_zero_exceptions",
+        "pass": true,
+        "detail": "[]"
+      },
+      {
+        "name": "28_offline_zero_external_http",
+        "pass": true,
+        "detail": "[]"
+      },
+      {
+        "name": "29_multifile_external_css_js_and_real_assets",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "30_part2_audit_persists_across_reset_independent",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
+        "pass": true,
+        "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 471, 'bottom': 813, 'vh': 844}"
+      },
+      {
+        "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
+        "pass": true,
+        "detail": "{'pos': 'sticky', 'dvh': '844px', 'vh': 844, 'r0Bottom': 801, 'r1Top': 699, 'r1Bottom': 785}"
+      },
+      {
+        "name": "33_soft_keyboard_resize_keeps_input_focus_and_dom",
+        "pass": true,
+        "detail": "True, True, {'kept': True, 'conclusion': '17F 坠亡系 12M 遇害后吊篮伪造', 't1': '21：42', 't2': '21:56'}"
+      },
+      {
+        "name": "34_full_playthrough_390px_with_mobile_keyboards_and_zero_overflow",
+        "pass": true,
+        "detail": "{'ending': 'C', 'bad': [], 'overflowNow': False}"
+      },
+      {
+        "name": "35_mobile_390px_drawer_dual_tabs_and_modals_no_overflow",
+        "pass": true,
+        "detail": "{'drawerOpened': True, 'drawerClosed': True, 'tabsVisible': True, 'onB': True, 'draftKept': True, 'bad': []}"
+      },
+      {
+        "name": "36_mobile_360x800_narrow_android_zero_overflow",
+        "pass": true,
+        "detail": "{'sw': 360, 'iw': 360, 'bad': []}"
+      },
+      {
+        "name": "37_mobile_390px_input_font16_no_numeric_colon_block_kbd_sticky_and_drawer_find",
+        "pass": true,
+        "detail": "{'fsOk': True, 'fiFs': 16, 'noNumColon': True, 'plain4Ok': True, 'kbdOn': True, 'barWhileKbd': 'static', 'kbdOff': True, 'barAfterBlur': 'sticky', 'findDrawerClosed': True}"
+      },
+      {
+        "name": "38_dossier_guidance_and_modal_selection_bar_guard",
+        "pass": true,
+        "detail": "{'guideOk': True, 'ledgerGuideOk': True, 'shownWithoutModal': True, 'hiddenWithModal': True}"
+      },
+      {
+        "name": "39_selection_bar_yields_to_contextmenu_and_copy",
+        "pass": true,
+        "detail": "{'shown1': True, 'hidCtx': True, 'shown2': True, 'hidCopy': True}"
+      },
+      {
+        "name": "40_v363_adversarial_audit_guards",
+        "pass": true,
+        "detail": "{'noAuditSpoiler': True, 'noFakeBadge': True, 'f2Toggled': True, 'dossierNotPinnedB': True, 'pwrLocked': True, 'maintHits': 1}"
+      },
+      {
+        "name": "41_v370_optional_notes_dag_clock_sources_unicode_inputs",
+        "pass": true,
+        "detail": "{'optionalDag': True, 'unicodeDoor': True, 'unicodePlatform': True, 'sourceLabels': True, 'rescueChecked': True}"
+      },
+      {
+        "name": "42_v390_migration_and_evidence_retained",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "42_v390_migration_and_evidence_draft",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "42_v390_migration_and_evidence_print",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "42_v390_migration_and_evidence_ledger",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "42_v390_migration_and_evidence_equity",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "42_v390_migration_and_evidence_pair",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "43_v391_redteam_polish_guards",
+        "pass": true,
+        "detail": "{'hasUrgency': True, 'neutralOpen': True, 'paperBtnStyled': True, 'noLeftBar': True, 'stdHasCopy': True, 'strictNoCopy': True}"
+      }
+    ]
+  },
+  "playthroughs": {
+    "std": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 537 537",
+      "PASS 390 3.9.1 standard fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 201 201",
+      "PASS 1366 3.9.1 standard fresh through C",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "strict": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 537 537",
+      "PASS 390 3.9.1 strict fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 201 201",
+      "PASS 1366 3.9.1 strict fresh through C",
+      "PASS strict desktop save on phone, switches, eligibility, reload",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "frame": [
+      "PASS all 48 HTTP files byte-identical",
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 537 537",
+      "PASS 390 3.9.1 standard fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 201 201",
+      "PASS 1366 3.9.1 standard fresh through C",
+      "PASS iframe C desktop and mobile, zero HTTP errors, page errors or external requests"
+    ],
+    "legacy": [
+      "PASS original v3.9.1 before desktop strict -> phone 320",
+      "PASS original v3.9.1 mounted desktop strict -> phone 320",
+      "PASS original v3.9.0 before desktop strict -> phone 360",
+      "PASS original v3.9.0 mounted desktop strict -> phone 360",
+      "PASS 3.6.2 Act 1 sealed on desktop -> v3.9.1 phone ledger -> new tag persisted",
+      "PASS 3.6.4 Act 1 sealed on desktop -> v3.9.1 phone ledger -> new tag persisted",
+      "PASS 3.7.0 Act 1 sealed on desktop -> v3.9.1 phone ledger -> new tag persisted",
+      "PASS 3.8.0 Act 1 sealed on desktop -> v3.9.1 phone ledger -> new tag persisted"
+    ],
+    "mob38": [
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C",
+      "PASS 5/5 v3.8.0 to 390px, including signed -> C"
+    ],
+    "saves": [
+      "[PASS] part1_standalone_local_save_and_export",
+      "[PASS] part2_standalone_local_save_and_export",
+      "[PASS] part3_standalone_local_save_and_export",
+      "[PASS] part1_rejects_other_two_parts_and_preserves_progress [{'msg': '各部作品存档独立，此处仅支持本部《五海旧案》存档码。', 'unchanged': True}, {'msg': '各部作品存档独立，此处仅支持本部《五海旧案》存档码。', 'unchanged': True}]",
+      "[PASS] part2_rejects_other_two_parts_and_preserves_progress [{'msg': '各部作品存档独立，此处仅支持本部《济世大厦》存档码。', 'unchanged': True}, {'msg': '各部作品存档独立，此处仅支持本部《济世大厦》存档码。', 'unchanged': True}]",
+      "[PASS] part3_rejects_other_two_parts_and_preserves_progress [{'msg': '各部作品存档独立，此处仅支持本部《归海零点》存档码。', 'unchanged': True}, {'msg': '各部作品存档独立，此处仅支持本部《归海零点》存档码。', 'unchanged': True}]",
+      "=== STANDALONE SAVE & CROSS-PART REJECTION SUMMARY: 6/6 PASSED ==="
+    ]
+  }
+}

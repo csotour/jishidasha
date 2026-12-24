@@ -198,11 +198,11 @@ async def run_all():
             synced = await cdp.js("document.getElementById('tbClock').textContent")
             check("02_act1_clock_sync_11m", synced == "东翼:+11m", f"tbClock={synced}")
 
-            # 03. Act 1: PLC regex boundary rejects 412M / 2041, accepts JS-0412 12M
+            # 03. Act 1: PLC regex boundary rejects 412M / 2041 / 3-token input, accepts JS-0412 12M without pre-clicking row
             plc_bound = await cdp.js("""(() => {
               document.querySelector('[data-doc="js10"]').click();
-              const form = document.querySelector('[data-role="plc-form"]');
               const tryCmd = (v) => {
+                const form = document.querySelector('[data-role="plc-form"]');
                 const inp = document.querySelector('[data-plc-cmd]');
                 inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true }));
                 form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -210,8 +210,9 @@ async def run_all():
               };
               const bad1 = tryCmd('JS-0412 412M');
               const bad2 = tryCmd('JS-0412 2041');
+              const bad3 = tryCmd('JS-0412 12M 14F');
               const good = tryCmd('JS-0412 12M');
-              return !bad1 && !bad2 && good;
+              return !bad1 && !bad2 && !bad3 && good;
             })()""")
             check("03_act1_js0412_mount_12m_and_plc_boundary", plc_bound)
 
@@ -224,11 +225,15 @@ async def run_all():
                 document.getElementById('btnImportSave').click();
                 document.querySelector('[data-doc="js10"]').click();
               };
-              const tryCmd = (v) => {
+              const tryCmd = (v, floor = '12M') => {
                 const form = document.querySelector('[data-role="plc-form"]');
                 if (!form || !form.querySelector('[data-plc-cmd]')) return false;
                 const inp = form.querySelector('[data-plc-cmd]');
                 inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true }));
+                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                const field = form.querySelector('[data-plc-floor]');
+                if (state.unlocked.mounted12M || !field?.getClientRects().length || document.querySelector('[data-doc=js12]')) return false;
+                field.value = floor; field.dispatchEvent(new Event('input', { bubbles: true }));
                 form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
                 return JSON.parse(localStorage.getItem('jise_net_v32_full_v6')).unlocked.mounted12M === true;
               };
@@ -237,10 +242,34 @@ async def run_all():
               resetMount();
               const okM = tryCmd('JS-0412 41.00M');
               resetMount();
-              const okWide = tryCmd('ＪＳ－０４１２ ２０．５０Ｒ');
+              const okWide = tryCmd('ＪＳ－０４１２ ２０．５０Ｒ', '１２ｍ');
               return okR && okM && okWide;
             })()""")
             check("03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted", plc_suffix)
+
+            cross_check = await cdp.js("""(() => {
+              const mounted = state;
+              const draft = hydrate({unlocked:{eastSynced:true}, plcCmd:'JS-0412 41.00M', plcAwaiting:true, plcFloor:'12'});
+              const old = hydrate({unlocked:{eastSynced:true, mounted12M:true}, plcCmd:'JS-0412 20.50R'});
+              const stale = hydrate({unlocked:{eastSynced:true}, plcCmd:'JS-0412 20.50R 12M', plcAwaiting:true, plcFloor:'12M'});
+              const checks = {oldMount:old.unlocked.mounted12M, draft:draft.plcAwaiting && draft.plcFloor==='12' && !draft.unlocked.mounted12M,
+                                stale:!stale.plcAwaiting && !stale.plcFloor && !stale.unlocked.mounted12M};
+              state = draft; state.paneA='js10'; renderAll();
+              const cmd = document.querySelector('[data-plc-cmd]');
+              const floor = document.querySelector('[data-plc-floor]');
+              const set = (field,v) => {field.value=v; field.dispatchEvent(new Event('input',{bubbles:true}));};
+              const submit = () => cmd.form.requestSubmit();
+              const locked = () => !state.unlocked.mounted12M && !document.querySelector('[data-doc=js11],[data-doc=js12]');
+              set(floor,'14F'); submit(); checks.wrongFloor=locked();
+              set(floor,'12M'); set(cmd,'JS-0412 22.10R'); checks.editClears=!floor.value && !state.plcAwaiting;
+              submit(); set(floor,'12M'); submit(); checks.wrongMeasure=locked();
+              set(cmd,'JS-XXXX 20.50R'); submit(); checks.badCard=locked();
+              set(cmd,'JS-0412 41.00M'); submit(); submit(); checks.double=locked();
+              set(floor,'12M 14F'); submit(); checks.mixed=locked();
+              state = mounted; saveState(); renderAll();
+              return checks;
+            })()""")
+            check("03c_plc_measurement_needs_matching_floor_and_old_mount_survives", all(cross_check.values()), str(cross_check))
 
             cctv_ok = await cdp.js("""(() => {
               document.querySelector('[data-doc="cctv17"]').click();
@@ -275,7 +304,12 @@ async def run_all():
               const inlineErr = document.getElementById('sealErr1').textContent.includes('尚未同时核准') && !state.unlocked.act1Sealed;
               setKey('seal1SwipeTime', '２１：５６');
               const errCleared = document.getElementById('sealErr1').textContent === '';
-              const keysOk = !document.getElementById('btnSeal1').disabled;
+              const proof = document.querySelector('[data-claim="pressOrder"]');
+              const choose = v => { proof.value = v; proof.dispatchEvent(new Event('input',{bubbles:true})); };
+              choose('door108'); document.getElementById('btnSeal1').click();
+              const rejected = !state.unlocked.act1Sealed && !!document.getElementById('sealErr1').textContent;
+              choose('print108');
+              const keysOk = rejected && !document.getElementById('btnSeal1').disabled;
               document.getElementById('btnSeal1').click();
               return blocked && clickableBeforeKeys && wrongKeyClickable && inlineErr && errCleared && keysOk && state.conclusionText === '';
             })()""")
@@ -298,8 +332,22 @@ async def run_all():
               const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
               // 06a. Desktop quick-compare attachment opens in paneB; wrong tag triggers conflict-anchor hint without revealing answer
               document.querySelector('[data-cmp-att="att01"]').click();
-              const cmpOk = !!document.getElementById('paneB') && !document.getElementById('paneB').classList.contains('hidden')
-                && document.getElementById('paneBPath').textContent.includes('att01') || document.getElementById('paneBPath').textContent.length > 0;
+              const cmpOk = !document.getElementById('paneB').classList.contains('hidden')
+                && document.querySelector('#paneBBody h1').textContent.includes('港务局基建科回函');
+              const cmpLabelsOk = [...document.querySelectorAll('#paneABody [data-cmp-att]')].every(button => {
+                const id = button.dataset.cmpAtt;
+                const entry = document.querySelector(`[data-doc="${id}"]`);
+                const label = entry.querySelector('span').textContent;
+                return entry.textContent.includes(id) && button.textContent.includes(`${label}（${id}）`);
+              });
+              const readableRows = [...document.querySelectorAll('#paneABody [data-lidx]')].every((row, i) => {
+                const [money, party, reference] = row.children;
+                const r = LEDGER_ROWS[i];
+                return money.textContent.includes(r.dt) && money.textContent.includes(r.amt.toFixed(2))
+                  && party.textContent.includes(r.via) && party.textContent.includes(r.desc)
+                  && reference.textContent.includes(r.ref) && reference.textContent.includes(r.id)
+                  && row.scrollWidth <= row.clientWidth + 1;
+              });
               document.querySelector('[data-lidx="0"]').click();
               document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}));
               const keyTag = document.getElementById('paneABody').querySelector('[data-lidx="0"]').textContent.includes('剔除');
@@ -312,7 +360,7 @@ async def run_all():
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
               document.querySelector('[data-role="verify-ledger"]').click();
-              return keyTag && allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
+              return keyTag && allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && readableRows && cmpLabelsOk && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
             })()""")
             check("06_act2_all_attachments_hardcore_ledger_12b_verify", ledger_ok)
             alert_clock = await cdp.js("""(() => {
@@ -339,7 +387,13 @@ async def run_all():
               const wrongPlatClickable = !document.getElementById('btnSeal2').disabled;
               setKey('seal2Platform', 'lighthouse−hk');
               const errCleared = document.getElementById('sealErr2').textContent === '';
-              const keysOk = !document.getElementById('btnSeal2').disabled;
+              const choose = (key,v) => {const el=document.querySelector('[data-claim="'+key+'"]'); el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};
+              document.getElementById('btnSeal2').click();
+              const missing = !state.unlocked.act2Sealed && !!state.sealErr2;
+              choose('signatory','具泰成'); choose('shareRight','sign15'); document.getElementById('btnSeal2').click();
+              const rejected = !state.unlocked.act2Sealed && !!state.sealErr2;
+              choose('shareRight','div15');
+              const keysOk = missing && rejected && !document.getElementById('btnSeal2').disabled;
               document.getElementById('btnSeal2').click();
               return wrongAmtClickable && wrongPlatClickable && inlineErr && errCleared && keysOk && state.conclusionAct2 === '';
             })()""")
@@ -573,11 +627,11 @@ async def run_all():
               if (row('c1').value !== '2100' || row('c4').value !== '21:56' || row('c6').value !== '22:18') return false;
               row('c1').value = '';
               copy();
-              if (document.activeElement !== row('c2') || row('c1').value !== '21:36') return false;
+              if (document.activeElement !== row('c3') || row('c2').value !== '21:44' || row('c1').value !== '21:36') return false;
               row('c2').value = '2144';
               row('c2').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
-              return document.activeElement === row('c3') && !row('c3').value && !row('c5').value
-                && !document.querySelector('[data-tl-crew]').value && !row('c4').disabled
+              return document.activeElement === row('c3') && !row('c3').value && row('c5').value === '22:18'
+                && !document.querySelector('[data-claim=callProof]').value && !document.querySelector('[data-claim=liftProof]').value && !row('c4').disabled
                 && document.querySelector('.tl-tools details').textContent.includes('持续按住下行键')
                 && document.querySelector('.dispatch-receipt').textContent.includes('空白');
             })()""")
@@ -589,8 +643,8 @@ async def run_all():
               const panel = document.getElementById('paneABody');
               const details = panel.querySelector('.tl-tools details');
               details.open = true;
-              const targets = [...panel.querySelectorAll('[data-tl-kst], [data-tl-crew], .tl-tools summary, [data-role="copy-calibrated"]')];
-              return targets.length === 9 && targets.every(el=>el.getBoundingClientRect().height >= 44)
+              const targets = [...panel.querySelectorAll('[data-tl-kst], [data-claim], .tl-tools summary, [data-role="copy-calibrated"]')];
+              return targets.length === 10 && targets.every(el=>el.getBoundingClientRect().height >= 44)
                 && details.scrollWidth <= details.clientWidth + 1 && !/共犯结构|CO_CONSPIRACY/.test(panel.textContent);
             })()""")
             check("13a2_mobile_touch_and_appendix_no_crew_spoiler", mobile_cal)
@@ -604,13 +658,13 @@ async def run_all():
             })()""")
             check("13b_full_wire_blocked_until_new_gates_pass", gate_block)
 
-            # 13c. Zero-teaching KST timebase calibration: unconverted slow time -> crew=1 -> crew=2 pass
+            # 13c. Zero-teaching KST timebase calibration: unconverted clock -> wrong occurrence despite count=2 -> simultaneous evidence
             tl_slow = await cdp.js("""(() => {
               const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
               const ans = { c1:'21:36', c2:'21:44', c3:'21:54', c4:'21:56', c5:'22:18', c6:'22:18' };
               for (const [k, v] of Object.entries(ans)) setVal(`[data-tl-kst="${k}"]`, v);
               setVal('[data-tl-kst="c1"]', '21:25');
-              setVal('[data-tl-crew]', '2');
+              setVal('[data-claim=callProof]', 'voice'); setVal('[data-claim=liftProof]', 'hold');
               document.querySelector('[data-role="verify-timeline"]').click();
               const errTxt = document.querySelector('[data-role="verify-timeline"]').parentElement.previousElementSibling.textContent;
               const sourceOk = TIMELINE_RECORDS.map(r => r.clock).join('|') === '设备本地|KT 局端|设备本地|设备本地|KT 局端|设备本地'
@@ -620,16 +674,16 @@ async def run_all():
             tl_solo = await cdp.js("""(() => {
               const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
               setVal('[data-tl-kst="c1"]', '21:36');
-              setVal('[data-tl-crew]', '1');
+              state.timelineCrew='2'; setVal('[data-claim=liftProof]', 'key');
               document.querySelector('[data-role="verify-timeline"]').click();
               return !state.unlocked.timelineVerified && document.getElementById('paneABody').textContent.includes('桌机录音和机电班交接簿');
             })()""")
             tl_pass = await cdp.js("""(() => {
-              const el = document.querySelector('[data-tl-crew]'); el.value = '2'; el.dispatchEvent(new Event('input', {bubbles:true}));
+              const el = document.querySelector('[data-claim=liftProof]'); el.value = 'hold'; el.dispatchEvent(new Event('input', {bubbles:true}));
               document.querySelector('[data-role="verify-timeline"]').click();
               return document.getElementById('paneABody').textContent.includes('✓ 已校准封存');
             })()""")
-            check("13c_coconspirator_timeline_slowclock_solo_reject_duo_pass", tl_slow and tl_solo and tl_pass, f"slow={tl_slow}, solo={tl_solo}, pass={tl_pass}")
+            check("13c_coconspirator_timeline_slowclock_wrong_pair_reject_simultaneous_pass", tl_slow and tl_solo and tl_pass, f"slow={tl_slow}, solo={tl_solo}, pass={tl_pass}")
 
             # 13d. Wire citations: 1994 press clipping & single-row access log rejected -> raw records pass
             wc_news = await cdp.js("""(() => {
@@ -1146,9 +1200,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.8.0'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.8.0'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.8.0'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.1'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.1'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.1'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1264,6 +1318,7 @@ async def run_all():
               document.querySelector('[data-clk="5"]').click(); document.querySelector('[data-clk="5"]').click(); document.querySelector('[data-clk="1"]').click();
               document.querySelector('[data-role="apply-clk"]').click(); await sleep(50);
               openDoc('js10'); await sleep(50);
+              document.querySelector('[data-elev-row="2"]').click();
               setV(document.querySelector('[data-plc-cmd]'), 'js－0412　12m');
               document.querySelector('[data-role="plc-form"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await sleep(50);
               openDoc('js11'); await sleep(50);
@@ -1274,6 +1329,7 @@ async def run_all():
               setV(document.getElementById('conclusionBox'), '17F 坠亡系 12M 遇害后经外墙吊篮伪造，380V 馈线载荷回升可证。');
               setV(document.getElementById('seal1DeathTime'), '21：42');
               setV(document.getElementById('seal1SwipeTime'), '21:56');
+              setV(document.querySelector('[data-claim=pressOrder]'), 'print108');
               document.getElementById('btnSeal1').click(); await sleep(80); closeCutscene(); await sleep(50);
               if (ov()) bad.push('dossier1');
               openDoc('ledger'); await sleep(50);
@@ -1288,6 +1344,8 @@ async def run_all():
               setV(document.getElementById('conclusionAct2Box'), '12 亿经空壳过桥户穿透为 7.50 亿建楼与 4.50 亿离岸暗股。');
               setV(document.getElementById('seal2Amount'), '12。00');
               setV(document.getElementById('seal2Platform'), 'lighthouse-hk');
+              setV(document.querySelector('[data-claim=signatory]'), '具泰成');
+              setV(document.querySelector('[data-claim=shareRight]'), 'div15');
               document.getElementById('btnSeal2').click(); await sleep(80);
               document.getElementById('btnHijackClose').click(); await sleep(50);
               if (ov()) bad.push('dossier2');
@@ -1312,7 +1370,7 @@ async def run_all():
               document.querySelector('[data-toggle="fire"]').click(); await sleep(40);
               const kst = { c1: '21:36', c2: '21:44', c3: '21:54', c4: '21:56', c5: '22:18', c6: '22:18' };
               for (const k of Object.keys(kst)) setV(document.querySelector('[data-tl-kst="' + k + '"]'), kst[k]);
-              setV(document.querySelector('[data-tl-crew]'), '2');
+              setV(document.querySelector('[data-claim=callProof]'), 'voice'); setV(document.querySelector('[data-claim=liftProof]'), 'hold');
               document.querySelector('[data-role="verify-timeline"]').click(); await sleep(50);
               for (const p of [['equity','raw_equity'], ['murder17f','raw_pwr'], ['lockdownB2','raw_session']]) {
                 document.querySelector('[data-wc-pick="' + p[0] + '"]').click();
@@ -1428,7 +1486,10 @@ async def run_all():
               document.getElementById('btnBootEnter')?.click(); await sleep(50);
               state.clips = [{ id: 'sel_1', src: 'JS01', text: '21:43:12' }]; saveState(); openDoc('dossier'); await sleep(50);
               const t1 = document.getElementById('paneABody').textContent;
-              const guideOk = t1.includes('PWR_380V_RF.csv') && t1.includes('摘录此采样点') && t1.includes('划词复制不算物证');
+              const early = !/20[.]50|22:15|LOAD_DROP|12M|PWR_380V_RF/.test(t1);
+              state.unlocked.eastSynced = true; state.unlocked.mounted12M = true; renderAll();
+              const mounted = document.getElementById('paneABody').textContent;
+              const guideOk = early && mounted.includes('PWR_380V_RF.csv') && mounted.includes('摘录此采样点') && !/LOAD_DROP|22:15/.test(mounted);
               state.unlocked.eastSynced = true; state.unlocked.mounted12M = true; state.unlocked.act1Sealed = true;
               state.clips.push({ id: 'pwr_4', src: 'PWR', text: '22:15' }); saveState(); renderAll(); await sleep(50);
               const t2 = document.getElementById('paneABody').textContent;
@@ -1545,6 +1606,82 @@ async def run_all():
               return { optionalDag, unicodeDoor, unicodePlatform, sourceLabels, rescueChecked };
             })()""")
             check("41_v370_optional_notes_dag_clock_sources_unicode_inputs", all(v370_ok.values()), str(v370_ok))
+
+            review = await cdp.js("""(() => {
+              const ledgerTags = Object.fromEntries(LEDGER_ROWS.filter(r=>r.truth!=='NONE').map(r=>[r.id,r.truth]));
+              const early = Array.from({length:40}, (_,i)=>({id:'sel_'+i, src:'field', text:'note '+i}));
+              const old = {
+                unlocked:{eastSynced:true,mounted12M:true,act1Sealed:true,act2Verified:true,act2Sealed:true,
+                  b2Solved:true,act3Sealed:true,timelineVerified:true,wireVerified:true},
+                clips:[...early,{id:'pwr_5',src:'PWR_380V_RF.csv',text:'22:15:10 WINCH_UP_80S'}],
+                seal1DeathTime:'2142',seal1SwipeTime:'2156',seal2Amount:'12',seal2Platform:'LIGHTHOUSE-HK',ledgerTags,
+                b2Name:'崔恩贞',b2Door:'204',b2LockTime:'0241',b2LockBy:'徐明泽',b2Code:'204248',
+                timelineKst:{c1:'21:36',c2:'21:44',c3:'21:54',c4:'21:56',c5:'22:18',c6:'22:18'},
+                timelineCrew:'2',wireCitations:{equity:'raw_equity',murder17f:'raw_pwr',lockdownB2:'raw_session'},
+                ending:'C',paneA:'endingView',dispatchFire:true,dispatchWire:true,dispatchScope:'full'
+              };
+              const v = hydrate(hydrate(old));
+              const draft = hydrate({...old, unlocked:{eastSynced:true,mounted12M:true}});
+              const badPrint = hydrate({...v,pressOrder:'door108'});
+              const badLedger = hydrate({...v,ledgerTags:{...ledgerTags,'L-04':'BUILD'}});
+              const badShare = hydrate({...v,shareRight:'sign15'});
+              const badPresence = hydrate({...v,callProof:'trunk'});
+              return {
+                retained:v.ending==='C' && v.clips.length===41 && v.unlocked.timelineVerified,
+                draft:!draft.pressOrder && !draft.shareRight && !draft.callProof && !draft.unlocked.act1Sealed,
+                print:!badPrint.unlocked.act1Sealed && !badPrint.unlocked.act3Sealed && !badPrint.ending,
+                ledger:badLedger.unlocked.act1Sealed && !badLedger.unlocked.act2Verified && !badLedger.ending,
+                equity:badShare.unlocked.act2Verified && !badShare.unlocked.act2Sealed && !badShare.ending,
+                pair:badPresence.unlocked.act3Sealed && !badPresence.unlocked.timelineVerified && !badPresence.ending
+              };
+            })()""")
+            for label, passed in review.items():
+                check("42_v390_migration_and_evidence_" + label, passed)
+
+            # 43. v3.9.1 red-team polish guards: UI anti-AI borders/buttons, neutral opening dossier, 06:00 urgency, strict-mode copy guard
+            v391_ok = await cdp.js("""(() => {
+              // 1. Fresh state opening F5 dossier: no Park spoiler, independent time reference, js04 keeps 06:00 deadline line
+              document.getElementById('btnReset').click();
+              document.getElementById('btnResetYes').click();
+              document.getElementById('btnCloseB')?.click();
+              openDoc('js04');
+              const js04Body = document.getElementById('paneABody');
+              const js04Text = js04Body.textContent;
+              const hasUrgency = js04Text.includes('封条落地前别断线');
+              const paperBtn = js04Body.querySelector('.sheet .source-links .vt-btn');
+              const btnBg = paperBtn ? getComputedStyle(paperBtn).backgroundColor : '';
+              const btnColor = paperBtn ? getComputedStyle(paperBtn).color : '';
+              const paperBtnStyled = !!paperBtn && btnBg !== 'rgb(13, 33, 21)' && btnColor === 'rgb(0, 56, 117)';
+              openDoc('dossier');
+              const dosText = document.getElementById('paneABody').textContent;
+              const neutralOpen = !/朴班长|朴成日|21:55|21:57|21:56|11 分钟/.test(dosText) && dosText.includes('别处记的是几点');
+
+              // 2. Receipt has no left-stripe callout and strictMode disables copy-calibrated button in Act 4
+              const ledgerTags = Object.fromEntries(LEDGER_ROWS.filter(r => r.truth !== 'NONE').map(r => [r.id, r.truth]));
+              const act4Base = {
+                unlocked: { eastSynced: true, mounted12M: true, act1Sealed: true, act2Verified: true, act2Sealed: true, b2Solved: true, act3Sealed: true },
+                clips: [{ id: 'pwr_4', src: 'PWR_380V_RF.csv', text: '22:15:00 LOAD_DROP' }],
+                seal1DeathTime: '21:42', seal1SwipeTime: '21:56', pressOrder: 'fax53',
+                seal2Amount: '12.00', seal2Platform: 'LIGHTHOUSE-HK', ledgerTags, signatory: 'choi', shareRight: 'hold28',
+                b2Name: '郑秀妍', b2Door: '204', b2LockTime: '02:41', b2LockBy: '徐明泽', b2Code: '204248',
+                seal3Sender: '郑秀妍', seal3Door: 'B2-204', dispatchScope: 'full', paneA: 'dispatch'
+              };
+              const loadRaw = (obj) => {
+                const raw = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+                document.getElementById('btnSave').click();
+                document.getElementById('importBox').value = raw;
+                document.getElementById('btnImportSave').click();
+              };
+              loadRaw({ ...act4Base, strictMode: false });
+              const receiptEl = document.querySelector('.dispatch-receipt');
+              const receiptStyle = receiptEl ? getComputedStyle(receiptEl) : null;
+              const noLeftBar = !!receiptStyle && receiptStyle.borderLeftWidth === '0px' && receiptStyle.borderTopStyle === 'dashed';
+              const stdHasCopy = document.querySelector('[data-role="copy-calibrated"]') !== null;
+              loadRaw({ ...act4Base, strictMode: true });
+              const strictNoCopy = document.querySelector('[data-role="copy-calibrated"]') === null;
+              return { hasUrgency, neutralOpen, paperBtnStyled, noLeftBar, stdHasCopy, strictNoCopy };
+            })()""")
+            check("43_v391_redteam_polish_guards", all(v391_ok.values()), str(v391_ok))
 
     finally:
         proc.terminate()

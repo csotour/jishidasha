@@ -3,7 +3,16 @@
   /* =========================================================
      RENDERERS
      ========================================================= */
+  function sourceLinks(entries) {
+    return `<div class="source-links">${entries.map(([id, label]) =>
+      `<button type="button" class="vt-btn" data-source-doc="${id}">${esc(label)}</button>`).join("")}</div>`;
+  }
+
   function renderContent(el, id) {
+    const opening = el.dataset.currentDoc !== id;
+    if (opening) { delete el.updateLedger; delete el.updatePower; }
+    if (opening) el.scrollTop = 0;
+    el.dataset.currentDoc = id;
     if (STATIC_DOCS[id]) {
       const d = STATIC_DOCS[id];
       el.innerHTML = `
@@ -13,7 +22,9 @@
             ${d.seal ? `<span class="red-stamp">${esc(d.seal)}</span>` : `<span>${esc(d.metaR || "")}</span>`}
           </div>
           <h1>${esc(d.title)}</h1>
-          ${d.body.map((b) => (b.startsWith("<div") ? b : `<p>${b}</p>`)).join("")}
+          ${d.body.map((b, i) => (b.startsWith("<div") ? b : `<p>${b}</p>`) +
+            (id === "js04" && i === 0 && !(state.splitOpen && state.paneB === "js01" && innerWidth > 960) ? sourceLinks([["js01", "对照东海署初查简报"]]) : "")).join("")}
+          ${id === "js_note" && state.unlocked.eastSynced ? sourceLinks([["js07", "对照门禁原表"]]) : ""}
         </article>
       `;
       const avail = getAvailableIds();
@@ -42,7 +53,13 @@
     else if (id === "endingView") renderEnding(el);
     else if (id === "cast") renderCast(el);
     else if (id === "board") renderBoard(el);
-    else if (id === "dossier") renderDossier(el);
+    else if (id === "dossier") {
+      renderDossier(el);
+      const active = el.querySelector(".txt-sec[data-current]");
+      if (opening && active) {
+        el.scrollTop = active.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12;
+      }
+    }
     else if (id === "find") renderFind(el);
   }
 
@@ -59,7 +76,7 @@
           <span>设备：EAST_ACCESS_CTRL（无网络校时）</span>
           <span>时钟：${synced ? "已锁定 +11m (KST)" : "本地未校时"}</span>
         </div>
-        ${!synced ? `<div style="color:#e8b848; font-size:11.5px; margin:-4px 0 10px;">[WARN] 东翼本地时钟未接 KT 校时线，请拿外部话单核准时差。</div>` : ""}
+        ${!synced ? `<div style="color:#e8b848; font-size:11.5px; margin:-4px 0 10px;">[WARN] 东翼未接 KT 校时线。请将刷卡流水与同一事件的外部时间对照。</div>` : ""}
         <div class="vt-cmdbar">
           <span>时钟偏移 = <strong style="color:${synced ? "#6be088" : "#e2b04a"};">${sign}m</strong></span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -70,12 +87,17 @@
             <button type="button" class="vt-btn ok" data-role="apply-clk" ${synced ? "disabled" : ""}>${synced ? "已锁定" : "F2:写入基准"}</button>
           </div>
         </div>
-        <div class="ascii-head">${esc(pad("原始表显", 10) + pad("校准(" + sign + "m)", 12) + pad("门禁点位", 22) + pad("刷卡凭证", 18) + "事件")}</div>
+        ${synced ? `<section class="terminal-slip" role="status">
+          <strong>17F　JS-0109　21:45:00 → 21:56:00 KST</strong>
+          <div>遗书写着“21 时 45 分独坐 17 楼”。排字房要核那一页的打印时间。</div>
+          ${sourceLinks([["js_note","核打印队列"],["js09","东翼剖面图"],["js10","货梯 C"],["js02","总务部说明"]])}
+          <small>按标准时重排旧件，另见法务公函与物业简报。</small>
+        </section>` : ""}
+        <div class="ascii-head log-heading">${esc(pad("原始表显", 10) + pad("校准(" + sign + "m)", 12) + pad("门禁点位", 22) + pad("刷卡凭证", 18) + "事件")}</div>
         ${ACCESS_ROWS.map((r, i) => {
           const calc = shiftTime(r.slow, off);
           const clipped = state.clips.some((c) => c.id === `acc_${i}`);
-          const line = pad(r.slow, 10) + pad(calc, 12) + pad(r.loc, 22) + pad(r.card, 18) + r.ev;
-          return `<div class="ascii-row ${i === state.accSelIdx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-acc-row="${i}">${esc(line)}</div>`;
+          return `<div class="ascii-row ${i === state.accSelIdx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-acc-row="${i}">${[r.slow, calc, r.loc, r.card, r.ev].map(v => `<span>${esc(v)}</span>`).join("")}</div>`;
         }).join("")}
         <div class="ascii-action">
           <span>选中行: ${esc(shiftTime(sel.slow, off))} | ${esc(sel.loc)} | ${esc(sel.card)}</span>
@@ -84,25 +106,39 @@
       </div>
     `;
 
+    function syncAccess() {
+      for (const pane of deskPanes.filter(p => p.dataset.currentDoc === "js07")) {
+        const offset = state.eastDraftOffset;
+        pane.querySelector(".vt-cmdbar strong").textContent = (offset > 0 ? "+" : "") + offset + "m";
+        pane.querySelectorAll("[data-acc-row]").forEach((row, index) => {
+          row.classList.toggle("sel", index === state.accSelIdx);
+          row.children[1].textContent = shiftTime(ACCESS_ROWS[index].slow, offset);
+        });
+        const r = ACCESS_ROWS[state.accSelIdx];
+        pane.querySelector(".ascii-action span").textContent = `选中行: ${shiftTime(r.slow, offset)} | ${r.loc} | ${r.card}`;
+      }
+      saveStateDebounced();
+    }
     el.querySelectorAll("[data-clk]").forEach((b) => b.addEventListener("click", () => {
       tone("click");
       state.eastDraftOffset = Math.max(-20, Math.min(20, state.eastDraftOffset + parseInt(b.getAttribute("data-clk"), 10)));
-      saveState(); renderAll();
+      syncAccess();
     }));
     const applyBtn = el.querySelector('[data-role="apply-clk"]');
     if (applyBtn && !synced) {
       applyBtn.addEventListener("click", () => {
         if (state.eastDraftOffset === 11) {
           state.unlocked.eastSynced = true;
-          tone("ok"); saveState(); renderAll();
+          carrySwipe(state);
+          tone("ok"); saveState(); renderAll(); el.scrollTop = 0;
           setStatus("东翼时钟已按 +11 分钟锁定；目录已读出 1986 东翼剖面图与货梯 C 控制器。", "ok");
         } else {
-          tone("err"); setStatus("偏移量与西翼巡岗时间对不上，再核朴成日笔录和 KT 传真。", "err");
+          tone("err"); setStatus("偏移量对不上。找出同一张卡的交班和巡检记录，跟当事人的口述核对。", "err");
         }
       });
     }
     el.querySelectorAll("[data-acc-row]").forEach((r) => r.addEventListener("click", () => {
-      tone("click"); state.accSelIdx = parseInt(r.getAttribute("data-acc-row"), 10); renderAll();
+      tone("click"); state.accSelIdx = Number(r.dataset.accRow); syncAccess();
     }));
     el.querySelector('[data-role="clip-acc"]').addEventListener("click", () => {
       const i = state.accSelIdx; const r = ACCESS_ROWS[i];
@@ -112,14 +148,15 @@
   }
 
   function renderBlueprint(el) {
-    const f = BP_LAYERS.find((x) => x.id === state.bpFocus) || BP_LAYERS[6];
+    const f = BP_LAYERS.find((x) => x.id === state.bpFocus) || BP_LAYERS.find(x => x.id === "12F");
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
           <span>图纸：JS-1986-ARC-07（东翼剖面）</span>
           <span>货梯 C 绳轮 C=2.00m / 20 脉冲</span>
         </div>
-        <div class="svg-box">
+        <button type="button" data-diagram-zoom class="vt-btn" aria-pressed="${state.diagramZoom}">${state.diagramZoom ? "还原图纸" : "放大图纸"}</button>
+        <div class="svg-box diagram ${state.diagramZoom ? "zoomed" : ""}">
           <svg viewBox="0 0 640 260" role="img" aria-label="1986 东翼剖面图">
             <rect width="640" height="260" fill="#04080b"/>
             <rect x="444" y="38" width="62" height="208" fill="#020507" stroke="#3c5870" stroke-width="1"/>
@@ -142,13 +179,38 @@
             }).join("")}
           </svg>
         </div>
-        <div style="border-top:1px dashed #2c4152; padding-top:8px; color:#c8d8e4; font-size:12px;">
+        <div class="diagram-keys" aria-label="逐层调阅">
+          ${BP_LAYERS.map(b => `<button class="vt-btn" type="button" data-level="${b.id}" aria-pressed="${b.id === f.id}">${esc(b.label.split(" ")[0])}</button>`).join("")}
+        </div>
+        <div class="diagram-info" aria-live="polite" style="border-top:1px dashed #2c4152; padding-top:8px; color:#c8d8e4; font-size:13px;">
           [${esc(f.label)}] 标高 ${esc(f.elev)} | 圈数 ${esc(f.rev)} — ${esc(f.note)}
         </div>
       </div>
     `;
-    el.querySelectorAll("[data-bp]").forEach((g) => g.addEventListener("click", () => {
-      tone("click"); state.bpFocus = g.getAttribute("data-bp"); renderAll();
+    el.querySelector("[data-diagram-zoom]").addEventListener("click", () => {
+      state.diagramZoom = !state.diagramZoom;
+      for (const pane of deskPanes.filter(p => p.dataset.currentDoc === "js09")) {
+        const btn = pane.querySelector("[data-diagram-zoom]");
+        btn.textContent = state.diagramZoom ? "还原图纸" : "放大图纸";
+        btn.setAttribute("aria-pressed", String(state.diagramZoom));
+        pane.querySelector(".diagram").classList.toggle("zoomed", state.diagramZoom);
+      }
+      saveState();
+    });
+    el.querySelectorAll("[data-bp], [data-level]").forEach(g => g.addEventListener("click", () => {
+      tone("click"); state.bpFocus = g.dataset.bp || g.dataset.level;
+      const layer = BP_LAYERS.find(b => b.id === state.bpFocus);
+      for (const pane of deskPanes.filter(p => p.dataset.currentDoc === "js09")) {
+        pane.querySelectorAll("[data-bp]").forEach(item => {
+          const active = item.dataset.bp === layer.id;
+          const rect = item.querySelector("rect");
+          rect.setAttribute("stroke", active ? "#e2b04a" : "#354b5e");
+          rect.setAttribute("stroke-width", active ? "1.8" : "1");
+        });
+        pane.querySelectorAll("[data-level]").forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.level === layer.id)));
+        pane.querySelector(".diagram-info").textContent = `[${layer.label}] 标高 ${layer.elev} | 圈数 ${layer.rev} — ${layer.note}`;
+      }
+      saveState();
     }));
   }
 
@@ -161,20 +223,33 @@
           <span>PLC：ELEV_C_EAST（C=2.00m/圈 · 20 脉冲/圈）</span>
           <span>时基：+11m (KST)</span>
         </div>
-        <form class="prompt-line" data-role="plc-form">
-          <span style="color:${mounted ? "#6be088" : "#e2b04a"};">PLC-CMD&gt;</span>
-          ${mounted
+        <form data-role="plc-form">
+          <div class="prompt-line">
+            <span style="color:${mounted ? "#6be088" : "#e2b04a"};">PLC-CMD&gt;</span>
+            ${mounted
             ? `<span style="color:#6be088;">JS-0412 12M 已挂载 ... 完成 [缓存与 380V 在线]</span>`
-            : `<input type="text" data-plc-cmd value="${esc(state.plcCmd)}" placeholder="输入 应急维保卡号 目标层位/圈数 (例: JS-XXXX 14F)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-               <button type="submit" class="vt-btn ok">执行</button>`}
+            : `<input type="text" data-plc-cmd maxlength="80" value="${esc(state.plcCmd)}" aria-label="维保卡号与层位、标高或圈数" placeholder="卡号 层位/标高/圈数" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+               <button type="submit" class="vt-btn ok" data-plc-run>执行</button>`}
+          </div>
+          ${mounted ? "" : `<div data-plc-confirm hidden>
+            <div class="plc-guide">请按图纸确认停靠层位。${sourceLinks([["js09","查东翼剖面图"]])}</div>
+            <div class="prompt-line">
+              <span>停靠层位</span>
+              <input type="text" data-plc-floor maxlength="16" value="${esc(state.plcFloor)}" aria-label="停靠层位编号" placeholder="图纸上的层位编号" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+              <button type="submit" class="vt-btn ok">确认挂载</button>
+            </div>
+          </div>`}
         </form>
-        ${state.plcErr ? `<div style="color:#e06458; font-size:11.5px; margin:-6px 0 10px;">${esc(state.plcErr)}</div>` : ""}
-        <div class="ascii-head">${esc(pad("原始表显", 10) + pad("校准(+11m)", 12) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
+        ${mounted ? `<section class="terminal-slip" role="status">
+          <strong>12M　井道缓存接通</strong>　18F 审计机正在回溯端口。
+          ${sourceLinks([["js12","井道现场"],["cctv17","17F 外景"],["js_kang_log","老姜的暗访残页"]])}
+        </section>` : ""}
+        <div data-plc-error role="alert">${esc(state.plcErr)}</div>
+        <div class="ascii-head log-heading">${esc(pad("原始表显", 10) + pad("校准(+11m)", 12) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
         ${ELEV_ROWS.map((r, i) => {
           const kst = shiftTime(r.slow, 11);
           const clipped = state.clips.some((c) => c.id === `elev_${i}`);
-          const line = pad(r.slow, 10) + pad(kst, 12) + pad(r.route, 10) + pad(r.rev, 8) + pad(r.delta, 18) + pad(r.load, 8) + r.flag;
-          return `<div class="ascii-row ${i === state.elevSelIdx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-elev-row="${i}">${esc(line)}</div>`;
+          return `<div class="ascii-row ${i === state.elevSelIdx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-elev-row="${i}">${[r.slow, kst, r.route, r.rev + "R", r.delta, r.load, r.flag].map(v => `<span>${esc(v)}</span>`).join("")}</div>`;
         }).join("")}
         <div class="ascii-action">
           <span>选中行: ${esc(shiftTime(sel.slow, 11))} | ${esc(sel.route)} | ${esc(sel.rev)}R | ${esc(sel.load)}</span>
@@ -183,28 +258,72 @@
       </div>
     `;
     const inp = el.querySelector("[data-plc-cmd]");
-    if (inp) inp.addEventListener("input", () => { state.plcCmd = inp.value; saveStateDebounced(); });
-    const form = el.querySelector('[data-role="plc-form"]');
-    if (form && !mounted) {
-      form.addEventListener("submit", (e) => {
+    if (!mounted) {
+      const form = el.querySelector('[data-role="plc-form"]');
+      const floor = form.querySelector("[data-plc-floor]");
+      const sync = pane => {
+        const cmd = pane.querySelector("[data-plc-cmd]");
+        if (!cmd) return;
+        const layer = pane.querySelector("[data-plc-floor]");
+        if (cmd.value !== state.plcCmd) cmd.value = state.plcCmd;
+        if (layer.value !== state.plcFloor) layer.value = state.plcFloor;
+        pane.querySelector("[data-plc-confirm]").hidden = !state.plcAwaiting;
+        pane.querySelector("[data-plc-run]").hidden = state.plcAwaiting;
+        pane.querySelector("[data-plc-error]").textContent = state.plcErr;
+        if (!state.plcErr) [cmd, layer].forEach(i => i.removeAttribute("aria-invalid"));
+      };
+      const syncForms = () => deskPanes.forEach(sync);
+      sync(el);
+      inp.addEventListener("input", () => {
+        state.plcCmd = inp.value;
+        state.plcAwaiting = false;
+        state.plcFloor = state.plcErr = "";
+        syncForms(); saveStateDebounced();
+      });
+      floor.addEventListener("input", () => {
+        state.plcFloor = floor.value; state.plcErr = "";
+        syncForms(); saveStateDebounced();
+      });
+      form.addEventListener("submit", e => {
         e.preventDefault();
-        const raw = normWide(state.plcCmd).replace(/[<>【】\[\]「」]/g, " ").replace(/\s+/g, " ").trim();
-        const hasCard = /(?:^|\s)JS-?0412(?:\s|$)/.test(raw);
-        const hasTarget = /(?:^|\s)(?:12M|20\.5(?:0)?R?|41(?:\.0(?:0)?)?M|41\.0(?:0)?)(?=\s|$)/.test(raw);
-        if (hasCard && hasTarget) {
-          state.unlocked.mounted12M = true; state.plcErr = "";
+        if (!state.unlocked.eastSynced || state.unlocked.mounted12M) return;
+        const target = plcTarget(state.plcCmd);
+        const measured = plcMeasurement(target);
+        if (measured && !state.plcAwaiting) {
+          state.plcAwaiting = true; state.plcErr = "";
+          syncForms(); saveState(); floor.focus();
+          setStatus("请对照剖面图确认停靠层位，或直接在指令中输入卡号和层位编号。");
+          return;
+        }
+        const match = /^(?:20\.5(?:0)?R?|41(?:\.0(?:0)?)?M|41\.0(?:0)?)$/.test(target);
+        if (target === "12M" || (match && state.plcAwaiting && normWide(state.plcFloor).trim() === "12M")) {
+          state.unlocked.mounted12M = true;
+          state.plcAwaiting = false; state.plcFloor = state.plcErr = "";
           document.body.classList.add("jitter");
           setTimeout(() => document.body.classList.remove("jitter"), 240);
           tone("ok"); saveState(); renderAll();
+          el.scrollTop = 0;
           setStatus("12M 本地缓存与 380V 变电记录已挂载；18F 审计机开始回溯本端口。", "ok");
         } else {
-          state.plcErr = "ERR: 需同时指定应急维保卡号与目标层位/圈数（格式: 卡号 目标层位，如 JS-XXXX 14F）";
-          tone("err"); renderAll(); setStatus("PLC 拒绝了指令。", "err");
+          state.plcErr = measured
+            ? "未挂载。请核对未登记停靠记录、图纸上的标高和层位编号。"
+            : "未识别的指令。请输入维保卡号和一个目标，用空格分开。例如 JS-XXXX 14F。";
+          tone("err"); syncForms();
+          focusCorrection(measured ? floor : inp);
+          setStatus("PLC 拒绝了指令。", "err");
         }
       });
     }
     el.querySelectorAll("[data-elev-row]").forEach((r) => r.addEventListener("click", () => {
-      tone("click"); state.elevSelIdx = parseInt(r.getAttribute("data-elev-row"), 10); renderAll();
+      tone("click"); state.elevSelIdx = Number(r.dataset.elevRow); state.plcErr = "";
+      for (const pane of deskPanes.filter(p => p.dataset.currentDoc === "js10")) {
+        pane.querySelectorAll("[data-elev-row]").forEach((row,i) => row.classList.toggle("sel", i === state.elevSelIdx));
+        const row = ELEV_ROWS[state.elevSelIdx];
+        pane.querySelector(".ascii-action span").textContent = `选中行: ${shiftTime(row.slow, 11)} | ${row.route} | ${row.rev}R | ${row.load}`;
+        pane.querySelector("[data-plc-error]").textContent = "";
+        pane.querySelector('[data-role="plc-form"] [aria-invalid]')?.removeAttribute("aria-invalid");
+      }
+      saveState();
     }));
     el.querySelector('[data-role="clip-elev"]').addEventListener("click", () => {
       const i = state.elevSelIdx; const r = ELEV_ROWS[i];
@@ -242,7 +361,8 @@
               points="60,185 112,185 118,175 160,175 166,106 276,106 284,168 426,168 430,171 446,68 552,68 560,185 600,185"/>
             ${pts.map((p, i) => `
               <g style="cursor:pointer;" data-pidx="${i}">
-                <circle cx="${p.x}" cy="${p.y}" r="${i === idx ? 6.5 : 4}" fill="${i === idx ? "#6be088" : "#e2b04a"}" stroke="#04080b" stroke-width="1.5"/>
+                <circle cx="${p.x}" cy="${p.y}" r="23" fill="transparent"/>
+                <circle class="sample-dot" cx="${p.x}" cy="${p.y}" r="${i === idx ? 6.5 : 4}" fill="${i === idx ? "#6be088" : "#e2b04a"}" stroke="#04080b" stroke-width="1.5"/>
               </g>
             `).join("")}
             <text x="118" y="204" fill="#6f8799" font-size="9.5" text-anchor="middle">22:11:00</text>
@@ -251,23 +371,38 @@
             <text x="582" y="204" fill="#6f8799" font-size="9.5" text-anchor="middle">22:16:40</text>
           </svg>
         </div>
-        <div class="ascii-head">${esc(pad("标准时", 10) + pad("电压", 6) + pad("电流", 7) + pad("标高", 16) + "状态")}</div>
+        <div class="ascii-head log-heading">${esc(pad("标准时", 10) + pad("电压", 6) + pad("电流", 7) + pad("标高", 16) + "状态")}</div>
         ${PWR_ROWS.map((r, i) => {
           const clipped = state.clips.some((c) => c.id === `pwr_${i}`);
-          const line = pad(r.t, 10) + pad(r.v, 6) + pad(r.a, 7) + pad(r.h, 16) + r.st;
-          return `<div class="ascii-row ${i === idx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-pidx="${i}">${esc(line)}</div>`;
+          return `<div class="ascii-row ${i === idx ? "sel" : ""} ${clipped ? "clipped" : ""}" data-pidx="${i}">${[r.t + " KST", r.v, r.a, r.h, r.st].map(v => `<span>${esc(v)}</span>`).join("")}</div>`;
         }).join("")}
         <div class="ascii-action">
           <span>采样点: ${cur.t} KST | ${cur.v} / ${cur.a} | ${cur.h} | ${cur.st}</span>
-          <button type="button" class="vt-btn ok" data-role="clip-pwr">摘录此采样点</button>
+          <button type="button" class="vt-btn ok" data-role="clip-pwr">摘录此采样点为物证</button>
+          <div data-sample-return ${state.clips.some(c => c.id === `pwr_${idx}`) ? "" : "hidden"}>${sourceLinks([["dossier","回手记核对"]])}</div>
         </div>
       </div>
     `;
-    el.querySelectorAll("[data-pidx]").forEach((n) => n.addEventListener("click", () => {
-      tone("click"); state.pwrSelIdx = parseInt(n.getAttribute("data-pidx"), 10); renderAll();
+    el.updatePower = () => {
+      const index = state.pwrSelIdx;
+      const selected = PWR_ROWS[index];
+      el.querySelectorAll("g[data-pidx]").forEach((item, i) => {
+        const dot = item.querySelector(".sample-dot");
+        dot.setAttribute("r", i === index ? "6.5" : "4");
+        dot.setAttribute("fill", i === index ? "#6be088" : "#e2b04a");
+      });
+      el.querySelectorAll(".ascii-row[data-pidx]").forEach((row,i) => row.classList.toggle("sel", i === index));
+      el.querySelector(".ascii-action span").textContent = `采样点: ${selected.t} KST | ${selected.v} / ${selected.a} | ${selected.h} | ${selected.st}`;
+      el.querySelector("[data-sample-return]").hidden = !state.clips.some(c => c.id === `pwr_${index}`);
+    };
+    el.querySelectorAll("[data-pidx]").forEach(n => n.addEventListener("click", () => {
+      tone("click"); state.pwrSelIdx = Number(n.dataset.pidx);
+      for (const pane of deskPanes) pane.updatePower?.();
+      saveState();
     }));
     el.querySelector('[data-role="clip-pwr"]').addEventListener("click", () => {
-      addClip(`pwr_${idx}`, "PWR_380V_RF.csv", `${cur.t} KST | ${cur.v} / ${cur.a} | ${cur.h} | ${cur.st}`);
+      const row = PWR_ROWS[state.pwrSelIdx];
+      addClip(`pwr_${state.pwrSelIdx}`, "PWR_380V_RF.csv", `${row.t} KST | ${row.v} / ${row.a} | ${row.h} | ${row.st}`);
     });
   }
 

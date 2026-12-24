@@ -3,6 +3,26 @@
   /* =========================================================
      FILESYSTEM TREE (ALL 4 ACTS)
      ========================================================= */
+  const LEDGER_ATTACHMENTS = [
+    { id: "att01", name: "港务局回函与12M水单残页", ext: ".raw" },
+    { id: "att02", name: "购地与土建付款单（85–86）", ext: ".doc" },
+    { id: "att03", name: "港务招标与海关水单", ext: ".fax" },
+    { id: "att04", name: "7749 跨期进出对账", ext: ".log" },
+    { id: "att05", name: "壳公司工商底档", ext: ".doc" },
+    { id: "att06", name: "吴美善转交旧剪报", ext: ".idx" },
+    { id: "att_oh_int", name: "吴美善茶馆口述笔录", ext: ".txt" },
+    { id: "att07", name: "车成勋调账与汇款单", ext: ".txt" },
+    { id: "att08", name: "离岸暗股催缴电传", ext: ".fax" }
+  ];
+
+  function ledgerAttachmentLabel(id) {
+    const item = LEDGER_ATTACHMENTS.find(item => item.id === id);
+    return item.name + "（" + id + "）";
+  }
+
+  const NIGHT_NOTICES = ["js_press", "js02", "js_memo"];
+  const REFERENCE_IDS = ["cast", "kang94"];
+  const DIR_LABELS = ["收件", "案卷", "口述", "日志", "账本", "暗股", "夜班", "发稿"];
   function getCatalog() {
     const dirs = [
       {
@@ -60,15 +80,7 @@
         dir: "\\04_ACT2_LEDGER",
         items: [
           { id: "ledger", name: "7749 资金主表(12条)", ext: ".csv" },
-          { id: "att01", name: "12M 保证金残页", ext: ".raw" },
-          { id: "att02", name: "85-86 购地与土建单", ext: ".doc" },
-          { id: "att03", name: "港务招标与海关水单", ext: ".fax" },
-          { id: "att04", name: "7749 跨期进出对账", ext: ".log" },
-          { id: "att05", name: "壳公司工商底档", ext: ".doc" },
-          { id: "att06", name: "吴美善转交旧剪报", ext: ".idx" },
-          { id: "att_oh_int", name: "吴美善茶馆口述笔录", ext: ".txt" },
-          { id: "att07", name: "车成勋调账与汇款单", ext: ".txt" },
-          { id: "att08", name: "离岸暗股催缴电传", ext: ".fax" }
+          ...LEDGER_ATTACHMENTS
         ]
       });
     }
@@ -88,7 +100,7 @@
         dir: "\\06_ACT3_GHOST",
         items: [
           { id: "g01", name: "02:30 权限封锁令", ext: ".log" },
-          { id: "g02", name: "02:41 交换机端口表", ext: ".log" },
+          { id: "g02", name: "夜班交换机端口表", ext: ".log" },
           { id: "g_18f_wire", name: "18F理事室当夜内线", ext: ".fax" },
           { id: "g03", name: "22:55 跑腿寄件存根", ext: ".fax" },
           { id: "g04", name: "1987 蓝色复写底联", ext: ".raw" },
@@ -110,6 +122,14 @@
         });
       }
     }
+    // Keep a restored v3.8 document visible even before the new index is built.
+    const archive = dirs[0].items.filter(it => REFERENCE_IDS.includes(it.id));
+    dirs[0].items = dirs[0].items.filter(it => !REFERENCE_IDS.includes(it.id));
+    if (!state.unlocked.eastSynced) {
+      dirs[1].items = dirs[1].items.filter(it => !NIGHT_NOTICES.includes(it.id) ||
+        state.seen[it.id] || [state.paneA, state.paneB].includes(it.id));
+    }
+    dirs.push({dir: "\\00_ARCHIVE", archive: true, items: archive});
     return dirs;
   }
 
@@ -141,15 +161,16 @@
     return map[id] || "\\\\JISE-RAID1\\UNKNOWN";
   }
 
-  function openDoc(id, opts = {}) {
+  function recordNavigation(id) {
+    navHist.splice(navPos + 1);
+    navHist.push(id);
+    if (navHist.length > 40) navHist.shift();
+    navPos = navHist.length - 1;
+  }
+  function openDoc(id) {
     if (!getAvailableIds().has(id)) return;
     tone("click");
-    if (!opts.fromNav && navHist[navPos] !== id) {
-      navHist.splice(navPos + 1);
-      navHist.push(id);
-      if (navHist.length > 40) navHist.shift();
-      navPos = navHist.length - 1;
-    }
+    mobilePaneTab = "a";
     state.paneA = id;
     state.seen[id] = true;
     if (id === "kang94") recordPart2Note("kang94_read");
@@ -172,5 +193,5 @@
     const target = navHist[next];
     if (!getAvailableIds().has(target)) return;
     navPos = next;
-    openDoc(target, { fromNav: true });
+    openDoc(target);
   }

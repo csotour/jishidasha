@@ -174,9 +174,9 @@
         title: "RAID-1 // 第一幕证据已封存 [01:15 KST]",
         lines: [
           "> 写保护快照已提交：17F 坠亡案卷",
-          "> 坠亡时间线已核准：东翼慢表 +11m 校准 / 12M 井道高 3.20m / 380V 副控箱外送",
+          "> 18F 打印任务先提交，17F 门禁后开。门禁只认卡。",
           "> 解封目录：\\\\JISE-RAID1\\04_ACT2_LEDGER\\LEDGER_7749_8587.csv",
-          "> 7749 专户 1985-87 十二亿总账已挂载。"
+          "> 12M 铁柜里的索引，指向五海的 7749 专户。"
         ]
       },
       act3_b2: {
@@ -186,7 +186,7 @@
         title: "B2-204 // 电磁旁路已就绪 [04:30 KST]",
         lines: [
           "> 旁路口令 [204248] 校验通过 — 东海消防署破拆坐标已锁定",
-          "> 目标：B2-204 冷库（实测 -11°C）｜ 受困人：老姜 与 崔恩贞（郑秀妍）",
+          "> 目标：B2-204 冷库（实测 -11°C）｜ 待搜救：崔恩贞（郑秀妍）、疑为老姜的男子",
           "> 距离 06:00 查封令仅剩最后 90 分钟。第三幕记录未封存，\\07_ACT4_DISPATCH 维持写保护。"
         ]
       },
@@ -259,9 +259,31 @@
   }
 
   function addClip(id, src, text) {
-    if (state.clips.some((c) => c.id === id)) { setStatus("这条已经记在草稿里了。"); return; }
+    const duplicate = state.clips.findIndex(c => c.id === id ||
+      (id.startsWith("sel_") && c.id.startsWith("sel_") && c.src === src && c.text === text));
+    if (duplicate >= 0) {
+      openDoc("dossier");
+      const saved = document.querySelectorAll("#paneABody .buf-clip")[duplicate];
+      saved?.scrollIntoView({block:"center"});
+      saved?.classList.add("clip-flash");
+      setStatus("已定位手记中的原摘录。");
+      return;
+    }
     state.clips.push({ id, src, text });
-    tone("ok"); saveState(); renderAll();
+    tone("ok"); saveState();
+    document.getElementById("clipCount").textContent = String(state.clips.length);
+    const origin = {acc:"js07", elev:"js10", pwr:"js11", led:"ledger", cam:"js12", cctv:"cctv17"}[id.split("_")[0]] || src.toLowerCase();
+    for (const pane of deskPanes) {
+      if (pane.dataset.currentDoc === "dossier") renderDossier(pane);
+      if (id.startsWith("pwr_")) pane.updatePower?.();
+      if (origin && pane.dataset.currentDoc !== origin) continue;
+      const mark = pane.querySelector(".ascii-row.sel") || pane.querySelector(".ascii-action");
+      if (mark && pane.clientHeight && pane.dataset.currentDoc !== "dossier") {
+        mark.classList.add("clip-flash");
+        if (/^(acc|elev|pwr)_/.test(id) && mark.classList.contains("ascii-row")) mark.classList.add("clipped");
+        setTimeout(() => mark.classList.remove("clip-flash"), 720);
+      }
+    }
     setStatus("已记入 DRAFT_1121.TXT。", "ok");
   }
 
