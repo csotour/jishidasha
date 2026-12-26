@@ -330,15 +330,37 @@ async def run_all():
               const blackIdx = [0, 2, 4, 6, 7, 8];
               const noBreakwater = !txt.includes('防波堤');
               const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
-              // 06a. Desktop quick-compare attachment opens in paneB; wrong tag triggers conflict-anchor hint without revealing answer
+              // 06a. F8 must not pick the next unsolved row or disclose its class.
+              const pane = document.getElementById('paneABody');
+              const click = selector => pane.querySelector(selector).click();
+              const probe = () => {
+                const selected = pane.querySelector('.ledger-row.sel');
+                const before = [...pane.querySelectorAll('.row-mark')].map(row => row.innerText).join('|');
+                click('[data-role="verify-ledger"]');
+                const feedback = pane.querySelector('.ledger-feedback').innerText;
+                if (!selected.matches('.sel') || document.querySelector('[data-doc="eq18f"]')
+                    || !feedback || /L-[0-9]|BW-|att0|应标|首笔|[0-9]{4}-/.test(feedback)
+                    || [...pane.querySelectorAll('.row-mark')].map(row => row.innerText).join('|') !== before) {
+                  throw new Error('F8 leaked a row, erased tags or accepted an incomplete ledger: ' + feedback);
+                }
+                return feedback;
+              };
+              click('[data-lidx="11"]');
+              const blank = probe();
+              const noProbe = blank === probe();
+              // 06b. Every attachment should be available by the same name in both places.
+              click('[data-compare-toggle]');
               document.querySelector('[data-cmp-att="att01"]').click();
               const cmpOk = !document.getElementById('paneB').classList.contains('hidden')
                 && document.querySelector('#paneBBody h1').textContent.includes('港务局基建科回函');
-              const cmpLabelsOk = [...document.querySelectorAll('#paneABody [data-cmp-att]')].every(button => {
+              const buttons = [...pane.querySelectorAll('[data-cmp-att]')];
+              const cmpLabelsOk = buttons.length === 9 && buttons.every(button => {
                 const id = button.dataset.cmpAtt;
                 const entry = document.querySelector(`[data-doc="${id}"]`);
                 const label = entry.querySelector('span').textContent;
-                return entry.textContent.includes(id) && button.textContent.includes(`${label}（${id}）`);
+                const numbered = /^att[0-9]+$/.test(id);
+                return entry.textContent.includes(id) === numbered
+                  && button.textContent === (numbered ? `⇄ ${label}（${id}）` : `⇄ ${label}`);
               });
               const readableRows = [...document.querySelectorAll('#paneABody [data-lidx]')].every((row, i) => {
                 const [money, party, reference] = row.children;
@@ -351,18 +373,35 @@ async def run_all():
               document.querySelector('[data-lidx="0"]').click();
               document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}));
               const keyTag = document.getElementById('paneABody').querySelector('[data-lidx="0"]').textContent.includes('剔除');
-              document.querySelector('[data-role="verify-ledger"]').click();
-              const errTxt = document.getElementById('paneABody').textContent;
-              const anchorOk = errTxt.includes('1985-11-18') && errTxt.includes('att02') && !errTxt.includes('已对') && !errTxt.includes('应标');
+              const partial = probe();
+              // All rows tagged, even a changed first mismatch must give identical guidance.
+              for (let i = 1; i < 12; i++) {
+                click(`[data-lidx="${i}"]`);
+                click('[data-set-tag="LEGIT"]');
+              }
+              const full = probe();
+              click('[data-lidx="0"]'); click('[data-set-tag="BUILD"]');
+              const stable = full === probe() && full === partial;
+              for (const i of [3,9,10,11]) {
+                click(`[data-lidx="${i}"]`); click('[data-set-tag=""]');
+              }
               const plan = { 0:'BUILD', 1:'LEGIT', 2:'BUILD', 4:'BUILD', 5:'LEGIT', 6:'BRIBE', 7:'BRIBE', 8:'BRIBE' };
               Object.entries(plan).forEach(([idx, tag]) => {
                 document.querySelector(`[data-lidx="${idx}"]`).click();
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
-              document.querySelector('[data-role="verify-ledger"]').click();
-              return keyTag && allAttOpen && noLedgerSpoiler && noKeywordBlindSplit && readableRows && cmpLabelsOk && cmpOk && anchorOk && !!document.querySelector('[data-doc="eq18f"]');
+              // Keep 12.00 and change the failing row. Neither first error nor its tag may leak.
+              click('[data-lidx="0"]'); click('[data-set-tag="BRIBE"]');
+              const wrongClass = probe();
+              click('[data-set-tag="BUILD"]');
+              click('[data-lidx="6"]'); click('[data-set-tag="BUILD"]');
+              const sameTotal = wrongClass === probe();
+              click('[data-set-tag="BRIBE"]');
+              click('[data-role="verify-ledger"]');
+              return { keyTag, allAttOpen, noLedgerSpoiler, noKeywordBlindSplit, readableRows, cmpLabelsOk, cmpOk,
+                       noProbe, stable, sameTotal, opened: !!document.querySelector('[data-doc="eq18f"]') };
             })()""")
-            check("06_act2_all_attachments_hardcore_ledger_12b_verify", ledger_ok)
+            check("06_act2_all_attachments_hardcore_ledger_12b_verify", all(ledger_ok.values()), str(ledger_ok))
             alert_clock = await cdp.js("""(() => {
               document.querySelector('[data-doc="alert18f"]').click();
               return document.getElementById('footTime').textContent.includes('02:26 KST')
@@ -836,7 +875,7 @@ async def run_all():
 
             mal_len_ok = await cdp.js("""(() => {
               document.getElementById('btnSave').click();
-              document.getElementById('importBox').value = 'A'.repeat(140000);
+              document.getElementById('importBox').value = 'A'.repeat(2 * 1024 * 1024 + 1);
               document.getElementById('btnImportSave').click();
               const err = document.getElementById('saveErr').textContent;
               document.getElementById('btnCloseSave').click();
@@ -1200,9 +1239,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.1'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.1'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.1'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.2'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.2'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.2'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1638,7 +1677,7 @@ async def run_all():
             for label, passed in review.items():
                 check("42_v390_migration_and_evidence_" + label, passed)
 
-            # 43. v3.9.1 red-team polish guards: UI anti-AI borders/buttons, neutral opening dossier, 06:00 urgency, strict-mode copy guard
+            # 43. v3.9.2 red-team polish guards: UI anti-AI borders/buttons, neutral opening dossier, 06:00 urgency, strict-mode copy guard
             v391_ok = await cdp.js("""(() => {
               // 1. Fresh state opening F5 dossier: no Park spoiler, independent time reference, js04 keeps 06:00 deadline line
               document.getElementById('btnReset').click();

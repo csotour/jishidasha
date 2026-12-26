@@ -195,7 +195,7 @@
     }));
     el.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => {
       dispatchAbandonPending = false;
-      tone("click"); state.dispatchScope = b.getAttribute("data-scope"); state.dispatchErr = ""; state.ending = null;
+      tone("click"); state.dispatchScope = b.getAttribute("data-scope"); state.dispatchErr = ""; state.ending = null; state.endingLines = null;
       saveState(); renderAll();
     }));
     el.querySelectorAll("[data-toggle]").forEach((b) => b.addEventListener("click", () => {
@@ -203,7 +203,7 @@
       tone("click");
       if (b.getAttribute("data-toggle") === "fire") state.dispatchFire = !state.dispatchFire;
       else state.dispatchWire = !state.dispatchWire;
-      state.dispatchErr = ""; state.ending = null; saveState(); renderAll();
+      state.dispatchErr = ""; state.ending = null; state.endingLines = null; saveState(); renderAll();
     }));
 
     bindClaims(el);
@@ -370,8 +370,7 @@
         setStatus("外电发稿拦截：时序或凭证引用尚未核验通过。", "err");
         return;
       }
-      const l1 = state.unlocked.act2Verified && state.dispatchScope === "full" && state.dispatchWire && u.timelineVerified && u.wireVerified;
-      const l2 = state.unlocked.b2Solved && state.dispatchFire;
+      const { l1, l2, ending } = dispatchResult(state);
       if (l1 && !l2 && state.unlocked.b2Solved && !dispatchAbandonPending) {
         dispatchAbandonPending = true;
         state.dispatchErr = "二次确认：B2 营救报文已经就绪，但你没有发送消防破拆指令。若只发稿，消防署收不到门号和口令，老姜与崔恩贞可能因失温遇难。请勾选消防署，或再次签发确认放弃营救。";
@@ -389,9 +388,7 @@
         return;
       }
       state.dispatchErr = "";
-      if (l1 && l2) state.ending = "C";
-      else if (!l1 && l2) state.ending = "A";
-      else state.ending = "B";
+      state.ending = ending;
       state.endingLines = { l1, l2 };
       state.achievedEndings[state.ending] = true;
       if (state.ending === "C") {
@@ -455,8 +452,7 @@
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(48, 190); ctx.lineTo(912, 190); ctx.stroke();
 
-    const l1 = state.endingLines ? state.endingLines.l1 : (state.unlocked.act2Verified && state.dispatchScope === "full" && state.dispatchWire);
-    const l2 = state.endingLines ? state.endingLines.l2 : (state.unlocked.b2Solved && state.dispatchFire);
+    const { l1, l2 } = state.endingLines || dispatchResult(state);
     const rows = [
       ["第一幕 · 17F 物理复核", "东翼时钟基准校准 ✓ ｜ 隐藏设备井挂载 ✓ ｜ 380V 吊篮异常摘录 ✓"],
       ["第二幕 · 7749 资金穿透", "12 笔往来账目分类核平 ✓ ｜ 18F 加密分区解封 ✓"],
@@ -666,6 +662,52 @@
     return null;
   }
 
+  function boardHasRoom(forLinks = false) {
+    const current = forLinks ? state.boardLinks : state.boardCards;
+    const limit = forLinks ? NOTE_LIMITS.links : NOTE_LIMITS.cards;
+    if (current.length < limit) return true;
+    const unit = forLinks ? "条连线" : "张卡片";
+    setStatus(`已达到 ${limit} ${unit}上限，请先整理线索板。旧记录会保留。`, "err");
+    tone("err");
+    return false;
+  }
+
+  // Preserve an existing over-limit entry until the player chooses to shorten it.
+  function bindNote(field, original, limit, write) {
+    field.value = original;
+    field.maxLength = Math.max(limit, original.length);
+    const count = document.createElement("small");
+    count.className = "note-count";
+    field.after(count);
+    const update = () => {
+      count.textContent = field.value.length > limit ? `旧稿已保留 · ${field.value.length} 字` : `${field.value.length} / ${limit}`;
+    };
+    update();
+    if (field.disabled) return;
+    const warn = () => {
+      count.textContent = `超出 ${limit} 字，未写入`;
+      setStatus(`这条笔记最多 ${limit} 字。请精简后再写入。`, "err");
+    };
+    field.addEventListener("paste", event => {
+      const text = event.clipboardData?.getData("text/plain")?.replace(/\r\n?/g, "\n");
+      if (text && field.value.length - (field.selectionEnd - field.selectionStart) + text.length > field.maxLength) {
+        event.preventDefault();
+        warn();
+      }
+    });
+    field.addEventListener("input", () => {
+      if (field.value.length > field.maxLength) {
+        field.value = original;
+        warn();
+        return;
+      }
+      original = field.value;
+      update();
+      write(original);
+      saveState();
+    });
+  }
+
   function pinToBoard(docId) {
     const meta = getPinMeta(docId);
     if (!meta) { setStatus("这个页面没有可钉入线索板的原始卷宗。", "err"); tone("err"); return; }
@@ -674,6 +716,7 @@
       setStatus(`「${meta.title}」已在 F4 线索板上。`);
       return;
     }
+    if (!boardHasRoom()) return;
     const idx = state.boardCards.length;
     state.boardCards.push({
       id: "bc_" + Date.now().toString(36) + "_" + idx,
@@ -682,8 +725,7 @@
       src: meta.src,
       note: "",
       status: "open",
-      x: 24 + (idx % 4) * 235,
-      y: 22 + Math.floor(idx / 4) * 162
+      ...freeBoardSlot(state.boardCards)
     });
     tone("stamp"); saveState(); renderAll();
     setStatus(`已将「${meta.title}」钉入 [F4 线索板]。`, "ok");
@@ -692,6 +734,10 @@
   function renderBoard(el) {
     const cards = state.boardCards;
     const links = state.boardLinks;
+    const byId = new Map(cards.map(c => [c.id, c]));
+    const height = cards.reduce((h, c) => Math.max(h, c.y + BOARD_ROW), 720);
+    const oldStage = el.querySelector("#boardStage");
+    const scrollX = oldStage?.scrollLeft || 0, scrollY = oldStage?.scrollTop || 0;
     const openCnt = cards.filter((c) => c.status === "open").length;
     const confCnt = cards.filter((c) => c.status === "conflict").length;
     const verCnt = cards.filter((c) => c.status === "verified").length;
@@ -700,8 +746,8 @@
     const svgLinePaths = [];
     const svgLinkTags = [];
     links.forEach((l) => {
-      const a = cards.find((c) => c.id === l.from);
-      const b = cards.find((c) => c.id === l.to);
+      const a = byId.get(l.from);
+      const b = byId.get(l.to);
       if (!a || !b) return;
       const x1 = a.x + 107, y1 = a.y + 52, x2 = b.x + 107, y2 = b.y + 52;
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
@@ -715,7 +761,7 @@
       </g>`);
     });
     const cardShort = (id) => {
-      const c = cards.find((x) => x.id === id);
+      const c = byId.get(id);
       const t = c ? c.title : "?";
       return t.length > 10 ? t.slice(0, 10) + "…" : t;
     };
@@ -753,7 +799,7 @@
           <button type="button" class="fkey ${state.boardMode === "link_support" ? "active" : ""}" id="btnModeSup">[连线:印证(蓝)]</button>
           <button type="button" class="fkey ${state.boardMode === "link_conflict" ? "active" : ""}" id="btnModeCon">[连线:矛盾(红)]</button>
           <button type="button" class="fkey" id="btnExportBoard">[导出已印证至手记]</button>
-          <span style="margin-left:auto;">卡片:${cards.length} (待查:${openCnt} 矛盾:${confCnt} 印证:${verCnt}) ｜ 连线:${links.length}</span>
+          <span style="margin-left:auto;">卡片:${cards.length}/${NOTE_LIMITS.cards} (待查:${openCnt} 矛盾:${confCnt} 印证:${verCnt}) ｜ 连线:${links.length}/${NOTE_LIMITS.links}</span>
         </div>
         ${(() => {
           const editL = state.boardEditLinkId ? links.find((x) => x.id === state.boardEditLinkId) : null;
@@ -774,10 +820,10 @@
             <div>2) 点击上方 <strong>[+ 新建待查疑点]</strong> 记下疑点（如「19F 天台无刷卡人是怎么出去的？」）；</div>
             <div>3) 自由拖拽卡片位置，切换 [连线:印证/矛盾] 点击两张卡片自行建立关系（点击连线标签或下方批注条可编辑/删除）。</div>
           </div>` : ""}
-          <div class="board-canvas" id="boardCanvas">
-            <svg class="board-svg board-svg-lines" viewBox="0 0 1120 720">${svgLinePaths.join("")}</svg>
+          <div class="board-canvas" id="boardCanvas" style="height:${height}px">
+            <svg class="board-svg board-svg-lines" viewBox="0 0 1120 ${height}">${svgLinePaths.join("")}</svg>
             ${cardsHtml}
-            <svg class="board-svg board-svg-tags" viewBox="0 0 1120 720">${svgLinkTags.join("")}</svg>
+            <svg class="board-svg board-svg-tags" viewBox="0 0 1120 ${height}">${svgLinkTags.join("")}</svg>
           </div>
         </div>
         ${links.length ? `<div class="board-bar board-link-strip" aria-label="连线批注清单">
@@ -787,6 +833,7 @@
       </div>
     `;
 
+    el.querySelector("#boardStage").scrollTo(scrollX, scrollY);
     el.querySelectorAll("[data-link-jump]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.boardEditLinkId = btn.dataset.linkJump;
@@ -796,6 +843,7 @@
     });
 
     el.querySelector("#btnAddOpenCard").addEventListener("click", () => {
+      if (!boardHasRoom()) return;
       const idx = state.boardCards.length;
       state.boardCards.push({
         id: "bc_q_" + Date.now().toString(36) + "_" + idx,
@@ -804,25 +852,28 @@
         src: "手记自建 · 待查",
         note: "",
         status: "open",
-        x: 32 + (idx % 4) * 235,
-        y: 28 + Math.floor(idx / 4) * 162
+        ...freeBoardSlot(state.boardCards)
       });
       tone("click"); saveState(); renderAll();
+      el.querySelector(".b-card:last-of-type")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
     el.querySelector("#btnModeDrag").addEventListener("click", () => { state.boardMode = "drag"; state.boardLinkDraft = null; tone("click"); renderAll(); });
     el.querySelector("#btnModeSup").addEventListener("click", () => { state.boardMode = "link_support"; state.boardLinkDraft = null; tone("click"); renderAll(); });
     el.querySelector("#btnModeCon").addEventListener("click", () => { state.boardMode = "link_conflict"; state.boardLinkDraft = null; tone("click"); renderAll(); });
     el.querySelector("#btnExportBoard").addEventListener("click", () => {
+      if (state.unlocked.act3Sealed) {
+        setStatus("三幕手记已封存，线索板的备注仍可修改。", "err"); tone("err"); return;
+      }
       const picked = state.boardCards
         .filter((c) => (c.status === "verified" || c.status === "conflict") && (c.note || "").trim().length > 0)
         .map((c) => `[${c.status === "verified" ? "已印证" : "矛盾"}] ${c.title} — ${c.note.trim().replace(/\s+/g, " ")}`);
       if (!picked.length) { setStatus("请先为标为「已印证」或「矛盾」的卡片亲手写下批注，再导出至手记。", "err"); tone("err"); return; }
       const joined = picked.join("；");
-      let targetKey = !state.unlocked.act1Sealed ? "conclusionText" : !state.unlocked.act2Sealed ? "conclusionAct2" : "conclusionAct3";
+      const targetKey = !state.unlocked.act1Sealed ? "conclusionText" : !state.unlocked.act2Sealed ? "conclusionAct2" : "conclusionAct3";
       const existing = state[targetKey] || "";
-      const nextText = existing ? `${existing}\n${joined}`.slice(0, 600) : joined.slice(0, 600);
-      if (existing && existing.length >= 590) {
-        setStatus("当前幕手记已接近 600 字上限，请先在 F5 手记中精简后再追加。", "err"); tone("err"); return;
+      const nextText = existing ? `${existing}\n${joined}` : joined;
+      if (nextText.length > NOTE_LIMITS.chapter) {
+        setStatus(`追加后超过 ${NOTE_LIMITS.chapter} 字，未写入。请精简线索板备注或手记。`, "err"); tone("err"); return;
       }
       state[targetKey] = nextText;
       tone("ok"); saveState(); openDoc("dossier");
@@ -838,10 +889,8 @@
     });
 
     el.querySelectorAll("[data-cnote]").forEach((ta) => {
-      ta.addEventListener("input", () => {
-        const c = state.boardCards.find((x) => x.id === ta.dataset.cnote);
-        if (c) { c.note = ta.value.slice(0, 360); saveState(); }
-      });
+      const c = byId.get(ta.dataset.cnote);
+      if (c) bindNote(ta, c.note, NOTE_LIMITS.cardText, value => { c.note = value; });
     });
     el.querySelectorAll("[data-cstatus]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -916,7 +965,7 @@
         } else {
           const kind = state.boardMode === "link_conflict" ? "conflict" : "support";
           const exists = state.boardLinks.some((l) => (l.from === state.boardLinkDraft && l.to === cid) || (l.from === cid && l.to === state.boardLinkDraft));
-          if (!exists) {
+          if (!exists && boardHasRoom(true)) {
             state.boardLinks.push({
               id: "bl_" + Date.now().toString(36),
               from: state.boardLinkDraft,
@@ -950,7 +999,7 @@
         const scale = stageScale();
         const onMove = (mv) => {
           card.x = Math.max(8, Math.min(880, Math.round(origX + (mv.clientX - startX) / scale)));
-          card.y = Math.max(8, Math.min(540, Math.round(origY + (mv.clientY - startY) / scale)));
+          card.y = Math.max(8, Math.min(height - cardEl.offsetHeight - 8, Math.round(origY + (mv.clientY - startY) / scale)));
           cardEl.style.left = card.x + "px";
           cardEl.style.top = card.y + "px";
           el.querySelectorAll("[data-link-id]").forEach((g) => {
@@ -1132,8 +1181,18 @@
       focusCorrection(missing || fields.find(field => !valid[field.id || field.dataset.claim]));
       tone("err"); setStatus("封存未执行，请查看当前手记内的核对提示。", "err");
     };
-    const c1 = el.querySelector("#conclusionBox");
-    if (c1 && !u.act1Sealed) c1.addEventListener("input", () => { state.conclusionText = c1.value; state.sealErr1 = ""; el.querySelector("#sealErr1").textContent = ""; saveState(); });
+    for (const [id, key, error] of [
+      ["conclusionBox", "conclusionText", "sealErr1"],
+      ["conclusionAct2Box", "conclusionAct2", "sealErr2"],
+      ["conclusionAct3Box", "conclusionAct3", "sealErr3"]
+    ]) {
+      const field = el.querySelector("#" + id);
+      if (field) bindNote(field, state[key], NOTE_LIMITS.chapter, value => {
+        state[key] = value;
+        state[error] = "";
+        el.querySelector("#" + error).textContent = "";
+      });
+    }
     const bindSealInput = (id, key, btnId, readyFn, errKey) => {
       const inp = el.querySelector("#" + id);
       if (!inp) return;
@@ -1174,8 +1233,6 @@
       });
     }
 
-    const c2 = el.querySelector("#conclusionAct2Box");
-    if (c2 && !u.act2Sealed) c2.addEventListener("input", () => { state.conclusionAct2 = c2.value; state.sealErr2 = ""; el.querySelector("#sealErr2").textContent = ""; saveState(); });
     const s2 = el.querySelector("#btnSeal2");
     if (s2 && !u.act2Sealed) {
       s2.addEventListener("click", () => {
@@ -1199,8 +1256,6 @@
       });
     }
 
-    const c3 = el.querySelector("#conclusionAct3Box");
-    if (c3 && !u.act3Sealed) c3.addEventListener("input", () => { state.conclusionAct3 = c3.value; state.sealErr3 = ""; el.querySelector("#sealErr3").textContent = ""; saveState(); });
     const s3 = el.querySelector("#btnSeal3");
     if (s3 && !u.act3Sealed) {
       s3.addEventListener("click", () => {

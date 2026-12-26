@@ -17,7 +17,8 @@
 
   function ledgerAttachmentLabel(id) {
     const item = LEDGER_ATTACHMENTS.find(item => item.id === id);
-    return item.name + "（" + id + "）";
+    // Only numbered attachments have a public code in the directory.
+    return /^att\d+$/.test(id) ? item.name + "（" + id + "）" : item.name;
   }
 
   const NIGHT_NOTICES = ["js_press", "js02", "js_memo"];

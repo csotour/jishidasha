@@ -1,0 +1,88 @@
+{
+  "package": {
+    "version": "3.9.2",
+    "filename": "jishidasha-qiandao-v3.9.2.zip",
+    "bytes": 4823595,
+    "sha256": "182e7542827eb2703b44f02a417bd29bf19714fb149065874a2a003d40037af2",
+    "files": 48,
+    "refs": 11,
+    "passed": 85,
+    "must_fix": 0
+  },
+  "browser": "Microsoft Edge, desktop and emulated touch",
+  "verification": {
+    "zip2tour": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 577 577",
+      "PASS inferred ledger from receipts, payments, bank and registry 390 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 390 02:41 204 204248",
+      "PASS 390 3.9.2 standard fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 244 244",
+      "PASS inferred ledger from receipts, payments, bank and registry 1366 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 1366 02:41 204 204248",
+      "PASS 1366 3.9.2 standard fresh through C",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "zip2strict": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 577 577",
+      "PASS inferred ledger from receipts, payments, bank and registry 390 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 390 02:41 204 204248",
+      "PASS 390 3.9.2 strict fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 244 244",
+      "PASS inferred ledger from receipts, payments, bank and registry 1366 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 1366 02:41 204 204248",
+      "PASS 1366 3.9.2 strict fresh through C",
+      "PASS strict desktop save on phone, switches, eligibility, reload",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "prev391": [
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 201 201",
+      "PASS 1366 3.9.1 standard fresh through C",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "zip2save": [
+      "PASS 1440x900: legacy migration, evidence, dispatch, notes and save round trips",
+      "PASS 390x844: legacy migration, evidence, dispatch, notes and save round trips"
+    ],
+    "finalall": [
+      "PASS jishi older-first",
+      "PASS jishi newer-first",
+      "PASS jishi stale-write",
+      "PASS jishi quota"
+    ],
+    "finalextra": [
+      "jishi 1440 ok [] [1440, 1440]",
+      "jishi 390 ok [] [390, 390]",
+      "jishi 320 ok [] [320, 320]"
+    ]
+  }
+}

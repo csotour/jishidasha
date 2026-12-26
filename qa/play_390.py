@@ -1,9 +1,10 @@
 """Visible-control playthroughs. Requires Playwright and Edge. No save injection."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import re, shutil, tempfile, zipfile, sys
+import os, re, shutil, tempfile, zipfile, sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ARCHIVES = Path(__file__).resolve().parents[1]
+ROOT = Path(os.getenv('JISHI_ROOT', ARCHIVES))
 output_dirs = [arg for arg in sys.argv[1:] if arg != "--strict"]
 OUT = Path(output_dirs[0]) if output_dirs else Path(tempfile.mkdtemp())
 OUT.mkdir(parents=True, exist_ok=True)
@@ -28,7 +29,10 @@ def el(selector):
 
 
 def hit(selector):
-    el(selector).click()
+    if screen < 500:
+        el(selector).tap()
+    else:
+        el(selector).click()
 
 
 def text():
@@ -119,23 +123,87 @@ def exercise_ledger():
         page.keyboard.press("ArrowDown")
         page.keyboard.press("ArrowUp")
     assert el(".ledger-row.sel").get_attribute("data-lidx") == "0"
-    hit('[data-set-tag="BUILD"]')
-    assert first.evaluate("e=>e.isConnected && e.innerText.includes('建楼')")
     for _ in range(11):
         hit('[data-step="1"]')
     assert visible_in_desk('[data-lidx="11"]')
     assert visible_in_desk('[data-role=verify-ledger]')
     assert el('[data-step="1"]').is_disabled()
-    assert el('[data-lidx="0"]').inner_text().find("建楼") >= 0
+    assert first.evaluate("e=>e.isConnected")
+    for _ in range(2):
+        hit("[data-role=verify-ledger]")
+        assert el(".ledger-row.sel").get_attribute("data-lidx") == "11"
+        assert not el('[data-doc=eq18f]').count()
+        msg = el(".ledger-feedback")
+        assert msg.is_visible() and not re.search(r"L-\d|BW-|att0|应标|首笔|\d{4}-", msg.inner_text())
+        assert msg.evaluate("e => e.scrollHeight <= e.clientHeight + 1")
     last = top()
     shot("ledger-last")
     hit("[data-compare-toggle]")
-    hit("[data-cmp-att=att03]")
+    assert page.locator("#paneABody [data-cmp-att]").count() == 9
+    assert visible_in_desk("[data-cmp-att=att01]")
+    shot("ledger-compare")
+    hit("[data-cmp-att=att01]")
     if screen < 500:
         hit("#mptTabA")
     assert abs(top()-last) < 3, (top(),last)
     assert el(".ledger-row.sel").get_attribute("data-lidx") == "11"
     print("PASS sticky tools, stable elements and comparison",screen,last,top(),flush=True)
+
+
+def infer_ledger():
+    """Cross-check visible voucher, amount, date and company, independent of row order."""
+    attachments = {}
+    for number in (1, 3, 2, 4, 5, 7, 8):
+        hit("#paneABody [data-compare-toggle]")
+        hit(f"#paneABody [data-cmp-att=att{number:02}]")
+        assert el("#paneBBody").is_visible()
+        attachments[number] = el("#paneBBody").inner_text()
+        if screen < 500:
+            hit("#mptTabA")
+        assert el(".ledger-row.sel").get_attribute("data-lidx") == "11"
+    slips = set(re.findall(r"BW-\d+", attachments[1]))
+    receipts = set(re.findall(r"凭证编号\s*:\s*(\S+)", attachments[3]))
+    payments = re.findall(r"(\d{4}-\d\d-\d\d)\s*（([\d.]+)\s*亿）：经“([^”]+)”", attachments[2])
+    period = re.search(r"(\d{4}\.\d\d)\s*—\s*(\d{4}\.\d\d)\s*顾问", attachments[4]).groups()
+    companies = attachments[5].split("二、顾问")[-1]
+    assert len(slips) == 6 and len(receipts) == 2 and len(payments) == 3
+    items = page.locator("#paneABody .ledger-row").all()
+    plan = {}
+    for i, item in enumerate(items):
+        row = item.inner_text()
+        ref = re.search(r"[A-Z]{2,3}-[A-Z0-9]+", row).group()
+        month = re.search(r"\d{4}-\d\d", row).group().replace("-", ".")
+        if ref in receipts:
+            plan[i] = "LEGIT"
+        elif ref in slips:
+            if any(all(field in row for field in triple) for triple in payments):
+                plan[i] = "BUILD"
+            else:
+                assert period[0] <= month <= period[1]
+                parties = row.split("亿", 1)[1].strip().split()[0].split("/")
+                assert all(re.search(p[:2] + r".{0,2}" + p[2:], companies) for p in parties), row
+                plan[i] = "BRIBE"
+        else:
+            assert any(ref in attachments[n] for n in (2,7,8)), row
+            if ref in attachments[2]:
+                assert "未单独" in attachments[2]
+                duplicate = i
+            else:
+                assert month > period[1]
+    assert len(plan) == len(slips | receipts) and len(items) == 12
+    # The comparison also has to work when the ledger is on the right.
+    swap = "#mptSwap" if screen < 500 else "#btnSwap"
+    hit(swap)
+    if screen < 500:
+        hit("#mptTabB")
+    hit("#paneBBody [data-compare-toggle]")
+    hit("#paneBBody [data-cmp-att=att04]")
+    assert "跨期对账摘要" in text()
+    assert el("#paneBBody .ledger-row.sel").get_attribute("data-lidx") == "11"
+    hit(swap)
+    assert el("#paneABody .ledger-row.sel").is_visible()
+    print("PASS inferred ledger from receipts, payments, bank and registry",screen,plan,flush=True)
+    return plan, duplicate
 
 
 def infer_offset():
@@ -155,6 +223,21 @@ def infer_offset():
     assert len(offsets)==2 and offsets[0]==offsets[1]
     print("PASS paired events",screen,local,reference,offsets,flush=True)
     return offsets[0]
+
+
+def infer_b2(session, personnel, pulses, chart, manual):
+    # Join the broadcast's card ID to its last physical checkout and its owner's ID.
+    time, card = re.search(r"\[(\d\d:\d\d):\d\d KST\].*?BROADCAST LOCKDOWN\s*\|\s*AUTH_CARD:\s*(\S+)",session).groups()
+    caller = re.search(r"(\S{3})开启总务备用卡柜，取用 " + re.escape(card), session).group(1)
+    owner = re.search(re.escape(card.removesuffix("-B")) + r"\s*(\S{3})\)", session).group(1)
+    assert card.removesuffix("-B") in personnel and owner in personnel and "更名" in personnel
+    lookup = {code: digit for digit, code in re.findall(r"(\d)\s*:\s*([.-]{5})",chart)}
+    alert, door = ["".join(lookup[c] for c in re.findall(r"[.-]{5}",line)) for line in pulses]
+    assert re.search(alert + r"\s*:.*求救",chart) and len(door) == 3
+    month, day, temp = map(int, re.findall(r"\d{4}-(\d\d)-(\d\d).*库温:\s*(-?\d+)°C",manual)[-1])
+    code = door + f"{int(door) + abs(temp) + month + day:03d}"
+    print("PASS matched card and pulse chart; computed B2 code",screen,time,door,code,flush=True)
+    return time, caller, owner, door, code
 
 
 def play(old=False, strict=False):
@@ -194,7 +277,8 @@ def play(old=False, strict=False):
     doc("js_scene")
     if not old:
         test_return()
-    assert "21:43:12" in doc("js_note")
+    note = doc("js_note")
+    assert "21:43:12" in note
     if old:
         assert "20:01" in doc("js05")
         doc("js08")
@@ -211,7 +295,16 @@ def play(old=False, strict=False):
     hit('[data-role=apply-clk]')
     if not old:
         assert "21:56:00" in text()
+        swipe_row = page.locator("#paneABody [data-acc-row]").filter(has_text="EAST-17F").filter(has_text="DOOR_UNLOCK").inner_text()
+        swipe = re.findall(r"\d\d:\d\d:\d\d",swipe_row)[1]
+        printed = re.search(r"提交于本地表显\s*(\d\d:\d\d:\d\d)",note).group(1)
+        seconds = lambda t: sum(int(v)*scale for v,scale in zip(t.split(":"),(3600,60,1)))
+        delta = seconds(swipe) - seconds(printed) - offset*60
+        assert delta > 0
         shot("clock")
+        jump("js_note")
+        assert visible_in_desk("#paneABody [data-print-queue]")
+        jump("js07")
         assert all(el(f'[data-doc="{k}"]').count() for k in ("js02","js_memo","js_press","js09","js10"))
         assert "不存在" in jump("js02")
         doc("js_press")
@@ -264,7 +357,7 @@ def play(old=False, strict=False):
             el("[data-plc-floor]").press("Enter")
         assert el('[data-doc=js12]').count()
         shot("lift")
-        assert "21:42" in jump("js12")
+        stopped = re.search(r"停摆\s*(\d\d:\d\d)",jump("js12")).group(1)
         doc("cctv17")
         doc("js_kang_log")
         doc("js06")
@@ -281,44 +374,41 @@ def play(old=False, strict=False):
         doc("dossier")
     assert el("#btnSeal1").is_disabled()
     doc("js11")
-    hit('.ascii-row[data-pidx="4"]')
+    hit('.ascii-row[data-pidx="4"]' if old else '#paneABody [data-pidx]:has-text("LOAD_DROP")')
     hit('[data-role=clip-pwr]')
     if old:
         doc("dossier")
     else:
         jump("dossier")
-    el("#seal1DeathTime").fill("2142")
+    el("#seal1DeathTime").fill("2142" if old else stopped.replace(":",""))
     if old:
         el("#seal1SwipeTime").fill("2156")
     else:
-        assert el("#seal1SwipeTime").input_value() == "21:56"
+        assert el("#seal1SwipeTime").input_value() == swipe[:5]
         hit("#btnSeal1")
         assert "退稿" in text()
         assert el('[data-claim=pressOrder]').evaluate("e=>e===document.activeElement")
-        claim("pressOrder","print108")
+        claim("pressOrder",f"print{delta}")
     hit("#btnSeal1")
     cut()
     doc("ledger")
     if old:
         export("ledger")
+        plan = {0:"BUILD",1:"LEGIT",2:"BUILD",4:"BUILD",5:"LEGIT",6:"BRIBE",7:"BRIBE",8:"BRIBE"}
     else:
         exercise_ledger()
-        for x in ("att01","att03","att05"):
-            hit('[data-compare-toggle]')
-            hit(f'[data-cmp-att="{x}"]')
-            if screen < 500:
-                hit("#mptTabA")
-    for i, tag in enumerate(("BUILD","LEGIT","BUILD",None,"BUILD","LEGIT","BRIBE","BRIBE","BRIBE")):
-        if tag:
-            hit(f'[data-lidx="{i}"]')
-            hit(f'[data-set-tag="{tag}"]')
+        plan, duplicate = infer_ledger()
+    for i, tag in plan.items():
+        hit(f'[data-lidx="{i}"]')
+        hit(f'[data-set-tag="{tag}"]')
     if not old:
-        hit('[data-lidx="3"]')
+        hit(f'[data-lidx="{duplicate}"]')
         hit('[data-set-tag="BUILD"]')
         hit('[data-role=verify-ledger]')
         assert "ERR" in text() and "尚未定性" not in text()
-        assert el(".ledger-row.sel").get_attribute("data-lidx")=="3"
-        assert visible_in_desk('[data-lidx="3"]')
+        assert el(".ledger-row.sel").get_attribute("data-lidx") == str(duplicate)
+        assert visible_in_desk(f'[data-lidx="{duplicate}"]')
+        assert el(".ledger-feedback").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
         shot("ledger-error")
         hit('[data-set-tag=""]')
     hit('[data-role=verify-ledger]')
@@ -329,20 +419,24 @@ def play(old=False, strict=False):
     else:
         assert "38 张" in text()
         shot("ledger")
-        assert "19 日" in jump("att07")
+        memo = jump("att07")
+        assert "19 日" in memo
+        signer = re.search(r"(\S{3})签了中止侦查令",memo).group(1)
         doc("alert18f")
-        doc("eq18f")
+        equity = doc("eq18f")
+        pct = re.search(signer + r"\s*\.{2,}\s*(\d+)%",equity).group(1)
+        assert signer + "（" + pct + "%）仅按季领取分红，不签署经营文件" in equity
         doc("dossier")
         assert el("[data-current]").bounding_box()["y"] < 350
         assert el("#seal2Amount").input_value() == "12.00"
         assert el("#seal2Platform").input_value() == "LIGHTHOUSE-HK"
         hit("#btnSeal2")
         assert "退稿" in text()
-        el("[data-claim=signatory]").fill("具泰成")
+        el("[data-claim=signatory]").fill(signer)
         claim("shareRight","sign15")
         hit("#btnSeal2")
         assert "退稿" in text()
-        claim("shareRight","div15")
+        claim("shareRight","div" + pct)
         page.reload()
         assert el("[data-claim=signatory]").input_value() == "具泰成"
         assert el("[data-claim=shareRight]").input_value() == "div15"
@@ -354,10 +448,19 @@ def play(old=False, strict=False):
         export("ghost")
     else:
         assert "02:41" not in el('[data-doc=g02]').text_content()
-        assert "截下一名男子" in doc("g02")
-    for k in ("g03","g04","g05","g_diary","g06","g07","g08","b2tty"):
+        session = doc("g02")
+        assert "截下一名男子" in session
+    for k in ("g03","g04"):
         doc(k)
-    for k, v in zip(("lockTime","lockBy","name","door","code"),("02:41","徐明泽","郑秀妍","204","204248")):
+    personnel = doc("g05")
+    doc("g_diary")
+    doc("g06")
+    pulses = page.locator("#paneABody svg text").all_text_contents()[:2]
+    chart = doc("g07")
+    manual = doc("g08")
+    b2 = ("02:41","徐明泽","郑秀妍","204","204248") if old else infer_b2(session, personnel, pulses, chart, manual)
+    doc("b2tty")
+    for k, v in zip(("lockTime","lockBy","name","door","code"),b2):
         el(f'[data-b2="{k}"]').fill(v)
     hit('[data-role=b2-form] button[type=submit]')
     cut()
@@ -436,7 +539,7 @@ def play(old=False, strict=False):
         hit("#btnAudit")
         assert "[已录] 严格核查完成归档" in el("#auditBody").inner_text()
         assert "[已录] 未调提示完成发稿" in el("#auditBody").inner_text()
-    print("PASS", screen, "3.8" if old else "3.9.1", "strict" if strict else "standard", "fresh through C", flush=True)
+    print("PASS", screen, "3.8" if old else "3.9.2", "strict" if strict else "standard", "fresh through C", flush=True)
     page.context.close()
 
 
@@ -501,7 +604,7 @@ with sync_playwright() as pw:
             print("PASS strict desktop save on phone, switches, eligibility, reload",flush=True)
             page.context.close()
         with tempfile.TemporaryDirectory() as tmp:
-            with zipfile.ZipFile(ROOT/"jishidasha-qiandao-v3.8.0.zip") as z:
+            with zipfile.ZipFile(ARCHIVES/"jishidasha-qiandao-v3.8.0.zip") as z:
                 z.extractall(tmp)
             start(browser, Path(tmp)/"index.html", 1366)
             play(True)
@@ -516,7 +619,7 @@ with sync_playwright() as pw:
                 shutil.copytree(ROOT / folder, path.parent / folder, dirs_exist_ok=True)
             shutil.copy2(ROOT / "index.html", path)
             page.reload()
-            assert "v3.9.1" in page.title()
+            assert "v3.9.2" in page.title()
             assert "法务" in text() and "物业" in el("#paneBBody").inner_text()
             assert not el("[data-doc=js02]").count()
             print("PASS same URL v3.8 -> v3.9 with both documents open",flush=True)

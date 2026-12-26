@@ -51,7 +51,7 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.9.1');
+  .map((m) => m[1]).filter((v) => v !== '3.9.2');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 if (/\.dispatch-receipt\s*\{[^}]*border-left\s*:/i.test(css)) {
   errors.push('AI-callout left border detected on .dispatch-receipt');

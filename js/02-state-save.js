@@ -34,7 +34,7 @@
     elevSelIdx: 0,
     pwrSelIdx: 1,
     bpFocus: "12F",
-    proofVersion: 1,
+    proofVersion: 2,
     pressOrder: "",
     signatory: "",
     shareRight: "",
@@ -112,6 +112,19 @@
   function plcMeasurement(target) {
     // A prompt acknowledges the format only. Validate the measurement and floor together.
     return target !== "12M" && /^(?:\d{1,2}(?:\.\d{1,2})?[RM]|\d{1,2}\.\d{1,2})$/.test(target);
+  }
+
+  // Limits apply to new entries. An older, longer notebook must remain readable.
+  const NOTE_LIMITS = { cards: 36, links: 60, cardText: 360, chapter: 600 };
+  const BOARD_ROW = 248; // Includes touch-sized controls and a wrapped source title.
+  function boardSlot(index) {
+    return { x: 32 + (index % 4) * 235, y: 28 + Math.floor(index / 4) * BOARD_ROW };
+  }
+  function freeBoardSlot(cards) {
+    for (let i = 0; ; i++) {
+      const pos = boardSlot(i);
+      if (!cards.some(c => Math.abs(c.x - pos.x) < 220 && Math.abs(c.y - pos.y) < BOARD_ROW - 8)) return pos;
+    }
   }
 
   function hydrate(raw) {
@@ -208,13 +221,15 @@
     s.strictMode = !!p.strictMode;
     s.usedAssistInRun = !!p.usedAssistInRun;
     s.maintFound = !!p.maintFound;
-    // The board's 36-card limit must not truncate the notebook (including a sealed sample).
+    // The board limit must not truncate the notebook (including a sealed sample).
     s.clips = Array.isArray(p.clips)
       ? p.clips.filter((c) => c && typeof c.text === "string").map((c) => ({
           id: str(c.id, "", 40), src: str(c.src, "", 40), text: str(c.text, "", 180)
         }))
       : [];
-    s.conclusionText = str(p.conclusionText, "", 600);
+    for (const key of ["conclusionText", "conclusionAct2", "conclusionAct3"]) {
+      if (typeof p[key] === "string") s[key] = p[key];
+    }
     s.seal1DeathTime = str(p.seal1DeathTime, "", 32);
     s.seal1SwipeTime = str(p.seal1SwipeTime, "", 32);
     s.seal2Amount = str(p.seal2Amount, "", 32);
@@ -225,19 +240,31 @@
     s.sealErr2 = str(p.sealErr2, "", 240);
     s.sealErr3 = str(p.sealErr3, "", 240);
     if (Array.isArray(p.boardCards)) {
-      s.boardCards = p.boardCards.slice(0, 36).map((c, idx) => ({
+      s.boardCards = p.boardCards.filter(c => c && typeof c === "object").map((c, idx) => ({
         id: str(c.id, "bc_" + idx, 32),
         docId: str(c.docId, "", 32),
         title: str(c.title, "未命名线索", 64),
         src: str(c.src, "现场笔记", 64),
-        note: str(c.note, "", 360),
+        note: typeof c.note === "string" ? c.note : "",
         status: (c.status === "conflict" || c.status === "verified") ? c.status : "open",
-        x: Math.max(8, Math.min(880, Number(c.x) || (24 + (idx % 4) * 230))),
-        y: Math.max(8, Math.min(540, Number(c.y) || (24 + Math.floor(idx / 4) * 155)))
+        x: Math.max(8, Math.min(880, Number(c.x) || boardSlot(idx).x)),
+        y: Math.max(8, Math.min(1000000, Number(c.y) || boardSlot(idx).y))
       }));
+      // Space out auto-placed rows for touch controls. Earlier builds also
+      // clamped every row after the fourth to y=540, masking those notes.
+      if (p.proofVersion === undefined || p.proofVersion === 1) {
+        s.boardCards.forEach((c, i) => {
+          const x = c.docId ? 24 : 32, y = c.docId ? 22 : 28;
+          if (c.x === x + (i % 4) * 235 && c.y === y + Math.floor(i / 4) * 162) {
+            c.y = boardSlot(i).y;
+          } else if (c.y === 540 && i >= 16) {
+            Object.assign(c, boardSlot(i));
+          }
+        });
+      }
     }
     if (Array.isArray(p.boardLinks)) {
-      s.boardLinks = p.boardLinks.slice(0, 60).map((l, idx) => ({
+      s.boardLinks = p.boardLinks.filter(l => l && typeof l === "object").map((l, idx) => ({
         id: str(l.id, "bl_" + idx, 32),
         from: str(l.from, "", 32),
         to: str(l.to, "", 32),
@@ -256,8 +283,6 @@
       if (linkIds.has(l.id)) l.id = `bl_${i}_${Date.now().toString(36)}`;
       linkIds.add(l.id);
     });
-    s.conclusionAct2 = str(p.conclusionAct2, "", 600);
-    s.conclusionAct3 = str(p.conclusionAct3, "", 600);
     s.soundOn = p.soundOn === undefined ? true : !!p.soundOn;
     s.crtOn = p.crtOn === undefined ? true : !!p.crtOn;
     // A previously stamped desk keeps its approval. Never infer an answer from a draft.
@@ -271,11 +296,17 @@
     for (const id of [s.paneA, s.paneB]) {
       if (["js02", "js_press", "js_memo"].includes(id)) s.seen[id] = true;
     }
-    convergeUnlocks(s);
+    convergeUnlocks(s, old && p.ledgerTags === undefined, old || p.proofVersion === 1);
     if (s.unlocked.eastSynced) carrySwipe(s);
     if (s.unlocked.act2Verified) carryLedger(s);
     if (s.ending) s.achievedEndings[s.ending] = true;
     return s;
+  }
+
+  // Previous B2 forms displayed both names. Accept that exact pair, never substrings.
+  function keeperNameOk(value) {
+    const name = normWide(value).replace(/\s+/g, "").replace(/（/g, "(").replace(/）/g, ")");
+    return ["崔恩贞", "郑秀妍", "崔恩贞(郑秀妍)", "郑秀妍(崔恩贞)"].includes(name);
   }
 
   /* Enforce canonical unlock DAG so crafted/imported saves cannot skip clock sync or Act 1 */
@@ -286,7 +317,7 @@
       seal1SwipeTime: /^21:?56(?::00)?$/.test(clean(s.seal1SwipeTime).replace(/KST$/, "")),
       seal2Amount: /^12(?:\.0{1,2})?$/.test(clean(s.seal2Amount).replace(/亿韩元|亿元|亿$/, "")),
       seal2Platform: /^LIGHTHOUSE-?HK(?:HOLDINGLTD\.?)?$/.test(clean(s.seal2Platform)),
-      seal3Sender: ["崔恩贞","郑秀妍"].includes(clean(s.seal3Sender)),
+      seal3Sender: keeperNameOk(s.seal3Sender),
       seal3Door: ["204","B2-204","B2204"].includes(clean(s.seal3Door))
     };
   }
@@ -305,11 +336,11 @@
 
   function checkRescue(s) {
     const clean = value => normWide(value).replace(/\s+/g, "");
-    const nm = clean(s.b2Name), dr = clean(s.b2Door);
+    const dr = clean(s.b2Door);
     return {
       okLockTime: /^0?2:?41(?::00)?(?:KST)?$/.test(clean(s.b2LockTime)),
       okLockBy: clean(s.b2LockBy) === "徐明泽",
-      okName: nm === "崔恩贞" || nm === "郑秀妍",
+      okName: keeperNameOk(s.b2Name),
       okDoor: ["204", "B2-204", "B2204"].includes(dr),
       okCode: clean(s.b2Code) === "204248"
     };
@@ -341,29 +372,53 @@
     if (!s.seal2Platform) s.seal2Platform = "LIGHTHOUSE-HK";
   }
 
-  function convergeUnlocks(s) {
+  // Use the same dispatch rules for signing, loading and displaying a receipt.
+  function dispatchResult(s) {
+    const u = s.unlocked;
+    const publicWire = s.dispatchScope === "full" && s.dispatchWire;
+    if (!u.act3Sealed || !s.dispatchScope || (publicWire && !(u.act2Verified && u.timelineVerified && u.wireVerified))) {
+      return { l1: false, l2: false, ending: null };
+    }
+    const l1 = publicWire;
+    const l2 = u.b2Solved && s.dispatchFire;
+    return { l1, l2, ending: l1 ? (l2 ? "C" : "B") : (l2 ? "A" : null) };
+  }
+
+  function convergeUnlocks(s, compactLedger = false, legacyTimes = false) {
     const u = s.unlocked;
     const keyPwr = s.clips.some((c) => c && (c.id === "pwr_4" || c.id === "pwr_5"));
     if (!u.eastSynced) u.mounted12M = false;
     if (!(u.eastSynced && u.mounted12M && keyPwr && hasAct1SealKeys(s) && pressOk(s))) u.act1Sealed = false;
-    // Earlier compact saves can lack the breakdown. Validate it whenever it exists.
-    if (!u.act1Sealed || (Object.keys(s.ledgerTags).length && !ledgerBalanced(s))) u.act2Verified = false;
+    // Only pre-versioned compact saves omitted the entire breakdown. Rebuild it
+    // once for an approved ledger so subsequent loads need no verification bypass.
+    if (compactLedger && u.act1Sealed && u.act2Verified && !s.ledgerOmitted.length) {
+      for (const row of LEDGER_ROWS) {
+        if (row.truth !== "NONE") s.ledgerTags[row.id] = row.truth;
+      }
+    }
+    if (!u.act1Sealed || !ledgerBalanced(s)) u.act2Verified = false;
     if (!(u.act1Sealed && u.act2Verified && hasAct2SealKeys(s) && interestOk(s))) u.act2Sealed = false;
     if (!u.act2Sealed || !Object.values(checkRescue(s)).every(Boolean)) u.b2Solved = false;
     if (u.b2Solved && !s.seal3Sender && !s.seal3Door) carryRescue(s);
     if (!(u.act2Sealed && u.b2Solved && hasAct3SealKeys(s))) u.act3Sealed = false;
     const tlAns = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:18", c6: "22:18" };
     const tlLegacy = { c1: "21:36", c2: "21:44", c3: "21:54", c4: "21:56", c5: "22:09", c6: "22:15" };
-    const tlOk = (Object.keys(tlAns).every((k) => s.timelineKst[k] === tlAns[k]) || Object.keys(tlLegacy).every((k) => s.timelineKst[k] === tlLegacy[k])) && s.timelineCrew === "2";
+    // The last two records changed after v3.6.2. Carry a valid stamp forward,
+    // leaving unfinished answers alone, even when they happen to match the old key.
+    if (legacyTimes && u.act3Sealed && u.timelineVerified && presenceOk(s) && s.timelineCrew === "2" &&
+        Object.keys(tlLegacy).every(k => s.timelineKst[k] === tlLegacy[k])) {
+      s.timelineKst = tlAns;
+    }
+    const tlOk = Object.keys(tlAns).every(k => s.timelineKst[k] === tlAns[k]) && s.timelineCrew === "2";
     const wcOk = s.wireCitations.equity === "raw_equity" && s.wireCitations.murder17f === "raw_pwr" && s.wireCitations.lockdownB2 === "raw_session";
     if (!u.act3Sealed || !tlOk || !presenceOk(s)) u.timelineVerified = false;
     if (!u.act3Sealed || !wcOk) u.wireVerified = false;
     if (!u.act2Verified) s.ledgerFirstTry = false;
-    // A restored public wire must still have both sign-offs.
-    if ((s.ending === "C" || s.ending === "B") && (!u.timelineVerified || !u.wireVerified)) {
-      s.ending = null;
-      s.endingLines = null;
-    }
+    const result = dispatchResult(s);
+    if (s.ending !== result.ending || (s.endingLines &&
+        (s.endingLines.l1 !== result.l1 || s.endingLines.l2 !== result.l2))) s.ending = null;
+    // A valid selection alone must never sign a draft.
+    s.endingLines = s.ending ? { l1: result.l1, l2: result.l2 } : null;
     if (!u.act3Sealed) {
       s.dispatchScope = null;
       s.dispatchFire = false;
@@ -416,6 +471,7 @@
 
   let auditHighlightTimer = null;
   function recordPart2Note(noteId) {
+    if (!mayWriteSave()) return;
     try {
       const cur = loadEndingArchive();
       const isNew = Boolean(noteId && PART2_AUDIT_NOTES.some((n) => n.id === noteId) && !cur.notes[noteId]);
@@ -479,10 +535,11 @@
     `;
   }
 
+  let lastSaved = null;
   function loadState() {
     const arch = loadEndingArchive();
     try {
-      const r = localStorage.getItem(STORAGE_KEY);
+      const r = lastSaved = localStorage.getItem(STORAGE_KEY);
       const s = r ? hydrate(JSON.parse(r)) : JSON.parse(JSON.stringify(DEFAULT_STATE));
       s.achievedEndings = { A: !!(s.achievedEndings.A || arch.A), B: !!(s.achievedEndings.B || arch.B), C: !!(s.achievedEndings.C || arch.C) };
       return s;
@@ -496,31 +553,63 @@
   const navHist = [state.paneA || "js04"];
   let navPos = 0;
   let _saveStateTimer = null;
-  let lastSaved = null;
-  try { lastSaved = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+  let localSaveIssue = "";
+  function showSaveIssue(kind) {
+    if (kind === localSaveIssue) return;
+    localSaveIssue = kind;
+    const btn = document.getElementById("btnSave");
+    const warn = document.getElementById("localSaveAlert");
+    const message = kind === "conflict"
+      ? "另一页已更新进度，本页暂停写入。请先复制上方记录串，再载入本机最新进度。"
+      : "本地存储写入失败，请在离开前复制上方记录串备份。";
+    btn.textContent = kind ? "[未保存]" : "[存档]";
+    btn.title = kind ? message : "备份和读取";
+    btn.style.color = kind ? "#9b1000" : "";
+    btn.setAttribute("aria-live","polite");
+    warn.hidden = !kind;
+    warn.querySelector("span").textContent = kind ? message : "";
+    document.getElementById("reloadLatest").hidden = kind !== "conflict";
+    if (kind) setStatus(kind === "conflict" ? "另一页已更新。点「未保存」备份本页或载入最新进度。" : "本地写入失败。点「未保存」复制记录串备份。", "err");
+  }
+  // Compare the exact snapshot loaded or written by this page, including after a reset.
+  function mayWriteSave() {
+    try {
+      if (localStorage.getItem(STORAGE_KEY) === lastSaved) return true;
+      showSaveIssue("conflict");
+    } catch (_) { showSaveIssue("storage"); }
+    return false;
+  }
+  window.addEventListener("storage", e => {
+    if (e.key === STORAGE_KEY || e.key === null) mayWriteSave();
+  });
+  document.getElementById("reloadLatest").onclick = () => {
+    if (!window.confirm("将放弃本页未保存的变化，载入本机最新进度。已备份需要的记录吗？")) return;
+    cancelPendingSave();
+    location.reload();
+  };
   function cancelPendingSave() {
     if (_saveStateTimer) { clearTimeout(_saveStateTimer); _saveStateTimer = null; }
   }
   function saveState() {
     cancelPendingSave();
+    if (!mayWriteSave()) return false;
     try {
       const record = JSON.stringify(state);
-      localStorage.setItem(STORAGE_KEY, record);
+      if (record !== lastSaved) localStorage.setItem(STORAGE_KEY, record);
       lastSaved = record;
-    } catch (e) {}
+      showSaveIssue("");
+    } catch (e) { showSaveIssue("storage"); return false; }
     if (state && state.achievedEndings && (state.achievedEndings.A || state.achievedEndings.B || state.achievedEndings.C)) {
       state.achievedEndings = persistEndingArchive(state.achievedEndings);
     }
+    return true;
   }
   function flushPendingSave() {
     if (!_saveStateTimer) return;
-    cancelPendingSave();
-    // A late scroll or backgrounding event must not resurrect a cleared or replaced save.
-    try {
-      if (lastSaved === localStorage.getItem(STORAGE_KEY)) saveState();
-    } catch (_) {}
+    saveState();
   }
   function saveStateDebounced() {
     if (_saveStateTimer) clearTimeout(_saveStateTimer);
     _saveStateTimer = setTimeout(flushPendingSave, 280);
   }
+  window.addEventListener("pagehide", flushPendingSave);

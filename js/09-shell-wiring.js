@@ -191,6 +191,19 @@
     const link = e.target.closest("[data-source-doc]");
     if (!link || !getAvailableIds().has(link.dataset.sourceDoc)) return;
     openDoc(link.dataset.sourceDoc);
+    if (link.dataset.sourceDoc === "js_note" && state.unlocked.eastSynced) {
+      const pane = deskPanes[0];
+      const target = pane.querySelector("[data-print-queue]");
+      if (!target) return;
+      delete pane._restorePending;
+      const locate = () => {
+        if (!target.isConnected) return;
+        pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16;
+      };
+      locate();
+      const photo = pane.querySelector("img");
+      if (photo && !photo.complete) photo.addEventListener("load", locate, {once:true});
+    }
   });
 
   document.getElementById("findForm").addEventListener("submit", (e) => {
@@ -332,8 +345,8 @@
       title: "第二幕 · 穿透 7749 十二亿黑账",
       steps: [
         "多笔摘要都使用“南港疏浚保函、沉箱预付款、法务/市政咨询费”等正规财务科目，仅凭科目名称无法区分去向；12 笔往来也不全是原始本金。",
-        `把 LEDGER_7749_8587.csv 与${["att01", "att02", "att03", "att05"].map(ledgerAttachmentLabel).join("、")}交叉比对。`,
-        "经三家过桥户转付大韩东海土建的 L-01/L-03/L-05 标 [1 建楼]；走法政与港务顾问通道的 L-07/L-08/L-09 标 [2 庇护/暗股]；有公开招投标与信用证底档的 L-02/L-06 标 [3 剔除合法]；其余 4 笔留空，再点 [F8 核验穿透]。"
+        "在资金主表点「对照」。用港务局回函和海关水单查凭证号，再按日期、金额查土建付款单。最后用工商底档和跨期进出对账核对实际收款方。",
+        "有招标或报关底档的公对公业务选「剔除合法」。过桥户转付土建的款项选「建楼」，经顾问通道转入分红池的选「庇护/暗股」。留意土建付款单的并账说明。查车成勋的调账记录和离岸催缴电传，未单独动用原始本金的行留空。回到主表按 F8 核验。"
       ]
     };
     if (!u.act2Sealed) return {
@@ -565,13 +578,19 @@
 
   // Save / Load
   const saveModal = document.getElementById("saveModal");
+  // Leave room for older long-form notebooks. Export and import share one limit.
+  const MAX_RECORD_LENGTH = 2 * 1024 * 1024;
   const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
   document.getElementById("btnSave").addEventListener("click", () => {
     deskPanes.forEach(rememberPane);
-    document.getElementById("exportBox").value = enc(state);
+    const record = enc(state);
+    const tooLarge = record.length > MAX_RECORD_LENGTH;
+    document.getElementById("exportBox").value = tooLarge ? "" : record;
+    document.getElementById("btnCopySave").disabled = tooLarge;
     document.getElementById("importBox").value = "";
-    document.getElementById("saveErr").textContent = "";
+    document.getElementById("saveErr").textContent = tooLarge
+      ? "内容超过记录串容量，未生成记录串。请精简摘录或笔记后再导出。" : "";
     saveModal.classList.add("open");
     noteOverlayOpen("saveModal");
   });
@@ -593,13 +612,17 @@
   document.getElementById("btnImportSave").addEventListener("click", () => {
     try {
       const raw = document.getElementById("importBox").value.replace(/\s+/g, "");
-      if (!raw || raw.length > 131072) throw new Error("len");
+      if (!raw || raw.length > MAX_RECORD_LENGTH) throw new Error("len");
       const parsed = dec(raw);
       if (!parsed || typeof parsed !== "object") throw new Error("bad");
       if (hasForeignPartMarkers(parsed)) throw new Error("cross_part");
       if (!parsed.unlocked || typeof parsed.unlocked !== "object") throw new Error("bad");
       const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked) || ("act2Sealed" in parsed.unlocked) || ("b2Solved" in parsed.unlocked);
       if (!isPart2) throw new Error("bad");
+      if (!mayWriteSave() && localSaveIssue === "conflict") {
+        document.getElementById("saveErr").textContent = "其他页面已更新。请在最新页面读取记录串。";
+        return;
+      }
       const localArch = loadEndingArchive();
       const nextState = hydrate(parsed);
       nextState.bootSeen = true;
@@ -612,7 +635,8 @@
       delete document.getElementById("paneABody").dataset.currentDoc;
       mobilePaneTab = "a";
       state = nextState; saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
-      tone("ok"); renderAll(); setStatus("记录已恢复。", "ok");
+      tone("ok"); renderAll();
+      if (!localSaveIssue) setStatus("记录已恢复。", "ok");
     } catch (e) {
       tone("err");
       document.getElementById("saveErr").textContent = e && e.message === "len"
@@ -640,23 +664,26 @@
   document.getElementById("btnReset").addEventListener("click", () => { resetModal.classList.add("open"); noteOverlayOpen("resetModal"); });
   document.getElementById("btnResetNo").addEventListener("click", () => { resetModal.classList.remove("open"); noteOverlayClose("resetModal"); });
   document.getElementById("btnResetYes").addEventListener("click", () => {
+    if (!mayWriteSave()) { document.getElementById("btnResetNo").click(); return; }
     cancelPendingSave(); stopAllAudio(); closeCutscene();
     const preserved = persistEndingArchive(state.achievedEndings);
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
     state.achievedEndings = preserved;
+    saveState();
     resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
-    setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
+    if (!localSaveIssue) setStatus("已退回 23:45 初始挂载（已收集的永久结局印章仍保留）。");
   });
   document.getElementById("btnResetFull")?.addEventListener("click", () => {
+    if (!mayWriteSave()) { document.getElementById("btnResetNo").click(); return; }
     cancelPendingSave(); stopAllAudio(); closeCutscene();
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-    try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) {}
     state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     state.bootSeen = true;
+    if (saveState()) {
+      try { localStorage.removeItem(ENDING_ARCHIVE_KEY); } catch (e) { showSaveIssue("storage"); }
+    }
     resetModal.classList.remove("open"); noteOverlayClose("resetModal"); renderAll();
-    setStatus("已彻底清空全部进度与永久结局印章。");
+    if (!localSaveIssue) setStatus("已彻底清空全部进度与永久结局印章。");
   });
 
   // Text selection (mouse + touch)

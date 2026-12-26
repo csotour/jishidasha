@@ -60,7 +60,7 @@
     {
       "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
       "pass": true,
-      "detail": ""
+      "detail": "{'keyTag': True, 'allAttOpen': True, 'noLedgerSpoiler': True, 'noKeywordBlindSplit': True, 'readableRows': True, 'cmpLabelsOk': True, 'cmpOk': True, 'noProbe': True, 'stable': True, 'sameTotal': True, 'opened': True}"
     },
     {
       "name": "06b_shadow_clock_after_trace_log",

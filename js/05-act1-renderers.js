@@ -22,7 +22,7 @@
             ${d.seal ? `<span class="red-stamp">${esc(d.seal)}</span>` : `<span>${esc(d.metaR || "")}</span>`}
           </div>
           <h1>${esc(d.title)}</h1>
-          ${d.body.map((b, i) => (b.startsWith("<div") ? b : `<p>${b}</p>`) +
+          ${d.body.map((b, i) => (b.startsWith("<div") ? b : `<p${id === "js_note" && b.includes("本地打印队列残存记录") ? " data-print-queue" : ""}>${b}</p>`) +
             (id === "js04" && i === 0 && !(state.splitOpen && state.paneB === "js01" && innerWidth > 960) ? sourceLinks([["js01", "对照东海署初查简报"]]) : "")).join("")}
           ${id === "js_note" && state.unlocked.eastSynced ? sourceLinks([["js07", "对照门禁原表"]]) : ""}
         </article>

@@ -1,45 +1,23 @@
 "use strict";
 
-  /* ACT 2 RENDERER — conflict-anchor diagnostics (points to earliest conflicting row & source doc, never reveals correct tag or X/12 score) */
-  function getLedgerConflictHint() {
-    for (const r of LEDGER_ROWS) {
-      const tag = state.ledgerTags[r.id] || "NONE";
-      if (tag === r.truth) continue;
-      let msg = "";
-      if (tag === "NONE") {
-        if (r.truth === "BUILD") {
-          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照${ledgerAttachmentLabel("att02")}与${ledgerAttachmentLabel("att05")}，确认资金最终是否用于济世大厦主体建设。`;
-        } else if (r.truth === "BRIBE") {
-          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未标记去向。请对照${ledgerAttachmentLabel("att05")}与${ledgerAttachmentLabel("att04")}，确认收款方是否具备实际工程业务。`;
-        } else {
-          msg = `${r.dt}（${r.amt.toFixed(2)} 亿）：尚未定性。请对照${ledgerAttachmentLabel("att01")}与${ledgerAttachmentLabel("att03")}，核实该笔是否有真实公对公业务支撑。`;
-        }
-      } else if (r.truth === "NONE" && r.id === "L-04") {
-        msg = `${r.dt}（凭证 ${r.ref}）：被单独计入了出账，但请对照${ledgerAttachmentLabel("att02")}的并账增项说明，核实该机电井变更款是否已在主体工程款中扣抵。`;
-      } else if (r.truth === "NONE" && (r.id === "L-10" || r.id === "L-11")) {
-        msg = `${r.dt}（凭证 ${r.ref}）：被计入了 1985–1987 原始 12 亿出账，但请回查${ledgerAttachmentLabel("att07")}，核实该笔属于零余额呆账核销还是 1994 年后期续约汇款。`;
-      } else if (r.truth === "NONE" && r.id === "L-12") {
-        msg = `${r.dt}（凭证 ${r.ref}）：被计入了 1985–1987 原始 12 亿出账，但请回查${ledgerAttachmentLabel("att08")}，核实该笔属于 1997 年追加保证金催缴而非早期本金出账。`;
-      } else if (r.truth === "LEGIT") {
-        msg = `${r.dt}（凭证 ${r.ref}）：被标为黑账，但请对照${ledgerAttachmentLabel("att01")}与${ledgerAttachmentLabel("att03")}，核实该笔是否有真实公对公业务支撑。`;
-      } else if (r.truth === "BUILD" && tag === "LEGIT") {
-        msg = `${r.dt}（${r.via}）：被标为剔除项，但${ledgerAttachmentLabel("att01")}中并无该过桥户的公开业务记录，请对照${ledgerAttachmentLabel("att02")}与${ledgerAttachmentLabel("att05")}核实其真实去向。`;
-      } else if (r.truth === "BRIBE" && tag === "LEGIT") {
-        msg = `${r.dt}（${r.via}）：被标为剔除项，但${ledgerAttachmentLabel("att03")}中查无此笔，请对照${ledgerAttachmentLabel("att05")}核实其业务实质。`;
-      } else if (r.truth === "BUILD" && tag === "BRIBE") {
-        msg = `${r.dt}（${r.via}）：对照${ledgerAttachmentLabel("att02")}与${ledgerAttachmentLabel("att05")}，该过桥户收款后短期内转付大韩东海土建，请复核它属于工程建设还是政法分红。`;
-      } else {
-        msg = `${r.dt}（${r.via}）：对照${ledgerAttachmentLabel("att05")}与${ledgerAttachmentLabel("att04")}，该收款方并无土建施工记录，请复核它是否属于建楼款。`;
-      }
-      return "ERR: " + msg;
+  // Only the whole ledger is checked against the solution. Never identify
+  // a mismatched row, even when all twelve entries have been marked.
+  function ledgerFeedback(total) {
+    if (!Object.keys(state.ledgerTags).length) {
+      return "ERR · 尚未核平。点「对照」，按凭证号查港务回函和水单。";
     }
-    return "ERR: 账目合计与分类仍有出入，请核对建楼与庇护两项金额是否分别等于 7.50 亿与 4.50 亿。";
+    if (Math.abs(total - 12) >= 0.001) {
+      return "ERR · 合计与 12 亿不符。在「对照」查跨期进出和并账。";
+    }
+    return "ERR · 合计相符，分类未核平。复查实际收款方和公对公凭证。";
   }
 
   function renderLedger(el) {
     const verified = state.unlocked.act2Verified;
+    const onRight = el.id === "paneBBody";
+    const opposite = onRight ? "paneA" : "paneB";
 
-    function totals() {
+    function sums() {
       let sumBuild = 0, sumBribe = 0, cntLegit = 0;
       LEDGER_ROWS.forEach((r) => {
         const t = state.ledgerTags[r.id];
@@ -47,7 +25,10 @@
         else if (t === "BRIBE") sumBribe += r.amt;
         else if (t === "LEGIT") cntLegit += 1;
       });
-      const sumTotal = sumBuild + sumBribe;
+      return {sumBuild, sumBribe, sumTotal: sumBuild + sumBribe, cntLegit};
+    }
+    function totals() {
+      const {sumBuild, sumBribe, sumTotal, cntLegit} = sums();
       return `<span>
             建楼:<strong style="color:#84d6f5;">${sumBuild.toFixed(2)}亿</strong> ｜
             庇护/暗股:<strong style="color:#f0a875;">${sumBribe.toFixed(2)}亿</strong> ｜
@@ -70,7 +51,7 @@
           ${sourceLinks([["att07","备忘与存根"],["eq18f","股东签章页"],["alert18f","端口告警"],["dossier","对照手记"]])}
         </section>` : ""}
         <div class="vt-cmdbar ledger-totals">${totals()}</div>
-        <div style="font-size:12px;margin:6px 0;color:#b8c8d4">无需计入的行可留空。<span class="ledger-help">选行后按 1–4，按 4 记作已核空项。↑ ↓ 换行。</span></div>
+        <div style="font-size:12px;margin:6px 0;color:#b8c8d4">点「对照」查凭证。无需计入的行可留空。<span class="ledger-help">选行后按 1–4，按 4 记作已核空项。↑ ↓ 换行。</span></div>
         <div class="ascii-head ledger-heading"><span>日期 / 金额</span><span>往来单位 / 摘要</span><span>标记 / 凭证</span></div>
         ${LEDGER_ROWS.map((r, i) => `<div class="ascii-row ledger-row" data-lidx="${i}">
           <span>${esc(r.dt)}<strong>${r.amt.toFixed(2)} 亿</strong></span>
@@ -80,6 +61,7 @@
         <div class="ascii-action ledger-actions">
           <div class="ledger-feedback" role="alert" hidden></div>
           <div class="ledger-active" aria-live="polite"></div>
+          <div class="compare-tip">${LEDGER_ATTACHMENTS.length} 份附件 · 上下滚动查看</div>
           <div class="ledger-tags">
             <button type="button" class="vt-btn" data-set-tag="BUILD" ${verified ? "disabled" : ""}>1 建楼</button>
             <button type="button" class="vt-btn amb" data-set-tag="BRIBE" ${verified ? "disabled" : ""}>2 庇护/暗股</button>
@@ -91,23 +73,28 @@
             <button type="button" class="vt-btn" data-step="1">下笔</button>
             <button type="button" class="vt-btn" data-compare-toggle aria-expanded="false">对照</button>
             <button type="button" class="vt-btn" data-role="clip-ledger">摘录</button>
-          <button type="button" class="vt-btn ok" data-role="verify-ledger" ${verified ? "disabled" : ""}>${verified ? "已核平" : "F8 核验"}</button>
+            <button type="button" class="vt-btn ok" data-role="verify-ledger" ${verified ? "disabled" : ""}>${verified ? "已核平" : "F8 核验"}</button>
           </div>
           <div class="compare-tray" hidden>
-          ${["att01", "att02", "att03", "att05"].map(aid => `<button type="button" class="vt-btn ${state.splitOpen && state.paneB === aid ? "on" : ""}" data-cmp-att="${aid}">⇄ ${esc(ledgerAttachmentLabel(aid))}</button>`).join("")}
+            ${LEDGER_ATTACHMENTS.map(({id}) => `<button type="button" class="vt-btn" aria-pressed="${state.splitOpen && state[opposite] === id}" data-cmp-att="${id}">⇄ ${esc(ledgerAttachmentLabel(id))}</button>`).join("")}
           </div>
         </div>
       </div>
     `;
     const tray = el.querySelector(".compare-tray");
+    const actions = el.querySelector(".ledger-actions");
     const toggle = el.querySelector("[data-compare-toggle]");
     const setTray = open => {
       tray.hidden = !open;
+      if (open) {
+        const room = actions.getBoundingClientRect().top - el.getBoundingClientRect().top - 6;
+        tray.style.setProperty("--compare-room", Math.max(56, room) + "px");
+      }
       toggle.setAttribute("aria-expanded", String(open));
       toggle.textContent = open ? "收起" : "对照";
     };
     toggle.addEventListener("click", () => setTray(tray.hidden));
-    el.querySelector(".ledger-actions").addEventListener("keydown", e => {
+    actions.addEventListener("keydown", e => {
       if (e.key === "Escape" && !tray.hidden) { setTray(false); toggle.focus(); e.stopPropagation(); }
     });
     const rows = el.querySelectorAll("[data-lidx]");
@@ -136,7 +123,7 @@
       if (reveal && el.clientHeight) {
         const box = rows[state.ledgerSelIdx].getBoundingClientRect();
         const top = el.getBoundingClientRect().top + 8;
-        const bottom = el.querySelector(".ledger-actions").getBoundingClientRect().top - 8;
+        const bottom = actions.getBoundingClientRect().top - 8;
         if (box.bottom > bottom) el.scrollTop += box.bottom - bottom;
         else if (box.top < top) el.scrollTop -= top - box.top;
       }
@@ -174,16 +161,14 @@
     el.querySelectorAll("[data-cmp-att]").forEach((btn) => btn.addEventListener("click", () => {
       const aid = btn.getAttribute("data-cmp-att");
       tone("click");
-      state.paneB = aid; state.seen[aid] = true; state.splitOpen = true;
-      if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
-        mobilePaneTab = "b";
-        saveState(); renderAll();
-        setStatus(`已在「对照」页签打开${ledgerAttachmentLabel(aid)}，点顶部「主栏」页签切回账本（标记进度保留）。`, "ok");
-      } else {
-        mobilePaneTab = "a";
-        saveState(); renderAll();
-        setStatus(`已在右侧比对栏固定${ledgerAttachmentLabel(aid)}，左侧主表可继续逐笔标记。`, "ok");
-      }
+      state[opposite] = aid; state.seen[aid] = true; state.splitOpen = true;
+      const narrow = window.matchMedia("(max-width: 960px)").matches;
+      mobilePaneTab = narrow && !onRight ? "b" : "a";
+      saveState(); renderAll();
+      const label = ledgerAttachmentLabel(aid);
+      setStatus(narrow
+        ? `已打开${label}，点「${onRight ? "对照" : "主栏"}」切回账本。`
+        : `已在${onRight ? "左" : "右"}栏打开${label}，可继续逐笔标记。`, "ok");
     }));
     const vbtn = el.querySelector('[data-role="verify-ledger"]');
     if (vbtn && !verified) {
@@ -202,10 +187,9 @@
           el.scrollTop = 0;
           setStatus("12.00 亿资金穿透核平（7.50 亿建楼 / 4.50 亿庇护暗股）；已解封 \\05_18F_SHADOW 目录。", "ok");
         } else {
-          state.ledgerErr = getLedgerConflictHint();
-          state.ledgerSelIdx = LEDGER_ROWS.findIndex(r => (state.ledgerTags[r.id] || "NONE") !== r.truth);
+          state.ledgerErr = ledgerFeedback(sums().sumTotal);
           tone("err"); syncLedger();
-          setStatus("已定位首笔冲突，其他标记已保留。", "err");
+          setStatus("账目未核平，已保留所选行和全部标记。", "err");
         }
       });
     }
