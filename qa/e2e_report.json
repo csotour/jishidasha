@@ -1,11 +1,16 @@
 {
-  "passed": 85,
-  "total": 85,
+  "passed": 104,
+  "total": 104,
   "results": [
     {
       "name": "01_initial_load_images",
       "pass": true,
       "detail": "{'total': 2, 'loaded': 2}"
+    },
+    {
+      "name": "01a_boot_kst_raid_modem_glossary_visible",
+      "pass": true,
+      "detail": ""
     },
     {
       "name": "01b_boot_overlay_1994_and_dialup_enter",
@@ -38,9 +43,24 @@
       "detail": ""
     },
     {
+      "name": "03e_r_units_visible_in_plc_and_diagram",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "03f_plc_and_power_glossary_visible_r_kept",
+      "pass": true,
+      "detail": "{'plcVisible': True, 'rKept': True, 'powerVisible': True}"
+    },
+    {
       "name": "03c_plc_measurement_needs_matching_floor_and_old_mount_survives",
       "pass": true,
       "detail": "{'oldMount': True, 'draft': True, 'stale': True, 'wrongFloor': True, 'editClears': True, 'wrongMeasure': True, 'badCard': True, 'double': True, 'mixed': True}"
+    },
+    {
+      "name": "03d_mount_advances_past_midnight_to_interview",
+      "pass": true,
+      "detail": ""
     },
     {
       "name": "04_act1_cctv17_frames_and_gain",
@@ -58,9 +78,24 @@
       "detail": ""
     },
     {
+      "name": "05c_act2_f1_two_level_rule_hints_no_answer_rows",
+      "pass": true,
+      "detail": "{'rule': True, 'attachments': True, 'bridge': True, 'third': True, 'noAnswerRows': True}"
+    },
+    {
+      "name": "05d_hint_history_tabs_default_review_future_and_strict_reset",
+      "pass": true,
+      "detail": "{'defaultCurrent': True, 'history': True, 'futureHidden': True, 'clockReview': True, 'levelReset': True, 'strictCap': True, 'strictReset': True}"
+    },
+    {
+      "name": "05e_ledger_scope_plain_labels_optional_terms_no_progress_change",
+      "pass": true,
+      "detail": "{'scope': True, 'labels': True, 'opened': True, 'untouched': True, 'terms': True, 'neutral': True}"
+    },
+    {
       "name": "06_act2_all_attachments_hardcore_ledger_12b_verify",
       "pass": true,
-      "detail": "{'keyTag': True, 'allAttOpen': True, 'noLedgerSpoiler': True, 'noKeywordBlindSplit': True, 'readableRows': True, 'cmpLabelsOk': True, 'cmpOk': True, 'noProbe': True, 'stable': True, 'sameTotal': True, 'opened': True}"
+      "detail": "{'keyTag': True, 'allAttOpen': True, 'noLedgerSpoiler': True, 'noKeywordBlindSplit': True, 'ruleCopy': True, 'readableRows': True, 'cmpLabelsOk': True, 'cmpOk': True, 'noProbe': True, 'stable': True, 'targetedHint': True, 'strictKept': True, 'mixed': True, 'zeroBuild': True, 'zeroBribe': True, 'reversed': True, 'sameTotal': True, 'opened': True}"
     },
     {
       "name": "06b_shadow_clock_after_trace_log",
@@ -138,6 +173,11 @@
       "detail": ""
     },
     {
+      "name": "11e_dispatch_funds_temperature_and_pulse",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "12_act4_unselected_hard_reject",
       "pass": true,
       "detail": ""
@@ -161,6 +201,16 @@
       "name": "13b_full_wire_blocked_until_new_gates_pass",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "13b2_wire_before_timeline_keeps_dispatch_blocked",
+      "pass": true,
+      "detail": "{'partial': True, 'blocked': True}"
+    },
+    {
+      "name": "13c1_seconds_validated_on_submit_and_restore",
+      "pass": true,
+      "detail": "{'saved': True, 'rejected': True}"
     },
     {
       "name": "13c_coconspirator_timeline_slowclock_wrong_pair_reject_simultaneous_pass",
@@ -340,7 +390,7 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 471, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 545, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",
@@ -426,6 +476,51 @@
       "name": "43_v391_redteam_polish_guards",
       "pass": true,
       "detail": "{'hasUrgency': True, 'neutralOpen': True, 'paperBtnStyled': True, 'noLeftBar': True, 'stdHasCopy': True, 'strictNoCopy': True}"
+    },
+    {
+      "name": "44_bad_cursor_render_and_storage_failure_preserve_original",
+      "pass": true,
+      "detail": "{'indices': True, 'render': True, 'quota': True}"
+    },
+    {
+      "name": "44b_corrupt_local_cursor_resets_without_losing_progress",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "45_ledger_evidence_order_and_36_single_changes",
+      "pass": true,
+      "detail": "{'verified': True, 'amounts': True, 'purchases': True, 'before': True, 'hidden': True, 'untouched': True, 'refused': True}"
+    },
+    {
+      "name": "45b_mobile_ledger_tray_and_large_font_320",
+      "pass": true,
+      "detail": "{'normal': {'readable': True, 'clearance': [29.59375, 7.6875], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 2, 'top': 762, 'after': 762}, 'large': {'readable': True, 'clearance': [9.0625, 7.703125], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 2, 'top': 927, 'after': 927}}"
+    },
+    {
+      "name": "45b_mobile_ledger_tray_and_large_font_360",
+      "pass": true,
+      "detail": "{'normal': {'readable': True, 'clearance': [109.734375, 8], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 4, 'top': 712, 'after': 712}, 'large': {'readable': True, 'clearance': [80.90625, 7.859375], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 4, 'top': 865, 'after': 865}}"
+    },
+    {
+      "name": "45b_mobile_ledger_tray_and_large_font_390",
+      "pass": true,
+      "detail": "{'normal': {'readable': True, 'clearance': [285.359375, 8], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 5, 'top': 659, 'after': 659}, 'large': {'readable': True, 'clearance': [257.390625, 8], 'trayOk': True, 'closed': True, 'returned': True, 'visible': 5, 'top': 857, 'after': 857}}"
+    },
+    {
+      "name": "45c_final_page_and_console_clean",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "46_v395_attachment_groups_complete_original_names",
+      "pass": true,
+      "detail": "{'complete': True, 'trayMatch': True, 'directoryOrder': True, 'directoryGroups': True, 'names': True, 'catalogPresent': True, 'catalogDirs': ['\\\\00_INBOX', '\\\\01_OFFICIAL', '\\\\02_WITNESS', '\\\\03_RAW_LOGS', '\\\\04_ACT2_LEDGER', '\\\\00_ARCHIVE'], 'act1Sealed': True, 'active': 'ledger'}"
+    },
+    {
+      "name": "47_v395_recent_documents_dedup_and_reading_state",
+      "pass": true,
+      "detail": "{'cappedUnique': True, 'excludes': True, 'listed': True, 'stateKept': True, 'scrollKept': True, 'currentExcluded': True}"
     }
   ]
 }

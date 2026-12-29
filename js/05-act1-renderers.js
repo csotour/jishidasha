@@ -15,14 +15,16 @@
     el.dataset.currentDoc = id;
     if (STATIC_DOCS[id]) {
       const d = STATIC_DOCS[id];
+      const financeDoc = ["att01", "att02", "att03", "att04", "att05", "att07", "att08", "eq18f"].includes(id);
       el.innerHTML = `
         <article class="sheet ${d.cls}">
           <div class="sheet-hdr">
             <span>${esc(d.metaL)}</span>
             ${d.seal ? `<span class="red-stamp">${esc(d.seal)}</span>` : `<span>${esc(d.metaR || "")}</span>`}
+            ${financeDoc ? LEDGER_TERMS_BUTTON : ""}
           </div>
           <h1>${esc(d.title)}</h1>
-          ${d.body.map((b, i) => (b.startsWith("<div") ? b : `<p${id === "js_note" && b.includes("本地打印队列残存记录") ? " data-print-queue" : ""}>${b}</p>`) +
+          ${documentParagraphs(d).map((b, i) => (b.startsWith("<div") ? b : `<p${id === "js_note" && b.includes("本地打印队列残存记录") ? " data-print-queue" : ""}>${b}</p>`) +
             (id === "js04" && i === 0 && !(state.splitOpen && state.paneB === "js01" && innerWidth > 960) ? sourceLinks([["js01", "对照东海署初查简报"]]) : "")).join("")}
           ${id === "js_note" && state.unlocked.eastSynced ? sourceLinks([["js07", "对照门禁原表"]]) : ""}
         </article>
@@ -183,8 +185,9 @@
           ${BP_LAYERS.map(b => `<button class="vt-btn" type="button" data-level="${b.id}" aria-pressed="${b.id === f.id}">${esc(b.label.split(" ")[0])}</button>`).join("")}
         </div>
         <div class="diagram-info" aria-live="polite" style="border-top:1px dashed #2c4152; padding-top:8px; color:#c8d8e4; font-size:13px;">
-          [${esc(f.label)}] 标高 ${esc(f.elev)} | 圈数 ${esc(f.rev)} — ${esc(f.note)}
+          [${esc(f.label)}] 标高 ${esc(f.elev)} | 圈数（R） ${esc(f.rev)} — ${esc(f.note)}
         </div>
+        <div class="diagram-r-note" tabindex="0" title="R 是 revolutions，表示卷扬圈数；本机一圈为 2m" style="font-size:11.5px;color:#9ab0c2;margin-top:5px;">R＝卷扬圈数；1 圈＝2m。</div>
       </div>
     `;
     el.querySelector("[data-diagram-zoom]").addEventListener("click", () => {
@@ -208,7 +211,7 @@
           rect.setAttribute("stroke-width", active ? "1.8" : "1");
         });
         pane.querySelectorAll("[data-level]").forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.level === layer.id)));
-        pane.querySelector(".diagram-info").textContent = `[${layer.label}] 标高 ${layer.elev} | 圈数 ${layer.rev} — ${layer.note}`;
+        pane.querySelector(".diagram-info").textContent = `[${layer.label}] 标高 ${layer.elev} | 圈数（R） ${layer.rev} — ${layer.note}`;
       }
       saveState();
     }));
@@ -223,6 +226,7 @@
           <span>PLC：ELEV_C_EAST（C=2.00m/圈 · 20 脉冲/圈）</span>
           <span>时基：+11m (KST)</span>
         </div>
+        <div class="log-tip" data-glossary="plc" title="Programmable Logic Controller，此处指电梯控制器">PLC＝电梯控制器。</div>
         <form data-role="plc-form">
           <div class="prompt-line">
             <span style="color:${mounted ? "#6be088" : "#e2b04a"};">PLC-CMD&gt;</span>
@@ -245,7 +249,8 @@
           ${sourceLinks([["js12","井道现场"],["cctv17","17F 外景"],["js_kang_log","老姜的暗访残页"]])}
         </section>` : ""}
         <div data-plc-error role="alert">${esc(state.plcErr)}</div>
-        <div class="ascii-head log-heading">${esc(pad("原始表显", 10) + pad("校准(+11m)", 12) + pad("路径", 10) + pad("圈数", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
+        <div class="ascii-head log-heading">${esc(pad("原始表显", 10) + pad("校准(+11m)", 12) + pad("路径", 10) + pad("圈数(R)", 8) + pad("高差", 18) + pad("载荷", 8) + "标记")}</div>
+        <div class="plc-r-note" tabindex="0" title="R 是 revolutions，表示卷扬圈数；本机一圈为 2m" style="font-size:11.5px;color:#b8c8d4;margin:3px 0;">R＝卷扬圈数，1 圈＝2m。</div>
         ${ELEV_ROWS.map((r, i) => {
           const kst = shiftTime(r.slow, 11);
           const clipped = state.clips.some((c) => c.id === `elev_${i}`);
@@ -344,6 +349,7 @@
           <span>PWR_380V_RF（变电所馈线）</span>
           <span>时基：KST</span>
         </div>
+        <div class="log-tip" data-glossary="power" title="吊篮载荷与卷扬状态读法">WINCH_DOWN_80S／WINCH_UP_80S＝下降／上升 80 秒。BRAKE_HOLD_100S＝制动保持 100 秒。LOAD_DROP＝载荷骤降。</div>
         <div class="svg-box">
           <svg viewBox="0 0 640 218" role="img" aria-label="380V 电流波形">
             <rect width="640" height="218" fill="#04080b"/>

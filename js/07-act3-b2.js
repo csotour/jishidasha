@@ -30,7 +30,7 @@
     `;
     el.querySelector('[data-role="play-morse"]').addEventListener("click", playMorsePulse);
     el.querySelector('[data-role="clip-pulse"]').addEventListener("click", () => {
-      addClip("b2_pulse", "B2_LOOP_PULSE.raw", "脉冲: ---.. ..--- ---.. ..--- / ..--- ----- ....- (02:50 KST, B2 温感 -11°C)");
+      addClip("b2_pulse", "B2_LOOP_PULSE.raw", "02:50 KST 脉冲: ---.. ..--- ---.. ..--- / ..--- ----- ....- （02:36 KST 温感 −11°C）");
     });
   }
 

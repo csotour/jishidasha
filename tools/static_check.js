@@ -36,7 +36,7 @@ const jsRefs = [...html.matchAll(/<script[^>]+src="(js\/[^"?]+)(?:\?[^"]*)?"><\/
 const expectedModules = [
   'js/01-constants-data.js', 'js/02-state-save.js', 'js/03-audio.js', 'js/04-filesystem.js',
   'js/05-act1-renderers.js', 'js/06-act2-ledger.js', 'js/07-act3-b2.js', 'js/08-dispatch-endings.js',
-  'js/09-shell-wiring.js', 'js/10-boot.js'
+  'js/09-shell-wiring.js', 'js/index-reader.js', 'js/10-boot.js'
 ];
 if (!cssRefs.includes('css/style.css') || JSON.stringify(jsRefs) !== JSON.stringify(expectedModules)) {
   errors.push(`Module layout mismatch: css=${cssRefs} js=${jsRefs}`);
@@ -51,7 +51,7 @@ const js = jsSources.map(({ code }) => code).join('\n');
 try { new vm.Script(js, { filename: 'jishi-merged-modules.js' }); } catch (e) { errors.push(`Merged lexical scope: ${e.message}`); }
 const combined = html + '\n' + css + '\n' + js;
 const staleVersionRefs = [...html.matchAll(/(?:href|src)="(?:css|js)\/[^"?]+\?v=([^"]+)"/g)]
-  .map((m) => m[1]).filter((v) => v !== '3.9.2');
+  .map((m) => m[1]).filter((v) => v !== '3.9.5');
 if (staleVersionRefs.length) errors.push(`Stale ?v= refs: ${staleVersionRefs.join(', ')}`);
 if (/\.dispatch-receipt\s*\{[^}]*border-left\s*:/i.test(css)) {
   errors.push('AI-callout left border detected on .dispatch-receipt');

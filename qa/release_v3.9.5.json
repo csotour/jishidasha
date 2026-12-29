@@ -1,0 +1,86 @@
+{
+  "package": {
+    "version": "3.9.5",
+    "filename": "jishidasha-qiandao-v3.9.5.zip",
+    "bytes": 4833945,
+    "sha256": "3e259a3aa838b9226c49620a6b92518cc08ba7cefb6fed4c2f613935a5caee5a",
+    "files": 49,
+    "refs": 12,
+    "passed": 104,
+    "must_fix": 0
+  },
+  "browser": "Microsoft Edge, desktop and emulated touch",
+  "verification": {
+    "jnormal": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 645 645",
+      "PASS inferred ledger from receipts, payments, bank and registry 390 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 390 02:41 204 204248",
+      "PASS 390 3.9.5 standard fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 234 234",
+      "PASS inferred ledger from receipts, payments, bank and registry 1366 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 1366 02:41 204 204248",
+      "PASS 1366 3.9.5 standard fresh through C",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "jstrict": [
+      "PASS history / reopen 390 959 959",
+      "PASS paired events 390 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 390 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 390 645 645",
+      "PASS inferred ledger from receipts, payments, bank and registry 390 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 390 02:41 204 204248",
+      "PASS 390 3.9.5 strict fresh through C",
+      "PASS history / reopen 1366 629 629",
+      "PASS paired events 1366 ['19:50', '20:49'] ['20:01', '21:00'] [11, 11]",
+      "PASS matched unregistered stop 1366 20.50R 12M",
+      "PASS sticky tools, stable elements and comparison 1366 234 234",
+      "PASS inferred ledger from receipts, payments, bank and registry 1366 {0: 'BUILD', 1: 'LEGIT', 2: 'BUILD', 4: 'BUILD', 5: 'LEGIT', 6: 'BRIBE', 7: 'BRIBE', 8: 'BRIBE'}",
+      "PASS matched card and pulse chart; computed B2 code 1366 02:41 204 204248",
+      "PASS 1366 3.9.5 strict fresh through C",
+      "PASS strict desktop save on phone, switches, eligibility, reload",
+      "PASS 1366 3.8 standard fresh through C",
+      "PASS same URL v3.8 -> v3.9 with both documents open",
+      "PASS migrated early",
+      "PASS migrated ledger",
+      "PASS migrated ghost",
+      "PASS migrated signed",
+      "PASS migrated C"
+    ],
+    "jsave": [
+      "PASS 1440x900: legacy migration, evidence, dispatch, notes and save round trips",
+      "PASS 390x844: legacy migration, evidence, dispatch, notes and save round trips"
+    ],
+    "ledger": [
+      "PASS 320x568 v3.9.2 ledger, terms, correction and notebook",
+      "PASS 360x640 v3.9.2 ledger, terms, correction and notebook",
+      "PASS 390x844 v3.9.2 ledger, terms, correction and notebook",
+      "PASS 1366x820 v3.9.2 ledger, terms, correction and notebook"
+    ],
+    "iframe": [
+      "PASS jishi 1366 768 iframe, relative resources and opening",
+      "PASS jishi 390 844 iframe, relative resources and opening"
+    ],
+    "upgrade": [
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.5 1366",
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.5 390"
+    ],
+    "tabs": [
+      "PASS jishi older-first",
+      "PASS jishi newer-first",
+      "PASS jishi stale-write",
+      "PASS jishi quota"
+    ]
+  }
+}

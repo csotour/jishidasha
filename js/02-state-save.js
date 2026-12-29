@@ -77,6 +77,7 @@
     boardMode: "drag",
     boardEditLinkId: null,
     seen: { js04: true, js01: true },
+    recentDocs: ["js04"], starDocs: [],
     largeFont: false,
     eyeCare: false,
     humOn: false,
@@ -127,7 +128,14 @@
     }
   }
 
-  function hydrate(raw) {
+  // Dispatch compares minutes. Only discard seconds after validating the entire time.
+  function timelineMinute(value) {
+    const time = normWide(typeof value === "string" ? value : "").replace(/\s+/g, "");
+    const match = time.match(/^([01]?\d|2[0-3]):?([0-5]\d)(?::[0-5]\d)?$/);
+    return match ? `${match[1].padStart(2, "0")}:${match[2]}` : "";
+  }
+
+  function hydrate(raw, { importing = false } = {}) {
     const p = raw && typeof raw === "object" ? raw : {};
     const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
     const str = (v, fb = "", max = 200) => typeof v === "string" ? v.slice(0, max) : fb;
@@ -149,12 +157,17 @@
     }
     s.eastDraftOffset = Number.isFinite(p.eastDraftOffset) ? Math.max(-20, Math.min(20, Math.round(p.eastDraftOffset))) : 0;
     if (s.unlocked.eastSynced) s.eastDraftOffset = 11;
-    s.accSelIdx = Number.isFinite(p.accSelIdx) ? Math.max(0, Math.min(ACCESS_ROWS.length - 1, p.accSelIdx)) : 0;
-    s.elevSelIdx = Number.isFinite(p.elevSelIdx) ? Math.max(0, Math.min(ELEV_ROWS.length - 1, p.elevSelIdx)) : 0;
-    s.pwrSelIdx = Number.isFinite(p.pwrSelIdx) ? Math.max(0, Math.min(PWR_ROWS.length - 1, p.pwrSelIdx)) : 1;
-    s.ledgerSelIdx = Number.isFinite(p.ledgerSelIdx) ? Math.max(0, Math.min(LEDGER_ROWS.length - 1, p.ledgerSelIdx)) : 0;
+    // Missing fields in early saves and damaged local cursors use the defaults.
+    // An explicit import with an invalid cursor must leave the current file intact.
+    for (const [key, length] of Object.entries({
+      accSelIdx: ACCESS_ROWS.length, elevSelIdx: ELEV_ROWS.length,
+      pwrSelIdx: PWR_ROWS.length, ledgerSelIdx: LEDGER_ROWS.length, cctvFrame: 3
+    })) {
+      if (p[key] === undefined) continue;
+      if (Number.isInteger(p[key]) && p[key] >= 0 && p[key] < length) s[key] = p[key];
+      else if (importing) throw new Error("index");
+    }
     s.bpFocus = BP_LAYERS.some((b) => b.id === p.bpFocus) ? p.bpFocus : "12F";
-    s.cctvFrame = Number.isFinite(p.cctvFrame) ? Math.max(0, Math.min(2, Math.round(p.cctvFrame))) : 1;
     s.cctvGain = !!p.cctvGain;
     if (p.ledgerTags && typeof p.ledgerTags === "object") {
       LEDGER_ROWS.forEach((r) => {
@@ -172,14 +185,11 @@
     s.b2LockTime = str(p.b2LockTime, "", 24);
     s.b2LockBy = str(p.b2LockBy, "", 24);
     s.b2Err = str(p.b2Err, "", 400);
-    const validCards = ["c1", "c2", "c3", "c4", "c5", "c6"];
-    const normHm = (v) => {
-      const s = normWide(typeof v === "string" ? v : "").replace(/\s+/g, "");
-      const m = s.match(/^(\d{1,2}):?(\d{2})(?::\d{2})?$/);
-      return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
-    };
     if (p.timelineKst && typeof p.timelineKst === "object") {
-      ["c1", "c2", "c3", "c4", "c5", "c6"].forEach((k) => { s.timelineKst[k] = normHm(p.timelineKst[k]) || str(p.timelineKst[k], "", 8); });
+      for (const key of Object.keys(s.timelineKst)) {
+        const draft = p.timelineKst[key];
+        s.timelineKst[key] = timelineMinute(draft) || (typeof draft === "string" && draft.length <= 8 ? draft : "");
+      }
     } else if (p.timelineSlots && typeof p.timelineSlots === "object") {
       ["s1", "s2", "s3", "s4", "s5", "s6"].forEach((k, i) => {
         const legacy = { s1: "c1", s2: "c2", s3: "c3", s4: "c4", s5: "c5", s6: "c6" };
@@ -292,6 +302,10 @@
         ["signatory", "shareRight"].includes(key) ? s.unlocked.act2Sealed : s.unlocked.timelineVerified;
       s[key] = old && approved ? answer : str(p[key], "", 32);
     }
+    const readIds = ids => [...new Set((Array.isArray(ids) ? ids : []).filter(id =>
+      typeof id === "string" && Object.hasOwn(s.seen, id) && s.seen[id]))];
+    s.starDocs = readIds(p.starDocs);
+    s.recentDocs = readIds(p.recentDocs || [s.paneA, s.paneB]).slice(0, 9);
     if (old && !s.unlocked.mounted12M && !s.seen.js09) s.bpFocus = "12F";
     for (const id of [s.paneA, s.paneB]) {
       if (["js02", "js_press", "js_memo"].includes(id)) s.seen[id] = true;

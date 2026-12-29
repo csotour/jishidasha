@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual">
-<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2 ｜ 游戏 v3.9.2</title>
-<meta name="application-version" content="3.9.2">
+<title>济世大厦 — 东海档案 Ⅱ // JISE-NET v3.2 ｜ 游戏 v3.9.5</title>
+<meta name="application-version" content="3.9.5">
 <meta name="description" content="约好十点交底。九点四十五，他的工牌刷开了会议室的门。十点一刻，他被发现死在楼下。1997 年 IMF 求援之夜，距报社查封只剩六小时，你接通了一块从济世大厦机房硬拔下来的只读镜像盘。">
 <meta name="theme-color" content="#0b1a12">
 <meta property="og:type" content="website">
@@ -13,17 +13,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="海报_竖.jpeg">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070d09'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%234be878' stroke-width='2'/%3E%3Crect x='6' y='6' width='20' height='6' fill='%23000080'/%3E%3Ccircle cx='23' cy='9' r='1.6' fill='%23d9463e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='9' font-weight='bold' fill='%234be878' text-anchor='middle'%3E97%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=3.9.2">
+<link rel="stylesheet" href="css/style.css?v=3.9.5">
 </head>
 <body class="crt">
 
 <header class="tui-top">
   <div class="tui-top-l">
     <button type="button" class="fkey mob-only" id="btnMobDir">[目录]</button>
+    <button type="button" class="fkey" data-case-index title="查已阅原件、最近记录和收藏">[查卷]</button>
     <span class="tui-host">JISE-NET v3.2</span>
     <span class="tui-sig hide-sm">RAID1:只读</span>
     <span class="tui-sig" id="tbClock">东翼:原始</span>
-    <span class="tui-sig ok" id="tbLedger" style="display:none;">| 12亿:已平</span>
+    <span class="tui-sig ok" id="tbLedger" style="display:none;">| 12亿:已查清</span>
     <span class="tui-sig cold" id="tbTemp" style="display:none;">| B2:-11℃</span>
     <span class="tui-sig alert" id="tbTrace" style="display:none;">[18F回溯中]</span>
     <span class="win-ctrl hide-sm"><span>_</span><span>□</span><button type="button" id="btnWinClose" title="关闭窗口" style="width:16px;height:14px;line-height:11px;padding:0;background:var(--win-face);color:#000;font-family:var(--mono);font-size:10px;font-weight:700;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #404040;border-bottom:1px solid #404040;cursor:pointer;">×</button></span>
@@ -53,6 +54,10 @@
     </form>
     <div class="dir-scroll" id="treeBox"></div>
     <div class="dir-foot">
+      <details class="recent-files" id="recentFiles" hidden>
+        <summary>最近看过 (<span id="recentCount">0</span>)</summary>
+        <div class="recent-list" id="recentList"></div>
+      </details>
       <button type="button" id="btnFootNote">DRAFT_1121.TXT (<span id="clipCount">0</span> 摘录)</button>
     </div>
   </aside>
@@ -109,7 +114,7 @@
       <div id="localSaveAlert" role="alert" hidden style="font-size:13px;color:#8a1800;margin-bottom:8px;">
         <span></span> <button type="button" class="vt-btn" id="reloadLatest">载入本机最新进度</button>
       </div>
-      <div id="saveErr" style="font-size:12px; color:#a80000; margin-bottom:8px;"></div>
+      <div id="saveErr" role="alert" style="font-size:12px; color:#a80000; margin-bottom:8px;"></div>
       <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px;">
         <span style="font-size:11px; color:#444; margin-right:auto;">东海档案 Ⅱ《济世大厦》 · Bobby</span>
         <button type="button" class="vt-btn" id="btnCloseSave">关闭</button>
@@ -148,6 +153,8 @@
     <div class="boot-line">三年半后的今晚，报社收到一只牛皮纸箱。箱盖里夹着半张铅笔条。</div>
     <div class="boot-line amb">明晨 06:00　查封报社　／　还剩 6 小时 15 分</div>
     <div class="boot-line ok boot-link">&gt; RAID1 只读　ATDT 0391-532-1899　CONNECT 33600/ARQ/PPP</div>
+    <div class="boot-line dim" data-glossary="boot-kst"><span title="Korea Standard Time">KST</span>＝韩国标准时间。</div>
+    <div class="boot-line dim" data-glossary="boot-media"><span title="两块盘内容同步，拔走一块仍有另一块">RAID1</span>＝两块内容同步的镜像盘，拔走一块仍有另一块；<span title="拨号上网设备，56K 是速度规格">56K MODEM</span>＝拨号上网设备／56K 为速度规格。</div>
     <div class="boot-line ok" id="bootP1Line" style="display:none; margin-bottom:12px; color:#8ef0a8;"></div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
       <div style="font-size:11px; color:#6b8773; line-height:1.7;">
@@ -170,6 +177,7 @@
       </span>
     </div>
     <div class="win-dlg-body">
+      <div id="hintStageTabs" role="tablist" aria-label="已解锁调查阶段" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;"></div>
       <div id="hintBody" style="font-size:12.5px; line-height:1.75; color:#000000; background:#ffffea; border-top:2px solid #808080; border-left:2px solid #808080; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; padding:10px 12px; margin-bottom:10px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <button type="button" class="vt-btn amb" id="btnHintNext">[下一级提示]</button>
@@ -177,6 +185,33 @@
         <button type="button" class="vt-btn" id="btnHintClose">关闭</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="ledgerTermsModal" role="dialog" aria-modal="true" aria-labelledby="ledgerTermsTitle">
+  <div class="modal-box">
+    <div class="win-dlg-bar"><span id="ledgerTermsTitle">记者手记 · 查账用语</span><span>7749</span></div>
+    <div class="win-dlg-body ledger-terms" tabindex="0">
+      <h2>钱付出去了吗？</h2>
+      <dl>
+        <dt>水单</dt><dd>银行办理收付款的单据。看日期、金额和收款人。</dd>
+        <dt>勾稽</dt><dd>把两份记录放在一起，逐笔看能不能对上。</dd>
+        <dt>借记通知</dt><dd>银行通知户主，一笔钱已经从账户里扣走。</dd>
+        <dt>并账</dt><dd>这笔钱已经算在另一笔款里。</dd>
+        <dt>核销</dt><dd>把旧账从账簿上划掉。光凭这条记录，看不出当天付过钱。</dd>
+        <dt>催缴</dt><dd>来信要求付款。有没有付，还得找付款凭证。</dd>
+        <dt>履约保函</dt><dd>一方没按合同办事时，由担保方按约赔付的书面保证。</dd>
+        <dt>信用证</dt><dd>银行承诺，卖方交齐符合约定的单据就付款。</dd>
+      </dl>
+      <h2>钱最后到了谁手里？</h2>
+      <dl>
+        <dt>过桥户</dt><dd>替人中转钱的账户。还得往下查它把钱转给了谁。</dd>
+        <dt>暗股</dt><dd>实际持有人藏在幕后，股份可能登记在别人名下。</dd>
+        <dt>分红</dt><dd>公司把赚到的钱分给股东。能分到钱，未必能签字管事。</dd>
+        <dt>质押</dt><dd>拿股份等作担保。还不上钱时，押出去的股份可能被卖掉。</dd>
+      </dl>
+    </div>
+    <button type="button" class="vt-btn" id="btnTermsClose">返回原处</button>
   </div>
 </div>
 
@@ -256,15 +291,16 @@
   <div class="rv-sub rv-letter">1987　“恩贞收”<br>1997　“只要把茶罐带出这栋楼，姐当年拼死抄下的底数就烧不掉了。”</div>
 </div>
 
-<script src="js/01-constants-data.js?v=3.9.2"></script>
-<script src="js/02-state-save.js?v=3.9.2"></script>
-<script src="js/03-audio.js?v=3.9.2"></script>
-<script src="js/04-filesystem.js?v=3.9.2"></script>
-<script src="js/05-act1-renderers.js?v=3.9.2"></script>
-<script src="js/06-act2-ledger.js?v=3.9.2"></script>
-<script src="js/07-act3-b2.js?v=3.9.2"></script>
-<script src="js/08-dispatch-endings.js?v=3.9.2"></script>
-<script src="js/09-shell-wiring.js?v=3.9.2"></script>
-<script src="js/10-boot.js?v=3.9.2"></script>
+<script src="js/01-constants-data.js?v=3.9.5"></script>
+<script src="js/02-state-save.js?v=3.9.5"></script>
+<script src="js/03-audio.js?v=3.9.5"></script>
+<script src="js/04-filesystem.js?v=3.9.5"></script>
+<script src="js/05-act1-renderers.js?v=3.9.5"></script>
+<script src="js/06-act2-ledger.js?v=3.9.5"></script>
+<script src="js/07-act3-b2.js?v=3.9.5"></script>
+<script src="js/08-dispatch-endings.js?v=3.9.5"></script>
+<script src="js/09-shell-wiring.js?v=3.9.5"></script>
+<script src="js/index-reader.js?v=3.9.5"></script>
+<script src="js/10-boot.js?v=3.9.5"></script>
 </body>
 </html>

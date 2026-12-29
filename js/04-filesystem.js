@@ -5,20 +5,34 @@
      ========================================================= */
   const LEDGER_ATTACHMENTS = [
     { id: "att01", name: "港务局回函与12M水单残页", ext: ".raw" },
-    { id: "att02", name: "购地与土建付款单（85–86）", ext: ".doc" },
     { id: "att03", name: "港务招标与海关水单", ext: ".fax" },
-    { id: "att04", name: "7749 跨期进出对账", ext: ".log" },
+    { id: "att02", name: "购地与土建付款单（85–86）", ext: ".doc" },
     { id: "att05", name: "壳公司工商底档", ext: ".doc" },
-    { id: "att06", name: "吴美善转交旧剪报", ext: ".idx" },
-    { id: "att_oh_int", name: "吴美善茶馆口述笔录", ext: ".txt" },
+    { id: "att04", name: "7749 跨期进出对账", ext: ".log" },
     { id: "att07", name: "车成勋调账与汇款单", ext: ".txt" },
-    { id: "att08", name: "离岸暗股催缴电传", ext: ".fax" }
+    { id: "att08", name: "离岸暗股催缴电传", ext: ".fax" },
+    { id: "att06", name: "吴美善转交旧剪报", ext: ".idx" },
+    { id: "att_oh_int", name: "吴美善茶馆口述笔录", ext: ".txt" }
   ];
+  const LEDGER_ATTACHMENT_GROUPS = [
+    { label: "查业务真伪", ids: ["att01", "att03"] },
+    { label: "查资金去向", ids: ["att02", "att05"] },
+    { label: "查跨期并账与后续往来", ids: ["att04", "att07", "att08"] },
+    { label: "人物与旧案旁证", ids: ["att06", "att_oh_int"] }
+  ];
+  function ledgerAttachmentGroup(id) {
+    return LEDGER_ATTACHMENT_GROUPS.find(group => group.ids.includes(id))?.label || "";
+  }
 
   function ledgerAttachmentLabel(id) {
     const item = LEDGER_ATTACHMENTS.find(item => item.id === id);
     // Only numbered attachments have a public code in the directory.
     return /^att\d+$/.test(id) ? item.name + "（" + id + "）" : item.name;
+  }
+
+  // The personal enclosure is indexed and readable together with the balanced ledger.
+  function documentParagraphs(doc) {
+    return state.unlocked.act2Verified && doc.afterLedger ? doc.body.concat(doc.afterLedger) : doc.body;
   }
 
   const NIGHT_NOTICES = ["js_press", "js02", "js_memo"];
@@ -168,12 +182,24 @@
     if (navHist.length > 40) navHist.shift();
     navPos = navHist.length - 1;
   }
+  const RECENT_EXCLUDED_IDS = new Set(["dossier", "board", "find", "dispatch", "endingView"]);
+  function rememberDocument(id) {
+    if (!id || RECENT_EXCLUDED_IDS.has(id) || !state.seen[id]) return;
+    // One extra slot keeps eight previous documents when the open pane is omitted.
+    state.recentDocs = [id, ...state.recentDocs.filter(x => x !== id)].slice(0, 9);
+  }
+  function recentDocumentIds() {
+    const available = getAvailableIds();
+    return state.recentDocs.filter(id => id !== state.paneA && !RECENT_EXCLUDED_IDS.has(id)
+      && state.seen[id] && available.has(id)).slice(0, 8);
+  }
   function openDoc(id) {
     if (!getAvailableIds().has(id)) return;
     tone("click");
     mobilePaneTab = "a";
     state.paneA = id;
     state.seen[id] = true;
+    rememberDocument(id);
     if (id === "kang94") recordPart2Note("kang94_read");
     document.getElementById("dirPane").classList.remove("open");
     noteOverlayClose("dirPane");
@@ -196,3 +222,68 @@
     navPos = next;
     openDoc(target);
   }
+
+// The catalogue is the source of public names and unlocks. Never index the answer
+// fields of a row, or attachments appended only after the ledger has balanced.
+function archiveLabel(id) {
+  return getCatalog().flatMap(g => g.items).find(it => it.id === id)?.name || "";
+}
+
+function archiveSnapshot(id) {
+  const source = document.createElement("div");
+  renderContent(source, id);
+  // Copy the public rendering, not the game controls or their event listeners.
+  const page = source.cloneNode(true);
+  const canvas = page.querySelector("canvas");
+  if (canvas) canvas.getContext("2d").drawImage(source.querySelector("canvas"), 0, 0);
+  page.querySelectorAll("button,input,select,textarea,[hidden],audio,video").forEach(n => n.remove());
+  page.querySelectorAll("*").forEach(n => {
+    for (const a of Array.from(n.attributes)) {
+      if (/^(id$|data-|on|tabindex|autofocus)/i.test(a.name)) n.removeAttribute(a.name);
+    }
+    n.classList.remove("doc-ref");
+  });
+  page.className = "ci-snapshot";
+  return page;
+}
+
+function reviewJishi() {
+  const records = [];
+  for (const [index, group] of getCatalog().entries()) {
+    const chapter = group.archive ? "1994 旧档" : index < 4 ? "第一幕" : index < 6 ? "第二幕" : "第三幕";
+    for (const it of group.items) {
+      if (!state.seen[it.id] || RECENT_EXCLUDED_IDS.has(it.id)) continue;
+      const doc = STATIC_DOCS[it.id];
+      const type = group.archive ? "旧档" : ledgerAttachmentGroup(it.id) ? "账本附件" :
+        ({".raw":"原始记录",".fax":"传真",".csv":"账表与采样",".log":"日志",".dwg":"图纸",".cam":"监控",".plc":"日志"})[it.ext] ||
+        (index === 2 ? "口述" : "文书");
+      const file = getPath(it.id).split("\\").pop();
+      const code = /^att\d+$/.test(it.id) ? it.id + " · " + file : file;
+      let text;
+      if (doc) {
+        const body = document.createElement("div");
+        body.innerHTML = documentParagraphs(doc).join(" ");
+        text = [doc.title, doc.metaL, doc.metaR, body.textContent].join(" ");
+      } else if (it.id === "ledger") {
+        text = LEDGER_ROWS.map(r => [r.id,r.dt,r.amt.toFixed(2),r.ref,r.desc,r.via].join(" ")).join(" ");
+      } else text = archiveSnapshot(it.id).textContent;
+      records.push({ id:it.id, title:it.name, code, chapter, type, text });
+    }
+  }
+  const u = state.unlocked;
+  openEvidenceIndex({
+    records, people:["车成勋","朴成日","金永浩","吴美善","老姜","徐明泽","具泰成","赵奉吉","文成哲","崔恩贞","李基哲","郑万秀","柳宰贤","韩在宇"],
+    heading: u.act3Sealed ? "终审与发稿" : u.act2Sealed ? "第三幕 · 夜班" : u.act1Sealed ? "第二幕 · 账本" : "第一幕 · 17F",
+    recent: () => state.recentDocs.slice(0,8), stars: state.starDocs, persist: saveState,
+    review(page, record) {
+      if (!getAvailableIds().has(record.id) || !state.seen[record.id]) return;
+      page.append(archiveSnapshot(record.id));
+      rememberDocument(record.id);
+      saveState();
+      renderRecentFiles();
+    }
+  });
+}
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-case-index]")) reviewJishi();
+});

@@ -115,6 +115,8 @@ def test_return():
 def exercise_ledger():
     page.wait_for_timeout(300)
     assert visible_in_desk("[data-role=verify-ledger]")
+    assert el(".ledger-scope").is_visible()
+    shot("ledger-start")
     first = el('[data-lidx="0"]').element_handle()
     if screen < 500:
         el('[data-step="1"]').tap()
@@ -261,6 +263,10 @@ def play(old=False, strict=False):
         assert not re.search("20[.]50|22:15|LOAD_DROP|12M|380V", doc("dossier"))
         assert "别处记的是几点" in text() and "朴成日" not in text()
         shot("notes")
+        hit(".tui-top [data-case-index]")
+        assert not page.locator('[data-record="ledger"],[data-record="js10"]').count()
+        assert not re.search(r"20[.]50|22:15|LOAD_DROP|12M|380V", el(".case-index").inner_text())
+        hit(".case-index header button")
         if screen < 500:
             el("#btnAudit").tap()
             assert el("#btnAuditMode").bounding_box()["height"] >= 44
@@ -385,6 +391,10 @@ def play(old=False, strict=False):
         el("#seal1SwipeTime").fill("2156")
     else:
         assert el("#seal1SwipeTime").input_value() == swipe[:5]
+        # A reader copying the timestamp again should not append it to the prefill.
+        hit("#seal1SwipeTime")
+        page.keyboard.insert_text(swipe[:5])
+        assert el("#seal1SwipeTime").input_value() == swipe[:5]
         hit("#btnSeal1")
         assert "退稿" in text()
         assert el('[data-claim=pressOrder]').evaluate("e=>e===document.activeElement")
@@ -437,7 +447,34 @@ def play(old=False, strict=False):
         hit("#btnSeal2")
         assert "退稿" in text()
         claim("shareRight","div" + pct)
+        before = top()
+        hit(".tui-top [data-case-index]")
+        assert page.locator(".ci-list [data-record]").count() > 8
+        hit('[data-view=recent]')
+        assert page.locator(".ci-list [data-record]").count() == 8
+        hit('[data-view=all]')
+        el('.case-index input').fill('att07')
+        el('.ci-filters select[aria-label="类型"]').select_option(label="账本附件")
+        el('.ci-filters select[aria-label="人物"]').select_option(label="车成勋")
+        el('.ci-filters select[aria-label="章节"]').select_option(label="第二幕")
+        shot("index")
+        hit('[data-record=att07]')
+        assert '19 日' in el('.ci-page').inner_text()
+        hit('.case-index [data-star]')
+        hit('.case-index [data-back]')
+        hit('.case-index [data-clear]')
+        hit('[data-record=ledger]')
+        assert page.locator('.ci-page .ledger-row').count() == 12
+        assert not page.locator('.ci-page button,.ci-page input').count()
+        shot("read-only-ledger")
+        hit('.case-index header button')
+        assert abs(before - top()) < 2
         page.reload()
+        hit('.tui-top [data-case-index]')
+        hit('.case-index [data-view=star]')
+        assert page.locator('.ci-list [data-record]').count() == 1 and el('[data-record=att07]').is_visible()
+        page.keyboard.press("Escape")
+        el(".case-index").wait_for(state="hidden")
         assert el("[data-claim=signatory]").input_value() == "具泰成"
         assert el("[data-claim=shareRight]").input_value() == "div15"
         assert el("[data-current]").bounding_box()["y"] < 350
@@ -471,6 +508,11 @@ def play(old=False, strict=False):
     hit("[data-scope=full]")
     hit("[data-toggle=fire]")
     hit("[data-toggle=wire]")
+    if not old:
+        hit(".tui-top [data-case-index]")
+        hit("[data-record=g06]")
+        assert el(".ci-page svg").is_visible()
+        hit(".case-index header button")
     if strict:
         assert not el("[data-role=copy-calibrated]").count()
         if screen > 500:
@@ -496,6 +538,8 @@ def play(old=False, strict=False):
         assert el(".tl-tools details").evaluate("e=>e.open")
     el('[data-tl-kst=c3]').fill("2154")
     if not old:
+        hit("[data-role=exec-dispatch]")
+        assert "【时序与分工核验】" in text() and "【外电稿原始凭证引用核验】" in text()
         claim("callProof","trunk")
         claim("liftProof","hold")
         hit("[data-role=verify-timeline]")
@@ -506,6 +550,7 @@ def play(old=False, strict=False):
     assert "已校准封存" in text()
     if not old:
         assert el('[data-review=timeReviewOpen]').get_attribute("aria-expanded")=="false"
+        assert "【时序与分工核验】" not in text() and "【外电稿原始凭证引用核验】" in text()
         hit('[data-review=timeReviewOpen]')
         assert el(".tl-tools details").evaluate("e=>e.open")
         hit('[data-wc-pick=equity]')
@@ -521,6 +566,7 @@ def play(old=False, strict=False):
         hit(f'[data-wc-set="{key}:{val}"]')
     hit("[data-role=verify-wire]")
     if not old:
+        assert "外电发稿拦截" not in text()
         assert el('[data-review=wireReviewOpen]').get_attribute("aria-expanded")=="false"
         hit('[data-review=wireReviewOpen]')
         assert el('[data-role=verify-wire]').is_disabled()
@@ -539,7 +585,7 @@ def play(old=False, strict=False):
         hit("#btnAudit")
         assert "[已录] 严格核查完成归档" in el("#auditBody").inner_text()
         assert "[已录] 未调提示完成发稿" in el("#auditBody").inner_text()
-    print("PASS", screen, "3.8" if old else "3.9.2", "strict" if strict else "standard", "fresh through C", flush=True)
+    print("PASS", screen, "3.8" if old else "3.9.5", "strict" if strict else "standard", "fresh through C", flush=True)
     page.context.close()
 
 
@@ -619,7 +665,7 @@ with sync_playwright() as pw:
                 shutil.copytree(ROOT / folder, path.parent / folder, dirs_exist_ok=True)
             shutil.copy2(ROOT / "index.html", path)
             page.reload()
-            assert "v3.9.2" in page.title()
+            assert "v3.9.5" in page.title()
             assert "法务" in text() and "物业" in el("#paneBBody").inner_text()
             assert not el("[data-doc=js02]").count()
             print("PASS same URL v3.8 -> v3.9 with both documents open",flush=True)

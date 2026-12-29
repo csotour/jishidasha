@@ -146,6 +146,18 @@ async def run_all():
             })()""")
             check("01_initial_load_images", img_info["total"] >= 2 and img_info["loaded"] == img_info["total"], str(img_info))
 
+            boot_terms = await cdp.js("""(() => {
+              const visible = !document.getElementById('bootOverlay').classList.contains('hidden');
+              const kst = document.querySelector('[data-glossary="boot-kst"]');
+              const media = document.querySelector('[data-glossary="boot-media"]');
+              const text = kst.textContent + media.textContent;
+              return visible && [kst, media].every(n => n.getClientRects().length > 0)
+                && text.includes('KST＝韩国标准时间')
+                && text.includes('两块内容同步的镜像盘，拔走一块仍有另一块')
+                && text.includes('56K MODEM＝拨号上网设备') && text.includes('56K 为速度规格');
+            })()""")
+            check("01a_boot_kst_raid_modem_glossary_visible", boot_terms)
+
             boot_ok = await cdp.js("""(() => {
               const vis = !document.getElementById('bootOverlay').classList.contains('hidden');
               document.getElementById('btnBootEnter').click();
@@ -247,6 +259,33 @@ async def run_all():
             })()""")
             check("03b_act1_plc_20_50R_41_00M_and_fullwidth_accepted", plc_suffix)
 
+            r_note = await cdp.js("""(() => {
+              openDoc('js10');
+              const plc = document.getElementById('paneABody').textContent;
+              const plcOk = plc.includes('圈数(R)') && plc.includes('R＝卷扬圈数，1 圈＝2m');
+              openDoc('js09');
+              document.querySelector('[data-level="14F"]').click();
+              const diagram = document.getElementById('paneABody').textContent;
+              return plcOk && diagram.includes('圈数（R）') && diagram.includes('R＝卷扬圈数；1 圈＝2m') && diagram.includes('22.10R');
+            })()""")
+            check("03e_r_units_visible_in_plc_and_diagram", r_note)
+
+            workbench_terms = await cdp.js("""(() => {
+              openDoc('js10');
+              const plc = document.querySelector('#paneABody [data-glossary="plc"]');
+              const plcVisible = plc?.getClientRects().length > 0 && plc.textContent.includes('PLC＝电梯控制器');
+              const rKept = document.getElementById('paneABody').textContent.includes('R＝卷扬圈数，1 圈＝2m');
+              openDoc('js11');
+              const power = document.querySelector('#paneABody [data-glossary="power"]');
+              const text = power?.textContent || '';
+              const powerVisible = power?.getClientRects().length > 0
+                && text.includes('LOAD_DROP＝载荷骤降') && !/22:15|死亡|摘录/.test(text)
+                && text.includes('WINCH_DOWN_80S／WINCH_UP_80S＝下降／上升 80 秒')
+                && text.includes('BRAKE_HOLD_100S＝制动保持 100 秒');
+              return {plcVisible, rKept, powerVisible};
+            })()""")
+            check("03f_plc_and_power_glossary_visible_r_kept", all(workbench_terms.values()), str(workbench_terms))
+
             cross_check = await cdp.js("""(() => {
               const mounted = state;
               const draft = hydrate({unlocked:{eastSynced:true}, plcCmd:'JS-0412 41.00M', plcAwaiting:true, plcFloor:'12'});
@@ -270,6 +309,14 @@ async def run_all():
               return checks;
             })()""")
             check("03c_plc_measurement_needs_matching_floor_and_old_mount_survives", all(cross_check.values()), str(cross_check))
+
+            interview = await cdp.js("""(() => {
+              openDoc('js06');
+              const date = '1997-11-22 00:25 KST';
+              return document.getElementById('footTime').textContent === date &&
+                document.querySelector('#paneABody .sheet-hdr').textContent.includes(date);
+            })()""")
+            check("03d_mount_advances_past_midnight_to_interview", interview)
 
             cctv_ok = await cdp.js("""(() => {
               document.querySelector('[data-doc="cctv17"]').click();
@@ -318,6 +365,84 @@ async def run_all():
             act2_open = await cdp.js("!!document.querySelector('[data-doc=\"ledger\"]') && document.getElementById('tbTemp').style.display === 'none' && !document.getElementById('tbTemp').textContent.includes('B2')")
             check("05b_act1_seal_unlock_act2_and_still_hides_b2_temp", act2_open)
 
+            # 05c. F1 distinguishes separate settlements from a real change order billed later.
+            ledger_hints = await cdp.js("""(() => {
+              document.getElementById('btnCutClose').click();
+              document.getElementById('revealFlash').click();
+              document.querySelector('[data-doc="ledger"]').click();
+              document.getElementById('btnHint').click();
+              const first = document.getElementById('hintBody').textContent;
+              document.getElementById('btnHintNext').click();
+              const second = document.getElementById('hintBody').textContent;
+              document.getElementById('btnHintNext').click();
+              const third = document.getElementById('hintBody').textContent;
+              document.getElementById('btnHintClose').click();
+              return {
+                rule: ['1985 年 11 月','1987 年 7 月','7749','12 亿','收款人','对照','查词'].every(s => first.includes(s)),
+                attachments: ['港务局回函', '海关水单', '土建付款单', '工商底档', '跨期进出对账'].every(s => second.includes(s)),
+                bridge: ['并账说明','单独付过','调账记录','离岸催缴电传'].every(s => second.includes(s)),
+                third: ['购地及施工', '单独付款', '「正常业务」', '「建楼资金」', '「庇护资金」','「不另计入」', '留空', 'F8'].every(s => third.includes(s)),
+                noAnswerRows: !/L-[0-9]{2}/.test(first + second + third)
+              };
+            })()""")
+            check("05c_act2_f1_two_level_rule_hints_no_answer_rows", all(ledger_hints.values()), str(ledger_hints))
+
+            # 05d. Act 2 exposes prior stages only: default ledger, review clock, reset levels, strict mode still caps at level 2
+            hint_history = await cdp.js("""(() => {
+              document.getElementById('btnHint').click();
+              const keys = [...document.querySelectorAll('[data-hint-stage]')].map(b => b.dataset.hintStage);
+              const defaultCurrent = document.querySelector('[data-hint-stage="ledger"]').getAttribute('aria-selected') === 'true'
+                && document.getElementById('hintTitle').textContent.includes('追查 7749');
+              const history = ['clock', 'shaft', 'act1', 'ledger'].every(k => keys.includes(k));
+              const futureHidden = ['equity', 'ghost', 'seal3', 'dispatch'].every(k => !keys.includes(k));
+              document.querySelector('[data-hint-stage="clock"]').click();
+              const clockReview = document.getElementById('hintBody').textContent.includes('话单能告诉你哪只钟准')
+                && document.getElementById('hintStage').textContent.includes('1 / 3');
+              document.getElementById('btnHintNext').click();
+              document.querySelector('[data-hint-stage="shaft"]').click();
+              const levelReset = document.getElementById('hintStage').textContent.includes('1 / 3');
+              const previousStrict = state.strictMode;
+              state.strictMode = true;
+              document.querySelector('[data-hint-stage="clock"]').click();
+              document.getElementById('btnHintNext').click();
+              const strictCap = document.getElementById('hintStage').textContent.includes('2 / 2')
+                && document.getElementById('btnHintNext').disabled;
+              document.querySelector('[data-hint-stage="shaft"]').click();
+              const strictReset = document.getElementById('hintStage').textContent.includes('1 / 2')
+                && !document.getElementById('btnHintNext').disabled;
+              state.strictMode = previousStrict;
+              document.getElementById('btnHintClose').click();
+              return { defaultCurrent, history, futureHidden, clockReview, levelReset, strictCap, strictReset };
+            })()""")
+            check("05d_hint_history_tabs_default_review_future_and_strict_reset", all(hint_history.values()), str(hint_history))
+
+            # Reading a term is independent of F1, tagging and case progress.
+            reader = await cdp.js("""(() => {
+              const q = s => document.querySelector(s);
+              const pane = q('#paneABody');
+              const head = pane.querySelector('.ledger-scope').textContent;
+              const labels = [...pane.querySelectorAll('[data-set-tag]')].map(b => b.textContent.trim());
+              const before = JSON.stringify(state);
+              const button = pane.querySelector('[data-ledger-terms]');
+              button.click();
+              const modal = q('#ledgerTermsModal');
+              const words = modal.innerText;
+              const opened = getTopOverlay() === modal && modal.contains(document.activeElement);
+              for (const key of ['1','ArrowDown','F8','Escape']) {
+                document.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+              }
+              const untouched = !isOverlayVisible(modal) && document.activeElement === button &&
+                before === JSON.stringify(state);
+              return {
+                scope: ['五海','12 亿','1985.11','1987.07'].every(s => head.includes(s)),
+                labels: labels.join('/') === '1 建楼资金/2 庇护资金/3 正常业务/4 不另计入',
+                opened, untouched,
+                terms: ['并账','催缴','核销','过桥户','暗股','质押','信用证','分红'].every(s => words.includes(s)),
+                neutral: !/L-[0-9]|BW-|7749_|att0|[0-9]亿|[0-9] 亿|[0-9]%|正常业务|不另计入|建楼资金|庇护资金/.test(words)
+              };
+            })()""")
+            check("05e_ledger_scope_plain_labels_optional_terms_no_progress_change", all(reader.values()), str(reader))
+
             # 06. Act 2: all attachments available upfront (no forced error), no ledger spoiler tags, then tag & verify
             ledger_ok = await cdp.js("""(() => {
               document.getElementById('btnCutClose').click();
@@ -329,7 +454,8 @@ async def run_all():
               const rows = [...document.querySelectorAll('.ascii-row')].map(r => r.textContent);
               const blackIdx = [0, 2, 4, 6, 7, 8];
               const noBreakwater = !txt.includes('防波堤');
-              const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
+               const noKeywordBlindSplit = noBreakwater && blackIdx.every(i => !rows[i].includes('保证金')) && !rows[1].includes('保证金') && !rows[5].includes('保证金');
+              const ruleCopy = ['单独付款','已计入另一笔','只改了账','另一期','只见催款','正常业务','不另计入','也可留空'].every(s => txt.includes(s));
               // 06a. F8 must not pick the next unsolved row or disclose its class.
               const pane = document.getElementById('paneABody');
               const click = selector => pane.querySelector(selector).click();
@@ -372,7 +498,7 @@ async def run_all():
               });
               document.querySelector('[data-lidx="0"]').click();
               document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}));
-              const keyTag = document.getElementById('paneABody').querySelector('[data-lidx="0"]').textContent.includes('剔除');
+              const keyTag = document.getElementById('paneABody').querySelector('[data-lidx="0"]').textContent.includes('[正常]');
               const partial = probe();
               // All rows tagged, even a changed first mismatch must give identical guidance.
               for (let i = 1; i < 12; i++) {
@@ -390,6 +516,34 @@ async def run_all():
                 document.querySelector(`[data-lidx="${idx}"]`).click();
                 document.querySelector(`[data-set-tag="${tag}"]`).click();
               });
+              // Reproduce the player screenshot: all substantive classes are right,
+              // only L-04/L-11/L-12 were misread as legitimate exclusions.
+              for (const i of [3,10,11]) {
+                click(`[data-lidx="${i}"]`); click('[data-set-tag="LEGIT"]');
+              }
+              const targeted = probe();
+              const targetedHint = targeted.includes('建楼和庇护已对上')
+                && ['另有付款凭证','正常业务','并账','不另计入'].every(s => targeted.includes(s))
+                && !/L-04|L-11|L-12/.test(targeted);
+              state.strictMode = true;
+              const strictFeedback = probe();
+              const strictKept = strictFeedback.includes('合计相符，分类还没对上')
+                && !strictFeedback.includes('建楼和庇护已对上');
+              state.strictMode = false;
+              click('[data-lidx="9"]'); click('[data-set-tag="BRIBE"]');
+              const mixed = probe() === strictFeedback;
+              click('[data-set-tag=""]');
+              for (const i of [3,10,11]) {
+                click(`[data-lidx="${i}"]`); click('[data-set-tag=""]');
+              }
+              click('[data-lidx="9"]'); click('[data-set-tag="BUILD"]');
+              const zeroBuild = probe() === strictFeedback;
+              click('[data-set-tag="BRIBE"]');
+              const zeroBribe = probe() === strictFeedback;
+              click('[data-set-tag=""]');
+              click('[data-lidx="1"]'); click('[data-set-tag=""]');
+              const reversed = probe() === targeted;
+              click('[data-set-tag="LEGIT"]');
               // Keep 12.00 and change the failing row. Neither first error nor its tag may leak.
               click('[data-lidx="0"]'); click('[data-set-tag="BRIBE"]');
               const wrongClass = probe();
@@ -398,8 +552,9 @@ async def run_all():
               const sameTotal = wrongClass === probe();
               click('[data-set-tag="BRIBE"]');
               click('[data-role="verify-ledger"]');
-              return { keyTag, allAttOpen, noLedgerSpoiler, noKeywordBlindSplit, readableRows, cmpLabelsOk, cmpOk,
-                       noProbe, stable, sameTotal, opened: !!document.querySelector('[data-doc="eq18f"]') };
+               return { keyTag, allAttOpen, noLedgerSpoiler, noKeywordBlindSplit, ruleCopy, readableRows, cmpLabelsOk, cmpOk,
+                        noProbe, stable, targetedHint, strictKept, mixed, zeroBuild, zeroBribe, reversed, sameTotal,
+                        opened: !!document.querySelector('[data-doc="eq18f"]') };
             })()""")
             check("06_act2_all_attachments_hardcore_ledger_12b_verify", all(ledger_ok.values()), str(ledger_ok))
             alert_clock = await cdp.js("""(() => {
@@ -420,10 +575,16 @@ async def run_all():
               setKey('seal2Platform', 'LIGHTHOUSE-HK');
               const wrongAmtClickable = !document.getElementById('btnSeal2').disabled;
               document.getElementById('btnSeal2').click();
-              const inlineErr = document.getElementById('sealErr2').textContent.includes('尚未同时核准');
+              const badSeal = () => {
+                const msg = document.getElementById('sealErr2').textContent;
+                return !state.unlocked.act2Sealed && msg.includes('7749 主表') && msg.includes('离岸公司名称')
+                  && !msg.includes('12.00') && !msg.includes('LIGHTHOUSE-HK');
+              };
+              const inlineErr = badSeal();
               setKey('seal2Amount', '12.00亿');
               setKey('seal2Platform', 'JISE-18F');
-              const wrongPlatClickable = !document.getElementById('btnSeal2').disabled;
+              document.getElementById('btnSeal2').click();
+              const wrongPlatRejected = badSeal();
               setKey('seal2Platform', 'lighthouse−hk');
               const errCleared = document.getElementById('sealErr2').textContent === '';
               const choose = (key,v) => {const el=document.querySelector('[data-claim="'+key+'"]'); el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};
@@ -434,7 +595,7 @@ async def run_all():
               choose('shareRight','div15');
               const keysOk = missing && rejected && !document.getElementById('btnSeal2').disabled;
               document.getElementById('btnSeal2').click();
-              return wrongAmtClickable && wrongPlatClickable && inlineErr && errCleared && keysOk && state.conclusionAct2 === '';
+              return wrongAmtClickable && wrongPlatRejected && inlineErr && errCleared && keysOk && state.conclusionAct2 === '';
             })()""")
             check("06b_act2_seal_requires_amount_and_offshore_platform", act2_keys_ok)
             await asyncio.sleep(0.15)
@@ -645,6 +806,13 @@ async def run_all():
             })()""")
             check("11c_dispatch_masks_unachieved_endings_and_no_live_scoreboard", dispatch_clean)
 
+            receipt = await cdp.js("""(() => {
+              const t = document.getElementById('paneABody').textContent;
+              return t.includes('7749 资金去向') && !t.includes('12 亿暗股')
+                && t.includes('温感 −11°C（02:36）') && t.includes('02:50 传真回路脉冲');
+            })()""")
+            check("11e_dispatch_funds_temperature_and_pulse", receipt)
+
             rej1 = await cdp.js("""(() => {
               document.querySelector('[data-role="exec-dispatch"]').click();
               return document.getElementById('paneABody').textContent.includes('终审驳回') && !document.querySelector('[data-doc="endingView"]');
@@ -697,6 +865,25 @@ async def run_all():
             })()""")
             check("13b_full_wire_blocked_until_new_gates_pass", gate_block)
 
+            # A reader may assemble the wire before correcting the clocks.
+            wire_first = await cdp.js("""(() => {
+              const previous = JSON.parse(JSON.stringify(state));
+              state.wireAttempts = 1;
+              for (const [s,c] of [['equity','raw_equity'],['murder17f','raw_pwr'],['lockdownB2','raw_session']]) {
+                document.querySelector(`[data-wc-pick="${s}"]`).click();
+                document.querySelector(`[data-wc-set="${s}:${c}"]`).click();
+              }
+              document.querySelector('[data-role="verify-wire"]').click();
+              const msg = document.getElementById('statusMsg').textContent;
+              const partial = state.unlocked.wireVerified && !state.unlocked.timelineVerified &&
+                msg.includes('还需核验时序与分工') && !msg.includes('可全链公开发稿');
+              document.querySelector('[data-role="exec-dispatch"]').click();
+              const blocked = !state.ending && state.dispatchErr.includes('时序与分工核验');
+              state = previous; saveState(); renderAll();
+              return {partial, blocked};
+            })()""")
+            check("13b2_wire_before_timeline_keeps_dispatch_blocked", all(wire_first.values()), str(wire_first))
+
             # 13c. Zero-teaching KST timebase calibration: unconverted clock -> wrong occurrence despite count=2 -> simultaneous evidence
             tl_slow = await cdp.js("""(() => {
               const setVal = (sel, v) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
@@ -717,6 +904,21 @@ async def run_all():
               document.querySelector('[data-role="verify-timeline"]').click();
               return !state.unlocked.timelineVerified && document.getElementById('paneABody').textContent.includes('桌机录音和机电班交接簿');
             })()""")
+            seconds = await cdp.js("""(() => {
+              const set = (e,v) => { e.value=v; e.dispatchEvent(new Event('input', {bubbles:true})); };
+              set(document.querySelector('[data-claim=liftProof]'),'hold');
+              const times = Object.entries(state.timelineKst);
+              const withSeconds = suffix => Object.fromEntries(times.map(([k,v])=>[k,v + suffix]));
+              const draft = { ...state, timelineCrew:'2', unlocked:{...state.unlocked, timelineVerified:true} };
+              const load = suffix => hydrate({...draft, timelineKst:withSeconds(suffix)}).unlocked.timelineVerified;
+              const saved = load(':00') && load(':59') && load('') && !load(':60') && !load(':99') && !load(':599');
+              for (const [k,v] of times) set(document.querySelector(`[data-tl-kst="${k}"]`), v + ':99');
+              document.querySelector('[data-role="verify-timeline"]').click();
+              const rejected = !state.unlocked.timelineVerified && state.timelineErr.includes('00–59');
+              for (const [k,v] of times) set(document.querySelector(`[data-tl-kst="${k}"]`), v + ':59');
+              return {saved, rejected};
+            })()""")
+            check("13c1_seconds_validated_on_submit_and_restore", all(seconds.values()), str(seconds))
             tl_pass = await cdp.js("""(() => {
               const el = document.querySelector('[data-claim=liftProof]'); el.value = 'hold'; el.dispatchEvent(new Event('input', {bubbles:true}));
               document.querySelector('[data-role="verify-timeline"]').click();
@@ -788,7 +990,7 @@ async def run_all():
                 && !document.getElementById('paneABody').textContent.includes('21:42 在 12M 遇害')
                 && document.getElementById('paneABody').textContent.includes('2002 年 8 月 27 日 24:00')
                 && document.getElementById('paneABody').textContent.includes('本次核查附记')
-                && document.getElementById('paneABody').textContent.includes('7749 账目一次核平')
+                && document.getElementById('paneABody').textContent.includes('7749 去向一次查清')
                 && document.getElementById('paneABody').textContent.includes('1982–1997 涉案时间线核对表');
               document.querySelector('[data-role="export-png"]').click();
               const img = document.querySelector('[data-role="png-preview"] img');
@@ -1239,9 +1441,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.2'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.2'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.2'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.5'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.5'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.5'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');
@@ -1532,9 +1734,13 @@ async def run_all():
               state.unlocked.eastSynced = true; state.unlocked.mounted12M = true; state.unlocked.act1Sealed = true;
               state.clips.push({ id: 'pwr_4', src: 'PWR', text: '22:15' }); saveState(); renderAll(); await sleep(50);
               const t2 = document.getElementById('paneABody').textContent;
-              const ledgerGuideOk = t2.includes('全部 12 笔') && !t2.includes('完成 6 笔');
+              const ledgerGuideOk = t2.includes('全部 12 笔') && !t2.includes('完成 6 笔') && t2.includes('「正常业务」也要标明，只有「不另计入」可留空');
               // Normal selection in pane shows #selBar
-              const row = document.querySelector('#paneABody .txt-line');
+              const sealed = document.querySelector('#paneABody .sealed-review');
+              if (!sealed || sealed.open) throw Error('sealed review should start folded');
+              sealed.querySelector('summary').click();
+              const row = sealed.querySelector('.txt-line');
+              row.scrollIntoView({block:'center'});
               const range = document.createRange(); range.selectNodeContents(row);
               const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
               document.dispatchEvent(new Event('selectionchange')); await sleep(220);
@@ -1677,7 +1883,7 @@ async def run_all():
             for label, passed in review.items():
                 check("42_v390_migration_and_evidence_" + label, passed)
 
-            # 43. v3.9.2 red-team polish guards: UI anti-AI borders/buttons, neutral opening dossier, 06:00 urgency, strict-mode copy guard
+            # 43. v3.9.3 red-team polish guards: UI anti-AI borders/buttons, neutral opening dossier, 06:00 urgency, strict-mode copy guard
             v391_ok = await cdp.js("""(() => {
               // 1. Fresh state opening F5 dossier: no Park spoiler, independent time reference, js04 keeps 06:00 deadline line
               document.getElementById('btnReset').click();
@@ -1721,6 +1927,217 @@ async def run_all():
               return { hasUrgency, neutralOpen, paperBtnStyled, noLeftBar, stdHasCopy, strictNoCopy };
             })()""")
             check("43_v391_redteam_polish_guards", all(v391_ok.values()), str(v391_ok))
+
+            # 44. Reject bad imported cursors; recover the rest of a damaged local save.
+            rollback = await cdp.js("""(() => {
+              const by = id => document.getElementById(id);
+              openDoc('ledger');
+              document.querySelector('[data-lidx="8"]').click();
+              by('btnSave').click();
+              const original = state, prior = dec(by('exportBox').value);
+              const saved = localStorage.getItem(STORAGE_KEY), archive = localStorage.getItem(ENDING_ARCHIVE_KEY);
+              const history = navHist.join('|');
+              const rejected = change => {
+                by('importBox').value = enc({...prior, ...change});
+                by('btnImportSave').click();
+                return by('saveModal').classList.contains('open') && by('saveErr').offsetHeight > 0 &&
+                  state === original && navHist.join('|') === history && by('paneABody').dataset.currentDoc === 'ledger' &&
+                  by('paneABody').querySelector('.ledger-row.sel')?.dataset.lidx === '8' &&
+                  localStorage.getItem(STORAGE_KEY) === saved && localStorage.getItem(ENDING_ARCHIVE_KEY) === archive;
+              };
+              const keys = ['accSelIdx', 'elevSelIdx', 'pwrSelIdx', 'ledgerSelIdx', 'cctvFrame'];
+              const indices = keys.every(key => [0.5, -1, 200, '1', null].every(v => rejected({[key]:v})));
+              const draw = renderContent, write = Storage.prototype.setItem;
+              let render, quota;
+              try {
+                renderContent = (el, id) => {
+                  if (id === 'js11') throw new Error('test render failure');
+                  return draw(el, id);
+                };
+                render = rejected({paneA:'js11'});
+                renderContent = draw;
+                Storage.prototype.setItem = () => { throw new DOMException('Quota', 'QuotaExceededError'); };
+                quota = rejected({paneA:'js04'}) && by('saveErr').textContent.includes('未导入');
+              } finally {
+                renderContent = draw;
+                Storage.prototype.setItem = write;
+              }
+              by('btnCloseSave').click();
+              cancelPendingSave();
+              const damaged = {...prior, ...Object.fromEntries(keys.map(k => [k, 0.5]))};
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(damaged));
+              return {indices, render, quota};
+            })()""")
+            check("44_bad_cursor_render_and_storage_failure_preserve_original", all(rollback.values()), str(rollback))
+            await cdp.send("Page.reload", {})
+            await asyncio.sleep(0.6)
+            recovered = await cdp.js("""(() => {
+              return ['accSelIdx','elevSelIdx','pwrSelIdx','ledgerSelIdx','cctvFrame'].every(k=>state[k] === DEFAULT_STATE[k]) &&
+                state.unlocked.act3Sealed && document.querySelector('#paneABody .ledger-row.sel')?.dataset.lidx === '0';
+            })()""")
+            check("44b_corrupt_local_cursor_resets_without_losing_progress", recovered)
+
+            # 45. The ledger answers, settlement evidence, and private enclosure are separate.
+            ledger_review = await cdp.js("""(() => {
+              const read = id => { openDoc(id); return document.getElementById('paneABody').textContent; };
+              const verified = read('att07').includes('38 张') && read('ledger').includes('烧第二回');
+              const dossier = read('dossier');
+              const amounts = ['12.00 亿','4.50 亿','31.40 亿'].every(s => dossier.includes(s));
+              const purchases = ['att02','att04'].every(id => read(id).includes('土地竞拍保证金专户'));
+              state.unlocked.act2Verified = false;
+              state = hydrate({...state, strictMode:false, paneA:'ledger', paneB:'att07', splitOpen:true});
+              renderAll();
+              const memo = document.getElementById('paneBBody').textContent;
+              const ledger = document.getElementById('paneABody').textContent;
+              const before = ['ADJ-88','HK-9406','0.48 亿'].every(s => memo.includes(s)) &&
+                ledger.includes('每月十五') && !/38 张|烧第二回/.test(memo + ledger);
+              runFind('烧第二回');
+              const hidden = !state.findHits.some(h => h.id === 'att07');
+              openDoc('ledger');
+              let refused = 0;
+              for (const row of LEDGER_ROWS) {
+                for (const tag of ['BUILD','BRIBE','LEGIT','NONE']) {
+                  if (tag === row.truth) continue;
+                  if (tag === 'NONE') delete state.ledgerTags[row.id];
+                  else state.ledgerTags[row.id] = tag;
+                  if (!ledgerBalanced(state)) refused++;
+                }
+                if (row.truth === 'NONE') delete state.ledgerTags[row.id];
+                else state.ledgerTags[row.id] = row.truth;
+              }
+              const untouched = ledgerBalanced(state);
+              for (const i of [3,10,11]) state.ledgerTags[LEDGER_ROWS[i].id] = 'LEGIT';
+              state.ledgerOmitted = ['L-10'];
+              state.ledgerSelIdx = 11;
+              saveState();
+              return {verified, amounts, purchases, before, hidden, untouched, refused:refused===36};
+            })()""")
+            check("45_ledger_evidence_order_and_36_single_changes", all(ledger_review.values()), str(ledger_review))
+            for w, h in [(320, 568), (360, 640), (390, 844)]:
+                await cdp.send("Emulation.setDeviceMetricsOverride", {"width":w, "height":h, "deviceScaleFactor":1, "mobile":True})
+                await asyncio.sleep(0.25)
+                mobile_tray = await cdp.js("""(() => {
+                  const pane = document.getElementById('paneABody');
+                  const q = s => pane.querySelector(s);
+                  const results = {};
+                  for (const large of [false,true]) {
+                    state.largeFont = large; renderAll();
+                    q('[data-role="verify-ledger"]').click();
+                    const top = pane.scrollTop, message = q('.ledger-feedback');
+                    const selected = q('.ledger-row.sel'), mark = selected.querySelector('.row-mark');
+                    const size = el => parseFloat(getComputedStyle(el).fontSize);
+                    const strike = el => getComputedStyle(el).textDecorationLine === 'line-through';
+                    const rowBounds = selected.getBoundingClientRect();
+                    const clearance = [rowBounds.top - q('.ledger-scope').getBoundingClientRect().bottom,
+                      q('.ledger-actions').getBoundingClientRect().top - rowBounds.bottom];
+                    const readable = !strike(mark) && mark.textContent === '[正常]' && !strike(selected) && !strike(selected.querySelector('strong')) &&
+                      clearance[0] >= 0 &&
+                      clearance[1] >= 0 &&
+                      (!large || size(selected.querySelector('strong')) >= 14 && size(selected.querySelector('.row-code')) >= 14) &&
+                      [...pane.querySelectorAll('.ledger-row, .ledger-tags button, .ledger-nav button')]
+                        .every(r => r.clientWidth+1 >= r.scrollWidth && r.offsetHeight >= 44);
+                    q('[data-compare-toggle]').click();
+                    const tray = q('.compare-tray').getBoundingClientRect();
+                    const buttons = [...pane.querySelectorAll('[data-cmp-att]')];
+                    const visible = buttons.filter(b => b.getBoundingClientRect().bottom <= tray.bottom).length;
+                    // On the shortest 320px viewport keep group labels and 44px touch targets:
+                    // two fully visible + scroll is preferable to shrinking evidence text.
+                    const minVisible = window.innerHeight <= 568 ? 2 : 3;
+                    const trayOk = !message.offsetHeight && buttons.length===9 && visible>=minVisible &&
+                      tray.top >= pane.getBoundingClientRect().top && buttons.every(b => b.offsetHeight >= 44);
+                    q('[data-compare-toggle]').click();
+                    const restored = () => q('.ledger-feedback').offsetHeight > 0 && q('.ledger-feedback').textContent.includes('另有付款凭证') &&
+                      q('.ledger-row.sel').dataset.lidx === '11' && Math.abs(top-pane.scrollTop) <= 1;
+                    const closed = restored();
+                    q('[data-compare-toggle]').click();
+                    q('[data-cmp-att=att02]').click();
+                    document.getElementById('mptTabA').click();
+                    results[large?'large':'normal'] = {readable, clearance, trayOk, closed, returned:restored(), visible, top, after:pane.scrollTop};
+                  }
+                  return results;
+                })()""")
+                check(f"45b_mobile_ledger_tray_and_large_font_{w}", all(
+                    row[k] for row in mobile_tray.values() for k in ("readable","trayOk","closed","returned")
+                ), str(mobile_tray))
+                if w == 320:
+                    small_debug = await cdp.js("""(() => {
+                        const pane = document.getElementById('paneABody');
+                        const toggle = pane.querySelector('[data-compare-toggle]');
+                        if (pane.querySelector('.compare-tray').hidden) toggle.click();
+                        const tray = pane.querySelector('.compare-tray').getBoundingClientRect();
+                        const buttons = [...pane.querySelectorAll('[data-cmp-att]')].map(b => {
+                            const r = b.getBoundingClientRect();
+                            return {id:b.dataset.cmpAtt, top:r.top, bottom:r.bottom, height:r.height};
+                        });
+                        const out = {tray:{top:tray.top,bottom:tray.bottom,height:tray.height},buttons};
+                        toggle.click(); return out;
+                    })()""")
+                    print('320_TRAY_DEBUG', json.dumps(small_debug, ensure_ascii=False))
+            check("45c_final_page_and_console_clean", not cdp.page_errors and not cdp.console_errors, str(cdp.page_errors + cdp.console_errors))
+
+            # 46. Four neutral groups cover all nine attachments in both directory and tray, without renaming entries.
+            attachment_groups = await cdp.js("""(() => {
+              openDoc('ledger');
+              const expected = [
+                ['查业务真伪', ['att01','att03']],
+                ['查资金去向', ['att02','att05']],
+                ['查跨期并账与后续往来', ['att04','att07','att08']],
+                ['人物与旧案旁证', ['att06','att_oh_int']]
+              ];
+              const signature = groups => groups.map(g => g.label + ':' + g.ids.join(',')).join('|');
+              const complete = signature(LEDGER_ATTACHMENT_GROUPS) === signature(expected.map(([label,ids]) => ({label,ids})));
+              const tray = [...document.querySelectorAll('#paneABody .compare-group')];
+              const trayMatch = tray.length === expected.length && tray.every((group, i) =>
+                group.dataset.ledgerGroup === expected[i][0] &&
+                [...group.querySelectorAll('[data-cmp-att]')].map(b => b.dataset.cmpAtt).join(',') === expected[i][1].join(','));
+              const original = {
+                att01:'港务局回函与12M水单残页', att02:'购地与土建付款单（85–86）', att03:'港务招标与海关水单',
+                att04:'7749 跨期进出对账', att05:'壳公司工商底档', att06:'吴美善转交旧剪报',
+                att_oh_int:'吴美善茶馆口述笔录', att07:'车成勋调账与汇款单', att08:'离岸暗股催缴电传'
+              };
+              const catalogGroup = getCatalog().find(g => g.dir.endsWith('04_ACT2_LEDGER'));
+              const catalog = catalogGroup ? catalogGroup.items : [];
+              const directoryOrder = catalog.filter(it => original[it.id]).map(it => it.id).join(',') === expected.flatMap(g => g[1]).join(',');
+              const directoryGroups = [...document.querySelectorAll('#treeBox .dir-group')].map(n => n.dataset.ledgerGroup).join('|') === expected.map(g => g[0]).join('|');
+              const names = LEDGER_ATTACHMENTS.every(it => it.name === original[it.id]) && [...document.querySelectorAll('#paneABody [data-cmp-att]')].every(b => {
+                const id = b.dataset.cmpAtt, suffix = /^att\d+$/.test(id) ? `（${id}）` : '';
+                return b.textContent === `⇄ ${original[id]}${suffix}` && catalog.find(it => it.id === id)?.name === original[id];
+              });
+              return {complete, trayMatch, directoryOrder, directoryGroups, names,
+                catalogPresent:!!catalogGroup, catalogDirs:getCatalog().map(g => g.dir),
+                act1Sealed:!!state.unlocked.act1Sealed, active:state.paneA};
+            })()""")
+            check("46_v395_attachment_groups_complete_original_names", all(attachment_groups.values()), str(attachment_groups))
+
+            await cdp.send("Emulation.setDeviceMetricsOverride", {"width":1366, "height":820, "deviceScaleFactor":1, "mobile":False})
+
+            # 47. Recent materials are capped/deduped and return with split, draft and reading position intact.
+            recent_review = await cdp.js("""(async () => {
+              const ids = ['js04','js01','js_note','js_scene','js05','js07','js08','ledger','att01','att03'];
+              ids.forEach(openDoc); openDoc('js04'); openDoc('js01');
+              state.paneB = 'att02'; state.splitOpen = true; openDoc('ledger');
+              document.querySelector('#paneABody [data-lidx="4"]').click();
+              const pane = document.getElementById('paneABody');
+              pane.scrollTop = Math.min(120, pane.scrollHeight - pane.clientHeight);
+              rememberPane(pane); saveState();
+              const expectedTop = Math.round(pane.scrollTop);
+              openDoc('dossier');
+              const draft = document.getElementById('conclusionAct2Box');
+              draft.value = '最近材料回看状态保留测试'; draft.dispatchEvent(new Event('input',{bubbles:true}));
+              const recent = recentDocumentIds();
+              const cappedUnique = recent.length === 8 && new Set(recent).size === 8;
+              const excludes = !recent.includes('dossier') && !recent.includes(state.paneA) && !recent.includes('board') && !recent.includes('find');
+              const box = document.getElementById('recentFiles'); box.open = true;
+              const listed = [...document.querySelectorAll('[data-recent-doc]')].map(b => b.dataset.recentDoc).join(',') === recent.join(',');
+              document.querySelector('[data-recent-doc="ledger"]').click();
+              await new Promise(r => setTimeout(r, 120));
+              const stateKept = state.paneA === 'ledger' && state.paneB === 'att02' && state.splitOpen
+                && state.conclusionAct2 === '最近材料回看状态保留测试' && state.ledgerSelIdx === 4;
+              const scrollKept = Math.abs(document.getElementById('paneABody').scrollTop - expectedTop) <= 1;
+              const currentExcluded = !recentDocumentIds().includes('ledger');
+              return {cappedUnique, excludes, listed, stateKept, scrollKept, currentExcluded};
+            })()""")
+            check("47_v395_recent_documents_dedup_and_reading_state", all(recent_review.values()), str(recent_review))
 
     finally:
         proc.terminate()

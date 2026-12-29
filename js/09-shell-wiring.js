@@ -10,11 +10,14 @@
     box.innerHTML = getCatalog().map((g, index) => `
       ${g.archive ? `<details class="old-files" ${archiveOpen ? "open" : ""}><summary class="dir-hdr">1994 旧档　2 件</summary>` :
         `<div class="dir-hdr">${esc(g.dir)}　${DIR_LABELS[index]}</div>`}
-      ${g.items.map((it) => {
+      ${g.items.map((it, itemIndex) => {
         const act = state.paneA === it.id;
         const pin = state.splitOpen && state.paneB === it.id;
         const unread = !state.seen[it.id] && !act && !pin;
+        const group = g.dir === "\\04_ACT2_LEDGER" ? ledgerAttachmentGroup(it.id) : "";
+        const showGroup = group && (!itemIndex || ledgerAttachmentGroup(g.items[itemIndex - 1].id) !== group);
         return `
+          ${showGroup ? `<div class="dir-group" data-ledger-group="${esc(group)}">${esc(group)}</div>` : ""}
           <button type="button" class="dir-file ${act ? "active" : ""} ${pin ? "pinned" : ""} ${unread ? "unread" : ""}" data-doc="${it.id}">
             <span>${unread && (index >= 4 && !g.archive || NIGHT_NOTICES.includes(it.id) ||
               ["js09","js10","js11","js12","js06","js_kang_log","cctv17"].includes(it.id)) ? '<small class="new-file" aria-label="新文件"></small>' : ""}${esc(it.name)}</span>
@@ -27,6 +30,21 @@
 
     box.querySelectorAll("[data-doc]").forEach((b) => b.addEventListener("click", () => openDoc(b.getAttribute("data-doc"))));
     document.getElementById("clipCount").textContent = String(state.clips.length);
+    renderRecentFiles();
+  }
+  function renderRecentFiles() {
+    const recentBox = document.getElementById("recentFiles");
+    const recentList = document.getElementById("recentList");
+    const recent = recentDocumentIds();
+    const catalog = getCatalog().flatMap(g => g.items);
+    recentBox.hidden = !recent.length;
+    document.getElementById("recentCount").textContent = String(recent.length);
+    recentList.innerHTML = recent.map(id => {
+      const it = catalog.find(item => item.id === id);
+      const pin = state.splitOpen && state.paneB === id;
+      return `<button type="button" class="dir-file ${pin ? "pinned" : ""}" data-recent-doc="${id}" title="${esc(getPath(id))}"><span>${esc(it.name)}</span><span class="ext">${/^att\d+$/.test(id) ? esc(id) + " " : ""}${esc(it.ext)}</span></button>`;
+    }).join("");
+    recentList.querySelectorAll("[data-recent-doc]").forEach(b => b.addEventListener("click", () => openDoc(b.dataset.recentDoc)));
   }
 
   // Keep the two live panes independent, and remember each document when it leaves a pane.
@@ -41,7 +59,9 @@
   function rememberPane(el) {
     if (owner !== state || !el.clientHeight || !el.dataset.book || el._restorePending) return;
     const top = Math.round(el.scrollTop);
-    if (top >= 0) state.reading[el.dataset.book] = top;
+    if (top < 0 || state.reading[el.dataset.book] === top) return false;
+    state.reading[el.dataset.book] = top;
+    return true;
   }
   function restorePane(el) {
     if (!el.clientHeight || !el.dataset.book) return;
@@ -66,7 +86,7 @@
   }
   for (const pane of deskPanes) {
     pane.addEventListener("scroll", () => {
-      if (pane.clientHeight && !pane._restorePending) { rememberPane(pane); saveStateDebounced(); }
+      if (rememberPane(pane)) saveStateDebounced();
     }, { passive:true });
     for (const type of ["wheel","touchstart","pointerdown"]) {
       pane.addEventListener(type, () => { delete pane._restorePending; }, {passive:true});
@@ -87,6 +107,9 @@
   function showMobilePane(tab) {
     deskPanes.forEach(rememberPane);
     mobilePaneTab = tab;
+    rememberDocument(tab === "a" ? state.paneA : state.paneB);
+    renderRecentFiles();
+    saveStateDebounced();
     document.getElementById("stagePanes").classList.toggle("mobile-show-b", tab === "b");
     document.getElementById("mptTabA").classList.toggle("on", tab === "a");
     document.getElementById("mptTabB").classList.toggle("on", tab === "b");
@@ -109,7 +132,7 @@
     if (!avail.has(state.paneA)) state.paneA = "js04";
     if (state.paneB && !avail.has(state.paneB)) state.paneB = null;
 
-    document.getElementById("paneAPath").textContent = getPath(state.paneA);
+    document.getElementById("paneAPath").textContent = archiveLabel(state.paneA) + " · " + getPath(state.paneA);
     if (navHist[navPos] !== state.paneA) recordNavigation(state.paneA);
 
     const pb = document.getElementById("paneB");
@@ -117,7 +140,7 @@
     const hasB = !!(state.splitOpen && state.paneB);
     const showB = hasB && !isNarrow;
     pb.classList.toggle("hidden", !showB);
-    if (hasB) document.getElementById("paneBPath").textContent = getPath(state.paneB);
+    if (hasB) document.getElementById("paneBPath").textContent = archiveLabel(state.paneB) + " · " + getPath(state.paneB);
     // Mobile (<=960px) dual-pane tabs: keep both panes mounted, switch visibility without losing scroll/inputs
     const tabsEl = document.getElementById("mobilePaneTabs");
     const stageEl = document.getElementById("stagePanes");
@@ -155,6 +178,7 @@
       : state.unlocked.act2Sealed ? "1997-11-22 02:50 KST"
       : state.unlocked.act2Verified ? "1997-11-22 02:26 KST"
       : state.unlocked.act1Sealed ? "1997-11-22 01:15 KST"
+      : state.unlocked.mounted12M ? STATIC_DOCS.js06.metaR
       : "1997-11-21 23:45 KST";
     document.getElementById("footTime").textContent = ft;
 
@@ -237,7 +261,7 @@
       tone("err"); setStatus("当前工作台仅支持在主栏显示，请先切至卷宗后再互换。", "err");
       return;
     }
-    tone("click"); const t = state.paneA; state.paneA = state.paneB; state.paneB = t;
+    tone("click"); const t = state.paneA; state.paneA = state.paneB; state.paneB = t; rememberDocument(state.paneA);
     saveState(); renderAll();
   };
   document.getElementById("btnSwap").addEventListener("click", swapPanes);
@@ -293,6 +317,7 @@
     tone("click");
     if (state.unlocked.eastSynced) state.usedAssistInRun = true;
     state.strictMode = !state.strictMode;
+    state.ledgerErr = "";
     saveState(); renderPanes(); renderAuditMode();
     const midNote = state.strictMode && state.usedAssistInRun ? "（本轮已中途推进或用过辅助，不计入全程严格归档留档）" : "";
     setStatus(state.strictMode ? `严格核查已关闭同义词联想、第 3 级答案提示和终审时间自动带入。${midNote}` : "已切回标准核查口径。");
@@ -314,10 +339,29 @@
   });
 
   // Progressive 3-Level Hint System
-  let hintLvl = 0;
-  function getHintPack() {
+  function getHintStageList() {
     const u = state.unlocked;
-    if (!u.eastSynced) return {
+    return [
+      { key: "clock", label: "校时", visible: true, done: !!u.eastSynced },
+      { key: "shaft", label: "夹层", visible: !!u.eastSynced, done: !!u.mounted12M },
+      { key: "act1", label: "吊篮", visible: !!u.mounted12M, done: !!u.act1Sealed },
+      { key: "ledger", label: "账本", visible: !!u.act1Sealed, done: !!u.act2Verified },
+      { key: "equity", label: "暗股", visible: !!u.act2Verified, done: !!u.act2Sealed },
+      { key: "ghost", label: "封锁/B2", visible: !!u.act2Sealed, done: !!u.b2Solved },
+      { key: "seal3", label: "三幕封存", visible: !!u.b2Solved, done: !!u.act3Sealed },
+      { key: "dispatch", label: "06:00终审", visible: !!u.act3Sealed, done: !!state.ending }
+    ].filter((s) => s.visible);
+  }
+  function getDefaultHintStageKey() {
+    const stages = getHintStageList();
+    const current = stages.find((s) => !s.done) || stages[stages.length - 1];
+    return current ? current.key : "clock";
+  }
+  let hintStageKey = "";
+  let hintLvl = 0;
+  function getHintPack(key) {
+    const stage = key || getDefaultHintStageKey();
+    if (stage === "clock") return {
       title: "第一幕 · 校准东翼时钟",
       steps: [
         "话单能告诉你哪只钟准。要算东翼差了几分钟，还得找一次有人记得时间的刷卡，再用另一次复核。",
@@ -325,7 +369,7 @@
         "东翼门禁比标准时慢约 11 分钟（保安口述约 20:01 签班，东翼流水为 19:50:12）。在东翼门禁流水将偏移量拨到 +11m，点「写入基准」或按 F2。"
       ]
     };
-    if (!u.mounted12M) return {
+    if (stage === "shaft") return {
       title: "第一幕 · 定位隐藏夹层",
       steps: [
         "总务部说十二楼往上直达十四楼。拿剖面图里普通楼层的层高，跟这两层之间的高差比一比。",
@@ -333,7 +377,7 @@
         "中间无按钮设备井编号为 12M（20.50R / 41.00m）。货梯 C 表显 21:25:10 的未登记停靠与这里相符。在 PLC-CMD> 输入 JS-0412 12M 即可。若先输圈数或标高，停靠层位填 12M。"
       ]
     };
-    if (!u.act1Sealed) return {
+    if (stage === "act1") return {
       title: "第一幕 · 核验吊篮并封存",
       steps: [
         "19F 上天台的铁门整晚无人刷卡，17F 外墙却有新鲜吊篮胶轮擦痕；12M 碎表停在 21:42，之后却还有死者工牌刷开 17F 的记录。",
@@ -341,23 +385,23 @@
         "碎表停在 21:42，17F 刷卡记录校准后是 21:56（慢表 21:45）。门禁只记卡号，谁拿着卡还要查。请在左侧目录打开 \\03_RAW_LOGS\\PWR_380V_RF.csv（380V 吊篮电流），点选表格中 22:15:00 LOAD_DROP（或 22:15:10 回升）那一行，点表格下方「摘录此采样点为物证」（划词复制不算物证）；再回 [F5 手记] 核对 21:42 与 21:56。打印队列提交于标准时 21:54:12，比刷卡早 1 分 48 秒。选好顺序，按 [F9 封存第一幕]（自由判断可选）。"
       ]
     };
-    if (!u.act2Verified) return {
-      title: "第二幕 · 穿透 7749 十二亿黑账",
+    if (stage === "ledger") return {
+      title: "第二幕 · 追查 7749 的十二亿",
       steps: [
-        "多笔摘要都使用“南港疏浚保函、沉箱预付款、法务/市政咨询费”等正规财务科目，仅凭科目名称无法区分去向；12 笔往来也不全是原始本金。",
-        "在资金主表点「对照」。用港务局回函和海关水单查凭证号，再按日期、金额查土建付款单。最后用工商底档和跨期进出对账核对实际收款方。",
-        "有招标或报关底档的公对公业务选「剔除合法」。过桥户转付土建的款项选「建楼」，经顾问通道转入分红池的选「庇护/暗股」。留意土建付款单的并账说明。查车成勋的调账记录和离岸催缴电传，未单独动用原始本金的行留空。回到主表按 F8 核验。"
+        "只追 1985 年 11 月到 1987 年 7 月从 7749 转出的 12 亿。账上写着“工程款”，收钱的真是港务局吗？点「对照」查收款人，遇到生词可点「查词」。",
+        "先用凭证号查港务局回函、招标与海关水单。再对照购地与土建付款单的日期、金额和并账说明，看看有没有单独付过。工商底档和跨期进出对账能帮你追到下一家。最后翻车成勋的调账记录和离岸催缴电传，分清付款和催款。",
+        "这 12 亿里，付给购地及施工方的钱标「建楼资金」，经顾问转进分红池的钱标「庇护资金」。" + LEDGER_RULE + "回主表按 F8 核验。"
       ]
     };
-    if (!u.act2Sealed) return {
+    if (stage === "equity") return {
       title: "第二幕 · 封存暗股结论",
       steps: [
-        "12.00 亿已核平，但 18F 解封名册上三名股东的签字权限与分红方式并不相同，1994 年还另有一笔 0.48 亿续约费。",
+        "12 亿的去向已经查清。当年签字叫停调查的人，在 18F 的名册上能分到钱吗？他有权替公司签字吗？",
         `对照 \\05_18F_SHADOW\\18F_EQUITY_15PCT.raw 的持股比例与签署权限，以及 ${ledgerAttachmentLabel("att05")}、${ledgerAttachmentLabel("att07")} 中的顾问通道和调账备忘。`,
         "在 [F5 手记] 核对 12.00 与 LIGHTHOUSE-HK，选中止侦查令签发人具泰成、15% 按季分红无经营签字权，点击 [F10 封存第二幕]（自由判断可选）。"
       ]
     };
-    if (!u.b2Solved) return {
+    if (stage === "ghost") return {
       title: "第三幕 · 封锁溯源与 B2 营救",
       steps: [
         "02:30 封锁广播署名 KEEPER_0，但 12F 工位早已离线；B2 冷库门当夜被刷开后卡被暂扣，凌晨又有人从 18F 卡柜取走了它。外线断开后，B2 传真回路仍在发周期脉冲。",
@@ -365,7 +409,7 @@
         "慢表 02:30 即标准时 02:41，取备用卡的是徐明泽；寄件人是崔恩贞（郑秀妍）。脉冲译出 8282 / 204，按 11月22日、-11°C 算得 204248，填入 B2 控制台。"
       ]
     };
-    if (!u.act3Sealed) return {
+    if (stage === "seal3") return {
       title: "第三幕 · 封存核验结论",
       steps: [
         "B2 营救参数已转进手记，消防署尚未收到报文。核对门牌和姓名后封存第三幕。",
@@ -383,14 +427,49 @@
     };
   }
   function renderHint() {
-    const pk = getHintPack();
+    const stages = getHintStageList();
+    if (!stages.some((s) => s.key === hintStageKey)) hintStageKey = getDefaultHintStageKey();
+    const pk = getHintPack(hintStageKey);
     const maxLvl = state.strictMode ? Math.min(1, pk.steps.length - 1) : pk.steps.length - 1;
     const idx = Math.min(hintLvl, maxLvl);
+    const tabs = document.getElementById("hintStageTabs");
+    tabs.innerHTML = stages.map((s) => `<button type="button" class="vt-btn" data-hint-stage="${esc(s.key)}" role="tab" aria-selected="${s.key === hintStageKey}" style="${s.key === hintStageKey ? "background:#000080;color:#fff;" : ""}">${esc(s.label)}${s.done ? " ✓" : ""}</button>`).join("");
+    tabs.querySelectorAll("[data-hint-stage]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        hintStageKey = btn.getAttribute("data-hint-stage");
+        hintLvl = 0;
+        tone("click");
+        renderHint();
+      });
+    });
     document.getElementById("hintTitle").textContent = pk.title;
     document.getElementById("hintStage").textContent = `提示 ${idx + 1} / ${maxLvl + 1}${state.strictMode ? "（严格核查）" : ""}`;
     document.getElementById("hintBody").textContent = pk.steps[idx] + (state.strictMode && idx === maxLvl ? "\n\n〔严格核查口径：已锁定第 3 级答案提示，请依据 1–2 级方向自行推导。〕" : "");
     document.getElementById("btnHintNext").disabled = idx >= maxLvl;
   }
+  const ledgerTerms = document.getElementById("ledgerTermsModal");
+  const termsBody = ledgerTerms.querySelector(".ledger-terms");
+  const termsClose = document.getElementById("btnTermsClose");
+  let termsOrigin = null;
+  document.getElementById("stagePanes").addEventListener("click", e => {
+    const button = e.target.closest("[data-ledger-terms]");
+    if (!button) return;
+    termsOrigin = button;
+    ledgerTerms.classList.add("open");
+    noteOverlayOpen(ledgerTerms.id);
+    termsBody.scrollTop = 0;
+    termsBody.focus({preventScroll:true});
+  });
+  termsClose.addEventListener("click", () => closeOverlayEl(ledgerTerms));
+  ledgerTerms.addEventListener("click", e => {
+    if (e.target === ledgerTerms) closeOverlayEl(ledgerTerms);
+  });
+  ledgerTerms.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    (document.activeElement === termsBody ? termsClose : termsBody).focus({preventScroll:true});
+  });
+
   const auditModalEl = document.getElementById("auditModal");
   const closeAudit = () => { if (auditModalEl) { auditModalEl.classList.remove("open"); noteOverlayClose("auditModal"); } };
   document.getElementById("btnAudit")?.addEventListener("click", () => {
@@ -400,7 +479,7 @@
   auditModalEl?.addEventListener("click", (e) => { if (e.target === auditModalEl) closeAudit(); });
 
   document.getElementById("btnHint").addEventListener("click", () => {
-    tone("click"); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
+    tone("click"); hintStageKey = getDefaultHintStageKey(); hintLvl = 0; state.hintsUsed = (state.hintsUsed || 0) + 1; saveState(); renderHint();
     document.getElementById("hintModal").classList.add("open");
     noteOverlayOpen("hintModal");
   });
@@ -493,6 +572,10 @@
     else if (el.id === "revealFlash") { clearTimeout(el._t); el.classList.remove("show"); }
     else el.classList.remove("open");
     noteOverlayClose(el.id);
+    if (el === ledgerTerms) {
+      termsOrigin?.focus({preventScroll:true});
+      termsOrigin = null;
+    }
     return true;
   }
   document.querySelectorAll(".win-dlg-bar .dlg-x[data-close]").forEach((btn) => {
@@ -543,8 +626,14 @@
     if (e.repeat && /^F/.test(e.key)) return;
     if (document.querySelector(".modal-bg.open")) return;
     const u = state.unlocked;
-    const activePane = document.getElementById(mobilePaneTab === "b" && window.matchMedia("(max-width: 960px)").matches ? "paneBBody" : "paneABody");
-    const tags = activePane.querySelectorAll("[data-set-tag]");
+    // Swapping a document to the other side should not strand its shortcuts.
+    // Closed panes remain mounted to preserve drafts and must not receive keys.
+    const visible = deskPanes.filter(pane => pane.clientHeight > 0);
+    const focused = visible.find(pane => pane.contains(ae));
+    const targetPane = selector => focused?.querySelector(selector) ? focused :
+      visible.find(pane => pane.querySelector(selector));
+    const activePane = targetPane("[data-set-tag]");
+    const tags = activePane?.querySelectorAll("[data-set-tag]") || [];
     if (!typing && !u.act2Verified && tags.length && (/^[1-4]$/.test(e.key) || ["ArrowUp", "ArrowDown"].includes(e.key))) {
       e.preventDefault();
       if (/^[1-4]$/.test(e.key)) {
@@ -568,7 +657,8 @@
     else if (e.key === "F4") { e.preventDefault(); openDoc("board"); }
     else if (e.key === "F5") { e.preventDefault(); openDoc("dossier"); }
     else if (e.key === "F8") {
-      const b = activePane.querySelector('[data-role="verify-ledger"], [data-role="b2-form"] button[type="submit"]');
+      const control = '[data-role="verify-ledger"]:enabled, [data-role="b2-form"] button[type="submit"]:enabled';
+      const b = targetPane(control)?.querySelector(control);
       if (b) { e.preventDefault(); b.click(); }
     } else if (e.key === "F9") { const b = document.getElementById("btnSeal1"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
     else if (e.key === "F10") { const b = document.getElementById("btnSeal2"); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
@@ -609,6 +699,30 @@
       navigator.clipboard.writeText(b.value).then(() => setStatus("记录串已复制。")).catch(fallback);
     } else fallback();
   });
+  function applyImportedState(nextState) {
+    if (!mayWriteSave()) throw new Error("write");
+    const previous = state;
+    const history = navHist.slice(), position = navPos, tab = mobilePaneTab;
+    const pending = dispatchAbandonPending, hadDraft = !!_saveStateTimer;
+    deskPanes.forEach(rememberPane);
+    state = nextState;
+    try {
+      // Keep the dialog open until both panes render and the guarded write succeeds.
+      renderAll();
+      if (!saveState()) throw new Error("write");
+    } catch (error) {
+      state = previous;
+      renderAll();
+      navHist.splice(0, navHist.length, ...history);
+      navPos = position;
+      updateNavButtons();
+      dispatchAbandonPending = pending;
+      if (tab === "b") showMobilePane(tab);
+      if (hadDraft) saveStateDebounced();
+      throw error;
+    }
+    if (state.ending && state.ledgerFirstTry) recordPart2Note("ledger_first");
+  }
   document.getElementById("btnImportSave").addEventListener("click", () => {
     try {
       const raw = document.getElementById("importBox").value.replace(/\s+/g, "");
@@ -619,32 +733,29 @@
       if (!parsed.unlocked || typeof parsed.unlocked !== "object") throw new Error("bad");
       const isPart2 = ("eastSynced" in parsed.unlocked) || ("mounted12M" in parsed.unlocked) || ("act1Sealed" in parsed.unlocked) || ("act2Sealed" in parsed.unlocked) || ("b2Solved" in parsed.unlocked);
       if (!isPart2) throw new Error("bad");
-      if (!mayWriteSave() && localSaveIssue === "conflict") {
-        document.getElementById("saveErr").textContent = "其他页面已更新。请在最新页面读取记录串。";
-        return;
-      }
       const localArch = loadEndingArchive();
-      const nextState = hydrate(parsed);
+      const nextState = hydrate(parsed, { importing: true });
       nextState.bootSeen = true;
       nextState.achievedEndings = {
         A: !!(localArch.A || nextState.ending === "A"),
         B: !!(localArch.B || nextState.ending === "B"),
         C: !!(localArch.C || nextState.ending === "C")
       };
-      blurIfInside(saveModal);
-      delete document.getElementById("paneABody").dataset.currentDoc;
-      mobilePaneTab = "a";
-      state = nextState; saveState(); saveModal.classList.remove("open"); noteOverlayClose("saveModal");
-      tone("ok"); renderAll();
-      if (!localSaveIssue) setStatus("记录已恢复。", "ok");
+      applyImportedState(nextState);
     } catch (e) {
       tone("err");
-      document.getElementById("saveErr").textContent = e && e.message === "len"
-        ? "记录串过长或为空，已拒绝读取。"
-        : e && e.message === "cross_part"
-          ? "各部作品存档独立，此处仅支持本部《济世大厦》存档码。"
-          : "记录串无法识别。";
+      const messages = {
+        len: "记录串过长或为空，已拒绝读取。",
+        cross_part: "各部作品存档独立，此处仅支持本部《济世大厦》存档码。",
+        index: "记录串中的选中行或画面编号无效，已保留当前进度。",
+        write: localSaveIssue === "conflict" ? "其他页面已更新。请在最新页面读取记录串。" : "本机无法写入，未导入记录。当前进度已保留。"
+      };
+      document.getElementById("saveErr").textContent = messages[e?.message] || "记录串无法识别，已保留当前进度。";
+      return;
     }
+    blurIfInside(saveModal);
+    saveModal.classList.remove("open"); noteOverlayClose("saveModal");
+    tone("ok"); setStatus("记录已恢复。", "ok");
   });
 
   // Pause ambient hum / Morse pulse / cutscene video when tab is backgrounded (anti-disturbance)

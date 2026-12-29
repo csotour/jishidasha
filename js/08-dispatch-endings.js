@@ -15,7 +15,7 @@
     { id: "lockdownB2", sec: "§3", title: "02:30 假封锁冒签与 B2 营救", ans: "raw_session" }
   ];
   const WIRE_CANDIDATES = [
-    { id: "sum_ledger", text: "12 笔往来按建楼与庇护两类勾稽：建楼 7.50 亿、庇护/暗股 4.50 亿，穿透合计 12.00 亿。" },
+    { id: "sum_ledger", text: "7749 主表 12 笔记录中，购地及施工 7.50 亿、庇护／暗股本金 4.50 亿，合计 12.00 亿。" },
     { id: "raw_equity", text: "登记股东、实缴本金及 1988—1996 累计分红：徐明泽 60%（2.70 亿 / 18.84 亿）、赵奉吉 25%（1.125 亿 / 7.85 亿）、具泰成 15%（0.675 亿 / 4.71 亿）；赵、具仅按季领取分红，不签署经营文件。" },
     { id: "news_94", text: "94 年见报后，徐明泽被董事会对外宣布暂停签字权、留职配合调查，三个月后复职，办公室仍在 18 楼。" },
     { id: "acc_17f", text: "21:45:00 ｜ EAST-17F-LIGHTHOUSE ｜ JS-0109 车成勋 ｜ DOOR_UNLOCK ｜ 21:51:18 ｜ 18F-PWR-RELAY 磁锁断电复位。" },
@@ -50,16 +50,26 @@
   function renderDispatch(el) {
     const u = state.unlocked;
     if (!u.act3Sealed) {
-      el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><span>DISPATCH_0600.tty [未解锁]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台维持写保护。\\06_ACT3_GHOST 核验与第三幕记录尚未封存。</div></div>`;
+      el.innerHTML = `<div class="vt-screen"><div class="vt-banner"><button type="button" class="vt-btn" data-case-index>查已阅原件</button>
+          <span>DISPATCH_0600.tty [未解锁]</span></div><div style="color:#e2b04a; line-height:1.8;">06:00 终审台维持写保护。\\06_ACT3_GHOST 核验与第三幕记录尚未封存。</div></div>`;
       return;
     }
     const citeById = (wid) => WIRE_CANDIDATES.find((c) => c.id === wid);
     const pickerOpen = state._pickerOpen || "";
     const showFullGates = state.dispatchScope === "full";
+    function refreshDispatchRequirements() {
+      const missing = [];
+      if (!u.timelineVerified) missing.push("【时序与分工核验】");
+      if (!u.wireVerified) missing.push("【外电稿原始凭证引用核验】");
+      state.dispatchErr = missing.length
+        ? `外电发稿拦截：全链公开前须先通过上方 ${missing.join(" 与 ")}，否则稿件会因证据链不完整被外电分社退回。`
+        : "";
+    }
     const canCopy = () => !state.strictMode && !u.timelineVerified && u.act1Sealed && u.eastSynced && u.mounted12M && hasAct1SealKeys(state);
     el.innerHTML = `
       <div class="vt-screen">
         <div class="vt-banner">
+          <button type="button" class="vt-btn" data-case-index>查已阅原件</button>
           <span>DISPATCH_0600.tty（查封最后期限：06:00 KST）</span>
           <span style="color:#e06458;">最后期限：06:00 KST</span>
         </div>
@@ -68,7 +78,7 @@
           06:00 具泰成签发的报社查封令即将生效，18F 已锁定本机拨号线路。请在断线前同时确定报道口径与营救指令：
         </div>
 
-        <div style="color:#e2b04a; font-size:11.5px; margin-bottom:6px;">[线① · 报道公开口径] (12 亿暗股核验: ${u.act2Verified ? "已核平" : "未核平"} ｜ 当前口径: ${state.dispatchScope === "full" ? "全链公开" : state.dispatchScope === "seo_only" ? "保守发稿" : "未选择"})</div>
+        <div style="color:#e2b04a; font-size:11.5px; margin-bottom:6px;">[线① · 报道公开口径] (7749 资金去向: ${u.act2Verified ? "已查清" : "待核对"} ｜ 当前口径: ${state.dispatchScope === "full" ? "全链公开" : state.dispatchScope === "seo_only" ? "保守发稿" : "未选择"})</div>
         <button type="button" class="opt-line ${state.dispatchScope === "full" ? "on" : ""}" data-scope="full">
           [${state.dispatchScope === "full" ? "X" : " "}] 全链公开：实名指控徐明泽 + 具泰成(15%暗股压案) + 赵奉吉(25%暗股政治庇护)
         </button>
@@ -163,7 +173,7 @@
         ${state.dispatchErr ? `<div style="color:#e06458; font-size:12px; margin-top:8px;">${esc(state.dispatchErr)}</div>` : ""}
 
         <div class="dispatch-receipt" aria-live="polite">
-          04:30　值班登记 ｜ B2 最后温感 −11°C（02:50） ｜ 门磁未报开启<br>
+          04:30　值班登记 ｜ B2 最后温感 −11°C（02:36） ｜ 02:50 传真回路脉冲 ｜ 门磁未报开启<br>
           报道　${state.dispatchScope === "full" ? "全链公开" : state.dispatchScope === "seo_only" ? "保守发稿" : "未选口径"}　／　时序 ${u.timelineVerified ? "已核" : "未核"}　／　原件 ${u.wireVerified ? "已核" : "未核"}<br>
           待发收件栏　消防署：${state.dispatchFire ? "已附门号及口令" : "空白"}　／　外电：${state.dispatchWire ? "已列入抄送" : "空白"}
         </div>
@@ -255,16 +265,12 @@
           renderDispatch(el);
           if (keepAppendix) el.querySelector(".tl-tools details").open = true;
         };
-        const normHm = (v) => {
-          const m = normWide(v || "").replace(/\s+/g, "").match(/^(\d{1,2}):?(\d{2})(?::\d{2})?$/);
-          return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
-        };
         const filled = {};
-        TIMELINE_RECORDS.forEach((r) => { filled[r.id] = normHm(state.timelineKst[r.id]); });
+        TIMELINE_RECORDS.forEach((r) => { filled[r.id] = timelineMinute(state.timelineKst[r.id]); });
         const empty = TIMELINE_RECORDS.find((r) => !filled[r.id]);
         let correction = empty;
         if (empty) {
-          state.timelineErr = `ERR: 第 ${TIMELINE_RECORDS.indexOf(empty) + 1} 行（${empty.src}）KST 时刻未填写或格式无效（填 HHMM 或 HH:MM）。`;
+          state.timelineErr = `ERR: 第 ${TIMELINE_RECORDS.indexOf(empty) + 1} 行（${empty.src}）KST 时刻未填写或格式无效（填 HHMM 或 HH:MM，带秒时须为 00–59）。`;
         } else {
           const bad = TIMELINE_RECORDS.find((r) => filled[r.id] !== r.kst);
           if (bad) {
@@ -279,6 +285,7 @@
             state.timelineCrew = "2";
             state.timeReviewOpen = false;
             state.unlocked.timelineVerified = true; state.timelineErr = "";
+            if (showFullGates && state.dispatchWire && state.dispatchErr) refreshDispatchRequirements();
             if ((state.timelineAttempts || 0) === 0) recordPart2Note("timeline_first");
             tone("stamp"); saveState(); refreshTimes();
             el.querySelector('[data-check="time"]').scrollIntoView({block:"start"});
@@ -337,11 +344,12 @@
               state.wireErr = `ERR: 外电分社退稿 —— ${bad.sec} 所附文本${why}，无法独立复核，请重新配发。`;
             } else {
               state.unlocked.wireVerified = true; state.wireErr = "";
+              if (showFullGates && state.dispatchWire && state.dispatchErr) refreshDispatchRequirements();
               state.wireReviewOpen = false; state._pickerOpen = "";
               if ((state.wireAttempts || 0) === 0) recordPart2Note("wire_first");
               tone("stamp"); saveState(); renderDispatch(el);
               el.querySelector('[data-check="wire"]').scrollIntoView({block:"start"});
-              setStatus("外电稿三项凭证片段配发核验通过，具备全链公开发稿条件。", "ok");
+              setStatus(u.timelineVerified ? "时序与外电凭证已核验，可全链公开发稿。" : "外电凭证已核验。全链公开前还需核验时序与分工。", "ok");
               return;
             }
           }
@@ -362,10 +370,7 @@
         return;
       }
       if (state.dispatchScope === "full" && state.dispatchWire && (!u.timelineVerified || !u.wireVerified)) {
-        const missing = [];
-        if (!u.timelineVerified) missing.push("【时序与分工核验】");
-        if (!u.wireVerified) missing.push("【外电稿原始凭证引用核验】");
-        state.dispatchErr = `外电发稿拦截：全链公开前须先通过上方 ${missing.join(" 与 ")}，否则稿件会因证据链不完整被外电分社退回。`;
+        refreshDispatchRequirements();
         tone("err"); renderAll();
         setStatus("外电发稿拦截：时序或凭证引用尚未核验通过。", "err");
         return;
@@ -455,7 +460,7 @@
     const { l1, l2 } = state.endingLines || dispatchResult(state);
     const rows = [
       ["第一幕 · 17F 物理复核", "东翼时钟基准校准 ✓ ｜ 隐藏设备井挂载 ✓ ｜ 380V 吊篮异常摘录 ✓"],
-      ["第二幕 · 7749 资金穿透", "12 笔往来账目分类核平 ✓ ｜ 18F 加密分区解封 ✓"],
+      ["第二幕 · 7749 资金去向", "12 笔往来账目已核对 ✓ ｜ 18F 加密分区解封 ✓"],
       ["第三幕 · 内网与 B2 营救", state.unlocked.b2Solved ? "封锁令溯源核验 ✓ ｜ 寄件人身份确认 ✓ ｜ B2 离线旁路解算 ✓" : "未完成 B2 冷库本地消防旁路解算"],
       ["第四幕 · 06:00 双线终审", `线① 顶层公开与外电：${l1 ? "✓ 达标" : "✗ 未达标"}   ｜   线② B2 消防破拆：${l2 ? "✓ 达标" : "✗ 未达标"}`],
       ["核查记录统计", `核查口径：${state.strictMode ? "严格核查" : "标准核查"} ｜ 摘录 ${state.clips.length} 条 ｜ ` + (eKey === "C" ? "全链已归档" : "分支已归档")]
@@ -511,7 +516,7 @@
         body: [
           "<img class='ev-photo' src='assets/images/ev_dawn_harbor_web.jpg' alt='1997年11月22日东海港破晓海面'>",
           "1997 年 11 月 22 日 05:44，东海消防破拆队按你传去的 <code>B2-204 / 204248</code> 冲开零下十一度的地下冷库，将手脚冻僵、怀里仍护着笔记本的老姜与裹着深蓝外套的崔恩贞（郑秀妍）一同抬出地面。老姜摊开本子晾水，扉页那张九四年的剪报粘在了封皮上。他拿指甲挑了一下，又放下了。06:40，她带着 <code>CE-8305</code> 旧茶罐赶到东海日报外电传真机前，与你第一次正式见面。",
-          "05:58，赶在具泰成签发的查封令生效前两分钟，17F 坠亡复核、7749 十二亿资金穿透与 18F 暗股总表同步经汉城总社与外电发出。同一时刻，18F 留守者点燃 12M 胶卷焚毁炉企图灭证，被赶到的特警当场控制。清晨六点，东海日报社夜班印刷机重新开动，第一批早报被搬上了街头报刊亭。七点，特搜组在济世大厦地下车库截获正准备离境的徐明泽；具泰成同日被停职拘传，国会议员赵奉吉在汉城宣布辞去公职，接受特别检察。随行安保组长亦被列为车成勋遇害案共犯，另案侦查。<code>CE-8305</code> 旧茶罐与罐底油纸已作为车成勋案与金融犯罪的原始凭证移送检方入卷。",
+          "05:58，赶在具泰成签发的查封令生效前两分钟，17F 坠亡复核、7749 十二亿资金流向与 18F 暗股总表同步经汉城总社与外电发出。同一时刻，18F 留守者点燃 12M 胶卷焚毁炉企图灭证，被赶到的特警当场控制。清晨六点，东海日报社夜班印刷机重新开动，第一批早报被搬上了街头报刊亭。七点，特搜组在济世大厦地下车库截获正准备离境的徐明泽；具泰成同日被停职拘传，国会议员赵奉吉在汉城宣布辞去公职，接受特别检察。随行安保组长亦被列为车成勋遇害案共犯，另案侦查。<code>CE-8305</code> 旧茶罐与罐底油纸已作为车成勋案与金融犯罪的原始凭证移送检方入卷。",
           "【11 月 25 日追记】撤销免检批示后，复检报告确认车成勋死于颈部受压，坠落所致损伤形成于死后。安保组长供认在 12M 动手，随后运走遗体。碎表只能标记现场冲突，死亡的确切分钟无法判定。",
           "【公诉范围与时效补记】1997 年检方提起公诉的范围<strong>仅包括车成勋遇害案及现行金融犯罪</strong>。1987 年龙山五海工艺三十二人命案因证据分属不同时期，被检方分案搁置，未一并起诉。按韩国《刑诉法》，普通公诉时效十五年自 1987.08.28 起算，届满日为 <strong>2002 年 8 月 27 日 24:00</strong>。",
           "<div class='pencil-note'><strong>【12M 井道残灰中拾获的焦边残页（1982.08.27）】</strong><br><img class='ev-photo' src='assets/images/ev_1982_land_deed_web.jpg' alt='12M残灰中拾获的1982焦边档案残页' style='margin:8px 0;'>消防员在 12M 焚毁炉底筛出一角未烧透的厚公文纸，右上角残留半枚褪色方印，抬头仅余半行宋体：<code>1982 年龙山沿海 00 号土地划拨令</code>。最底端经办人栏被火烧去姓氏，只剩一个墨印编号：<strong>00 号</strong>，旁侧以朱红手写批注三个小字：<strong>点灯人</strong>。</div>"
@@ -519,8 +524,8 @@
       }
     };
     const d = map[e] || map.C;
-    if (state.ledgerFirstTry) recordPart2Note("ledger_first");
     const archNotes = loadEndingArchive().notes;
+    if (state.ledgerFirstTry) archNotes.ledger_first = true;
     const achList = PART2_AUDIT_NOTES.map((n) => ({ ok: !!archNotes[n.id], name: n.title, desc: n.desc }));
     const achHtml = `
       <div style="margin-top:14px; padding:10px 12px; border:1px solid #b5afa0; background:#f3efe3;">
@@ -537,8 +542,9 @@
         <summary style="cursor:pointer; font-weight:700; font-size:12.5px; color:#2b261e;">【展开 · 1982–1997 涉案时间线核对表】</summary>
         <div class="mono-block" style="margin-top:8px; font-size:11.5px; line-height:1.7;">1982.08.27  龙山沿海 00 号土地划拨令签发（经办落款残印：00 号点灯人）。
 1983.05     龙山五海慈爱院挂牌；崔恩熙（OH-003）与妹妹崔恩贞留存旧铁茶罐 CE-8305。
-1985.11–86  五海 7749 匿名户分流 7.50 亿，借“防波堤保证金”壳公司购地建成济世大厦（暗藏 12M 井道）。
-1986.05.19  时任副市长赵奉吉视察龙山厂，徐明泽全程陪同。
+1985.11–86  五海 7749 匿名户分流 7.50 亿，经壳公司支付济世大厦购地及施工款（暗藏 12M 井道）。
+1986.05.19  《东海日报》报道副市长赵奉吉前一日视察龙山厂。吴美善证实徐明泽陪同。
+1987 年初   济世大厦竣工启用。
 1987.02–07  7749 再分流 4.50 亿转为 LIGHTHOUSE-HK 离岸暗股（徐 60% / 赵 25% / 具 15%）。
 1987.08.24  崔恩熙深夜拓下蓝复写底联托人带给崔恩贞；当夜吴美善翻墙逃出。
 1987.08.28  龙山五海阁楼三十二人遇难；时任东海地检署检察官具泰成压下尸检复核。
@@ -776,7 +782,7 @@
         </div>
         <div class="b-body">
           ${c.docId
-            ? `<div class="b-title">${esc(c.title)}</div>`
+            ? `<div class="b-title">${esc(archiveLabel(c.docId) || c.title)}</div>`
             : `<input type="text" class="b-title-input" data-ctitle="${esc(c.id)}" value="${esc(c.title)}" maxlength="40" placeholder="命名这个待查疑点…" />`}
           <div class="b-src">${esc(c.src)}</div>
           <textarea class="b-note" data-cnote="${esc(c.id)}" placeholder="写下你自己的推理备注或未解疑问……">${esc(c.note)}</textarea>
@@ -1070,6 +1076,8 @@
           <span>${state.ending ? `[已结案 ${state.ending}]` : u.act2Sealed ? "[第三/四幕已开启]" : u.act1Sealed ? "[第二幕已开启]" : "[第一幕进行中]"}</span>
         </div>
 
+        <button type="button" class="vt-btn" data-case-index>查卷 · 最近 / 收藏 / 原件</button>
+        ${u.act1Sealed ? '<details class="sealed-review"><summary>✓ 第一幕已封存 · 展开手记</summary>' : ""}
         <div class="txt-sec">-- 第一幕：17F 坠亡疑点 --</div>
         <div class="txt-line ${u.eastSynced ? "done" : ""}">${u.eastSynced ? "车成勋的卡在 17F 刷过。门禁表显 21:45，校准后是 21:56。谁拿着卡？" : "警方说车成勋 21:45 进了 17 楼。东翼的钟准吗？得找一笔刷卡，看看别处记的是几点。"}</div>
         ${!u.eastSynced ? sourceLinks([["js07","东翼门禁流水"],["js08","KT 话单与传真"]]) :
@@ -1097,14 +1105,18 @@
         </div>
 
         ${u.act1Sealed ? `
+          </details>
+          ${u.act2Sealed ? '<details class="sealed-review"><summary>✓ 第二幕已封存 · 展开手记</summary>' : ""}
           <div class="txt-sec" ${!u.act2Sealed ? "data-current" : ""}>-- 第二幕：7749 资金与 18F 暗股 --</div>
-          <div class="txt-line ${u.act2Verified ? "done" : ""}">7749 专户的款项，哪些付给了施工方，哪些经由顾问转走？</div>
+          <div class="txt-line ${u.act2Verified ? "done" : ""}">1985 年 11 月到 1987 年 7 月，五海的 12 亿里，多少用来买地盖楼，多少经顾问转走？</div>
+          ${u.act2Verified ? "" : sourceLinks([["ledger","回到 7749 主表"]])}
           <textarea class="buf-edit" id="conclusionAct2Box" placeholder="可选：写下你对资金来源与政治庇护关系的判断；留空不影响封存……" ${u.act2Sealed ? "disabled" : ""}>${esc(state.conclusionAct2)}</textarea>
           <div class="seal-keys">
-            <label>穿透黑金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" inputmode="decimal" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
+            <label>查明的资金总额（亿）<input type="text" id="seal2Amount" value="${esc(state.seal2Amount)}" placeholder="如 0.00" inputmode="decimal" autocomplete="off" ${u.act2Sealed ? "disabled" : ""}></label>
             <label>离岸持股平台<input type="text" id="seal2Platform" value="${esc(state.seal2Platform)}" placeholder="离岸公司注册名" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${u.act2Sealed ? "disabled" : ""}></label>
           </div>
           ${u.act2Verified ? `<div class="proof-block">
+          <div>12.00 亿中，7.50 亿用于购地及施工，4.50 亿转为暗股本金。1988–1996 年累计分红 31.40 亿，另计。</div>
           <div>车成勋的 38 张存根都没署名。末页夹着 11 月 19 日的便签。</div>
           <div>“九年了，我不能再替他们烧第二回。”</div>
           ${u.act2Sealed ? "" : sourceLinks([["att07","备忘与存根"],["js_kang_log","1994 暗访手记"],["eq18f","股东签章页"]])}
@@ -1117,12 +1129,13 @@
         </div>` : ""}
         <div id="sealErr2" role="alert" style="color:#e06458; font-size:12px; line-height:1.65; margin-top:6px;">${esc(state.sealErr2)}</div>
           <div class="ascii-action" style="margin-top:6px;">
-            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "核账结果已带入。请核实签发人与股东的关系。" : "先在 \\04_ACT2_LEDGER\\LEDGER_7749_8587.csv 核对全部 12 笔去向再验算。无需计入的行可留空。")}</span>
+            <span>${u.act2Sealed ? "第二幕已封存；18F 触发紧急权限封锁，\\06_ACT3_GHOST 已挂载（封存第三幕后开放 \\07_ACT4_DISPATCH）。" : (u.act2Verified ? "核账结果已带入。请核实签发人与股东的关系。" : "先在主表核对全部 12 笔记录。「正常业务」也要标明，只有「不另计入」可留空。F8 核验通过后，总额和公司名会自动填入空栏。")}</span>
             ${u.act2Sealed ? `<span style="color:#6be088;">[已封存]</span>` : `<button type="button" class="vt-btn warn" id="btnSeal2" ${u.act2Verified ? "" : "disabled"}>[F10 封存第二幕]</button>`}
           </div>
         ` : ""}
 
         ${u.act2Sealed ? `
+          </details>
           <div class="txt-sec" data-current>-- 第三幕：KEEPER_0 真身与 B2 求救 --</div>
           <div class="txt-line ${u.b2Solved ? "done" : ""}">? 02:30 封锁令真伪、KEEPER_0 真实身份、B2 脉冲坐标与本地消防旁路口令。</div>
           <textarea class="buf-edit" id="conclusionAct3Box" placeholder="可选：写下你对 KEEPER_0 身份与被困坐标的判断；留空不影响封存……" ${u.act3Sealed ? "disabled" : ""}>${esc(state.conclusionAct3)}</textarea>
@@ -1196,6 +1209,10 @@
     const bindSealInput = (id, key, btnId, readyFn, errKey) => {
       const inp = el.querySelector("#" + id);
       if (!inp) return;
+      // Let the first keystroke replace a carried value. A second click still places the caret.
+      if (inp.value && id !== "seal1DeathTime") {
+        inp.addEventListener("focus", () => inp.select(), { once: true });
+      }
       inp.addEventListener("input", () => {
         state[key] = inp.value.slice(0, 64);
         state[errKey] = "";
@@ -1227,6 +1244,7 @@
         state.unlocked.act1Sealed = true;
         state.paneA = "ledger"; state.paneB = "att02"; state.splitOpen = true;
         state.seen.ledger = state.seen.att02 = true;
+        rememberDocument("att02"); rememberDocument("ledger");
         tone("stamp"); saveState(); renderAll();
         playCutscene("act1_seal");
         setStatus("第一幕已封存；已挂载 \\04_ACT2_LEDGER（12M 保证金残页与 7749 主表）。", "ok");
@@ -1237,7 +1255,7 @@
     if (s2 && !u.act2Sealed) {
       s2.addEventListener("click", () => {
         if (!hasAct2SealKeys(state)) {
-          showSealError("sealErr2", "封存未执行：总额与离岸平台尚未同时核准。请复核已核平的 7749 账目和 18F 股东名册，不要另计后期并账、续约或催缴条目。"); return;
+          showSealError("sealErr2", "未能封存。请对照 7749 主表已查明的总额和 18F 股东名册上的离岸公司名称。"); return;
         }
         if (!interestOk(state)) {
           showSealError("sealErr2", "退稿　总额不能证明谁从压案中获益。把中止令签发人与名册逐名比对，留意分红和签字权的区别。"); return;
@@ -1246,6 +1264,7 @@
         state.unlocked.act2Sealed = true;
         state.paneA = "g01"; state.paneB = "g02"; state.splitOpen = true;
         state.seen.g01 = true; state.seen.g02 = true;
+        rememberDocument("g02"); rememberDocument("g01");
         document.body.classList.add("jitter");
         setTimeout(() => document.body.classList.remove("jitter"), 240);
         tone("err"); saveState(); renderAll();
@@ -1310,8 +1329,8 @@
 
     Object.entries(STATIC_DOCS).forEach(([id, d]) => {
       if (!avail.has(id) || (id === "maint_log" && maintPushed)) return;
-      const plain = (d.title + " " + d.body.join(" ")).replace(/<[^>]+>/g, "");
-      if (matchAny(plain)) hits.push({ id, path: d.path, snippet: plain.slice(0, 96) + "…" });
+      const plain = (d.title + " " + documentParagraphs(d).join(" ")).replace(/<[^>]+>/g, "");
+      if (matchAny(archiveLabel(id) + " " + id + " " + d.path + " " + plain)) hits.push({ id, path: d.path, snippet: plain.slice(0, 96) + "…" });
     });
     if (avail.has("js07") && matchAny(JSON.stringify(ACCESS_ROWS) + " 东翼门禁流水 慢表 时差 校准 21:45")) hits.push({ id: "js07", path: getPath("js07"), snippet: "命中东翼门禁流水记录。" });
     if (avail.has("js10") && matchAny(JSON.stringify(ELEV_ROWS) + " 货梯 PLC 20.50 维保卡" + (state.unlocked.mounted12M ? " 12M" : ""))) hits.push({ id: "js10", path: getPath("js10"), snippet: "命中货梯 C 控制器日志。" });
@@ -1349,7 +1368,7 @@
           ? `<p>已挂载卷宗中未找到 “${esc(state.findQuery)}”。</p>`
           : hits.map((h) => `
               <div class="ascii-row" style="white-space:normal; padding:7px 6px;" data-go="${h.id}">
-                <div style="color:#6be088;">${esc(h.path)}</div>
+                <div style="color:#6be088;">${esc(archiveLabel(h.id))} · ${esc(h.path)}</div>
                 <div style="color:#9ab0c2; font-size:12px;">${esc(h.snippet)}</div>
               </div>
             `).join("")}

@@ -1,10 +1,10 @@
-# 《东海档案》Ⅱ《济世大厦》（工程 v3.9.2 · JISE-NET v3.2 · 多文件免构建工程）
+# 《东海档案》Ⅱ《济世大厦》（工程 v3.9.5 · JISE-NET v3.2 · 多文件免构建工程）
 
 ## 目录结构（与第一部一致的多文件静态结构，无单文件内嵌版）
 
-- `index.html`：多文件入口（`?v=3.9.2` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
+- `index.html`：多文件入口（`?v=3.9.5` 防缓存），双击即可离线游玩，支持子路径 + iframe 托管。
 - `css/style.css`：全部 Win95/NT4 浮雕窗口、VT100 绿磷光终端、纸质卷宗与移动端双页签样式。
-- `js/`：10 个有序经典脚本（与第一部一致，顶层 `"use strict"` 共享全局词法作用域）：
+- `js/`：11 个有序经典脚本（与第一部一致，顶层 `"use strict"` 共享全局词法作用域）：
   - `01-constants-data.js`：常量、检索同义词、四幕静态卷宗与日志数据；
   - `02-state-save.js`：默认状态、白名单清洗、门禁 DAG 收敛、跨部存档识别与导入导出；
   - `03-audio.js`：WebAudio 音效、摩斯脉冲、环境低鸣、全局静音与切后台防打扰；
@@ -14,16 +14,27 @@
   - `07-act3-b2.js`：第三幕摩斯示波器与 B2 营救核验控制台；
   - `08-dispatch-endings.js`：第四幕共犯时基校准、外电凭证配发、结局卡 PNG 与年表；
   - `09-shell-wiring.js`：目录树、双栏/移动页签、F4 线索板、弹窗、快捷键与划词摘录；
+  - `index-reader.js` 负责已阅索引、筛选、收藏与只读核对。
   - `10-boot.js`：启动引导与总装入口。
 - `assets/images/`：25 张档案摄影与排版合成证物图（统一语义化 `ev_*_web.jpg` 命名，宽度 ≤ 880px）。
 - `assets/audio/`：6 条实录 MP3 音效/环境底噪；`assets/video/`：3 段实拍 MP4 过场视频。
 - `tools/gen_assets.py`：6 张程序排版合成证物图（1990 更名抄件、18F 股东名册、蓝复写底联、17F 遗书、1982 焦边残页、1985–1987 防波堤水单残联）生成与宽度规范化脚本。
-- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.9.2.zip` 并跑官方 `selfcheck.py`。
+- `tools/build_release.py`：仅在明确要求发布时运行，按多文件白名单生成 `jishidasha-qiandao-v3.9.5.zip` 并跑官方 `selfcheck.py`。
 - `tools/static_check.js`：静态校验脚本（模块语法、`?v=` 同步、资源完整性、0 Base64 媒体内嵌、图片宽度 ≤ 880px、0 韩文、0 外网请求、核心正史锚点、悬空 ID）。
 - `qa/run_e2e_cdp.py` + `qa/e2e_report.json`：跨平台无头浏览器 E2E 自动化测试与最新实测报告。
 - `docs/第二部剧本_v1.md`：第二部剧本与分幕设计。
 - `docs/wuhai_jiuan_part2_to_part3_handover.md`：第二部定稿事实、人物状态与独立作品存档边界。
 - 第三部专属文档（设计书、UI 规范、数值定稿表、开工提示词）已统一收至 `../guihai/docs/`；系列总纲见 `../docs/01_三部曲总纲与一二部交接圣经.md`。
+
+## 当前发布包（v3.9.5 术语合并版）
+
+[下载千岛包](jishidasha-qiandao-v3.9.5.zip) · [发布包验收](qa/release_v3.9.5.json) · [浏览器回归](qa/e2e_report.json)
+
+手记与发稿台可直接查阅已读材料。最近八份与收藏随存档保存，九份账本附件按用途分组，已封存的手记可展开复核。接入页、货梯图纸与电流表增加术语说明。
+
+解压后通过 104 项浏览器回归，千岛官方自检 0 项必须处理。电脑与模拟触屏均从新存档完成标准和严格模式，另测旧档恢复与同版本换包续玩。
+
+SHA-256 `3e259a3aa838b9226c49620a6b92518cc08ba7cefb6fed4c2f613935a5caee5a`
 
 ## v3.9.2 账本与存档修复
 
@@ -31,7 +42,7 @@
 - 兼容旧档合法双姓名和已核验的旧版时间表。线索板和手记在录入时提示容量，旧稿超过新建上限仍可保留。
 - 同一浏览器中，另一页面更新进度后，旧页面会暂停写入。点「未保存」先备份本页记录串，再载入本机最新进度。
 - 可用 `python qa/check_save_392.py` 复查存档。用 `python qa/play_390.py` 和 `python qa/play_390.py --strict` 重放双端完整流程。环境变量 `JISHI_ROOT` 可指向发布包解压目录。
-- [发布包验收](qa/release_v3.9.2.json) · [浏览器回归](qa/e2e_report.json) · 85/85 通过，千岛自检 0 项必须处理。
+- [发布包验收](qa/release_v3.9.2.json) · 85/85 通过，千岛自检 0 项必须处理。
 
 ## v3.9.1 第一幕取证与核查模式（本地发布包已验证）
 
@@ -103,7 +114,7 @@ python qa/run_e2e_cdp.py
 # 3. 需要重新生成 6 张程序合成证物图时运行（日常改文案无需运行）
 python tools/gen_assets.py
 
-# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.9.2.zip + 官方自检
+# 4. 仅在 Bobby 明确要求发布时运行：按多文件白名单生成本目录 jishidasha-qiandao-v3.9.5.zip + 官方自检
 python tools/build_release.py
 ```
 
