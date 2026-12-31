@@ -1077,6 +1077,7 @@
         </div>
 
         <button type="button" class="vt-btn" data-case-index>查卷 · 最近 / 收藏 / 原件</button>
+        <button type="button" class="vt-btn" data-pen-notes>随手记 · 跨幕续写</button>
         ${u.act1Sealed ? '<details class="sealed-review"><summary>✓ 第一幕已封存 · 展开手记</summary>' : ""}
         <div class="txt-sec">-- 第一幕：17F 坠亡疑点 --</div>
         <div class="txt-line ${u.eastSynced ? "done" : ""}">${u.eastSynced ? "车成勋的卡在 17F 刷过。门禁表显 21:45，校准后是 21:56。谁拿着卡？" : "警方说车成勋 21:45 进了 17 楼。东翼的钟准吗？得找一笔刷卡，看看别处记的是几点。"}</div>

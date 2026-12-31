@@ -7,6 +7,7 @@ import argparse
 import re
 import tempfile
 import zipfile
+import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -86,7 +87,7 @@ def replay(browser, code, width, height, output):
         assert marks == [MARKS[int(d) - 1] for d in digits], (width, marks)
         assert pane.locator(".ledger-row.sel").get_attribute("data-lidx") == "11"
 
-    page.goto((ROOT / "index.html").as_uri())
+    page.goto((Path(os.getenv("JISHI_ROOT", ROOT)).resolve() / "index.html").as_uri())
     hit(page.locator("#btnBootEnter"))
     hit(page.locator("#btnSave"))
     page.locator("#importBox").fill(code)

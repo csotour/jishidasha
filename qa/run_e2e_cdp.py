@@ -3,7 +3,7 @@ from pathlib import Path
 
 import websockets
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("JISHI_ROOT", Path(__file__).resolve().parents[1])).resolve()
 HTML_PATH = (ROOT / "index.html").resolve()
 FILE_URL = HTML_PATH.as_uri()
 REPORT_PATH = Path(os.environ.get("PART2_REPORT", ROOT / "qa" / "e2e_report.json")).resolve()
@@ -1441,9 +1441,9 @@ async def run_all():
 
             # 29. Multi-file entry uses external css/js and real asset files (no Base64 single-file media)
             mf_ok = await cdp.js("""(() => {
-              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.5'));
-              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.5'))
-                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.5'));
+              const cssOk = [...document.styleSheets].some(s => (s.href || '').endsWith('/css/style.css?v=3.9.8'));
+              const jsOk = [...document.scripts].some(s => (s.src || '').endsWith('/js/01-constants-data.js?v=3.9.8'))
+                && [...document.scripts].some(s => (s.src || '').endsWith('/js/10-boot.js?v=3.9.8'));
               const docImgs = [...document.querySelectorAll('#paneABody img')];
               const realImgs = docImgs.length >= 1 && docImgs.every(i => (i.getAttribute('src') || '').startsWith('assets/images/') && !i.src.startsWith('data:') && i.complete && i.naturalWidth > 0);
               const noDataMedia = !document.documentElement.innerHTML.includes('data:image/jpeg;base64');

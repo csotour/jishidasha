@@ -1355,3 +1355,51 @@ dialog.case-index {
   .case-index :is(button,select,input) {font-size:13px;min-height:32px;padding:2px}
   .case-index nav {flex-wrap:wrap}
 }
+
+.pen-pad {--pen-face:#c6c6c6; --pen-title:#000080; --pen-paper:#071710; --pen-text:#c3f9cc; --pen-red:#ff867b}
+
+/* Personal notes. Keep identical line metrics on the ink and editing layers. */
+dialog.pen-pad {
+  position:fixed; inset:auto 0; margin:0 auto; width:min(676px,96vw);
+  max-height:none; max-width:100vw; padding:4px; box-sizing:border-box;
+  background:var(--pen-face); border:2px outset #ddd; color:#161616;
+  font:14px/1.4 "Microsoft YaHei",sans-serif; box-shadow:4px 6px 24px #0007;
+}
+.pen-pad[open] {display:flex; flex-direction:column; gap:4px}
+.pen-pad::backdrop {background:#070e1c80}
+.pen-head,.pen-tools,.pen-foot {display:flex; align-items:center; gap:4px; flex:none}
+.pen-head {background:var(--pen-title); color:white; padding:3px}
+.pen-head strong {margin:0 auto 0 6px}
+.pen-pad button {min-width:0; padding:4px 12px; border:2px outset #eee; border-radius:0; background:var(--pen-face); color:#151515; font:inherit; cursor:pointer; white-space:nowrap}
+.pen-tools button {flex:1; padding-inline:0}
+.pen-tools [data-bit="0"] {flex:1.6}
+.pen-tools [data-bit="1"] {font-weight:bold}
+.pen-tools [data-bit="2"] {color:#a10000}
+.pen-pad button:disabled {opacity:.55; cursor:default}
+.pen-pad button:enabled:hover {background:#eee}
+.pen-pad button[aria-pressed="true"],.pen-pad button:active:enabled {border-style:inset; background:#fff}
+.pen-sheet {position:relative; overflow:hidden; flex:1; min-height:0; border:2px inset #eee; background:var(--pen-paper)}
+.pen-sheet div,.pen-sheet textarea {
+  display:block; position:absolute; top:0; left:0; box-sizing:border-box;
+  width:100%; min-height:0; margin:0; border:0; outline:none; padding:10px;
+  font:16px/26px "Microsoft YaHei","PingFang SC",sans-serif; letter-spacing:normal;
+  font-kerning:none; font-variant-ligatures:none; text-align:left; white-space:pre-wrap;
+  overflow-wrap:break-word; word-break:normal; tab-size:4; color:var(--pen-text);
+}
+.pen-sheet div {pointer-events:none; user-select:none}
+.pen-sheet textarea {height:100%; resize:none; overflow:auto; background:transparent; caret-color:var(--pen-text); user-select:text; -webkit-user-select:text}
+.pen-sheet textarea::placeholder {color:var(--pen-text); opacity:.65}
+.pen-sheet div:not(:empty) + textarea {color:transparent; -webkit-text-fill-color:transparent}
+.pen-sheet div:not(:empty) + textarea::selection {background:#618de85c; color:transparent}
+.pen-sheet .ink-1,.pen-sheet .ink-3 {-webkit-text-stroke:.7px currentColor; text-shadow:.35px 0 currentColor}
+.pen-sheet .ink-2,.pen-sheet .ink-3 {color:var(--pen-red)}
+.pen-foot {justify-content:space-between; font-size:12px; padding:0 4px}
+.pen-foot [data-count] {white-space:nowrap}
+@media (max-width:700px),(pointer:coarse) {
+  .pen-pad button {min-height:42px}
+  .pen-tools {gap:2px}
+}
+@media (forced-colors:active) {
+  .pen-sheet div {display:none}
+  .pen-sheet div:not(:empty) + textarea {color:CanvasText; -webkit-text-fill-color:CanvasText}
+}

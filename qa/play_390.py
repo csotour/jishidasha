@@ -585,7 +585,7 @@ def play(old=False, strict=False):
         hit("#btnAudit")
         assert "[已录] 严格核查完成归档" in el("#auditBody").inner_text()
         assert "[已录] 未调提示完成发稿" in el("#auditBody").inner_text()
-    print("PASS", screen, "3.8" if old else "3.9.5", "strict" if strict else "standard", "fresh through C", flush=True)
+    print("PASS", screen, "3.8" if old else "3.9.8", "strict" if strict else "standard", "fresh through C", flush=True)
     page.context.close()
 
 
@@ -665,7 +665,7 @@ with sync_playwright() as pw:
                 shutil.copytree(ROOT / folder, path.parent / folder, dirs_exist_ok=True)
             shutil.copy2(ROOT / "index.html", path)
             page.reload()
-            assert "v3.9.5" in page.title()
+            assert "v3.9.8" in page.title()
             assert "法务" in text() and "物业" in el("#paneBBody").inner_text()
             assert not el("[data-doc=js02]").count()
             print("PASS same URL v3.8 -> v3.9 with both documents open",flush=True)

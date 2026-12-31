@@ -85,6 +85,7 @@
     usedAssistInRun: false,
     maintFound: false,
     clips: [],
+    penNotes: PenNotes.read(),
     conclusionText: "",
     conclusionAct2: "",
     conclusionAct3: "",
@@ -138,6 +139,7 @@
   function hydrate(raw, { importing = false } = {}) {
     const p = raw && typeof raw === "object" ? raw : {};
     const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    s.penNotes = PenNotes.read(p.penNotes);
     const str = (v, fb = "", max = 200) => typeof v === "string" ? v.slice(0, max) : fb;
     // Optional presentation settings. No view flag participates in evidence validation.
     if (p.reading && typeof p.reading === "object") {

@@ -390,7 +390,7 @@
     {
       "name": "31_mobile_390px_long_doc_real_touch_swipe_scrolls",
       "pass": true,
-      "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 545, 'bottom': 813, 'vh': 844}"
+      "detail": "geom={'x': 195, 'y0': 764, 'y1': 278, 'clientH': 561, 'scrollH': 1106, 'bottom': 813, 'vh': 844}, after={'top': 471, 'bottom': 813, 'vh': 844}"
     },
     {
       "name": "32_mobile_390px_sticky_action_bar_visible_without_scrolling",

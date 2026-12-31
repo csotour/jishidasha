@@ -1,0 +1,42 @@
+{
+  "package": {
+    "version": "3.9.8",
+    "filename": "jishidasha-qiandao-v3.9.8.zip",
+    "bytes": 4838313,
+    "sha256": "7e64a0843f01abe1f84f51e664f86fb3eb994ee26e8f51df5b18c5e964eb45d2",
+    "files": 50,
+    "refs": 13,
+    "passed": 104,
+    "must_fix": 0
+  },
+  "browser": "Microsoft Edge, desktop and emulated touch",
+  "verification": {
+    "normal": [
+      "PASS 390 3.9.8 standard fresh through C",
+      "PASS 1366 3.9.8 standard fresh through C",
+      "PASS 1366 3.8 standard fresh through C"
+    ],
+    "notebook": [
+      "jishi 390 PASS",
+      "jishi 1366 PASS",
+      "jishi 320 PASS"
+    ],
+    "iframe": [
+      "PASS jishi 1366 iframe notebook marks, undo/redo and reload",
+      "PASS jishi 1366 768 iframe, relative resources and opening",
+      "PASS jishi 390 iframe notebook marks, undo/redo and reload",
+      "PASS jishi 390 844 iframe, relative resources and opening"
+    ],
+    "upgrade": [
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.8 1366 previous",
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.8 390 previous",
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.8 1366 merged",
+      "PASS same URL and local save; resumed past old draft jishi 3.9.5 3.9.8 390 merged"
+    ],
+    "strict": [
+      "PASS 390 3.9.8 strict fresh through C",
+      "PASS 1366 3.9.8 strict fresh through C",
+      "PASS strict desktop save on phone, switches, eligibility, reload"
+    ]
+  }
+}

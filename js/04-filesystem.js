@@ -285,5 +285,6 @@ function reviewJishi() {
   });
 }
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-pen-notes]")) PenNotes.open(state.penNotes, saveState);
   if (e.target.closest("[data-case-index]")) reviewJishi();
 });
